@@ -881,6 +881,74 @@
     #setup > #cardPlayers{grid-column:2;grid-row:4 / span 3}
   }
 
+  /* ---------------- PHONE ON ITS SIDE ----------------
+     A phone held sideways is wide and very short: stacked, the keypad got a sliver. So it goes
+     side by side: the bar, whose turn, the tally and the sheet down the left; the keypad or the
+     felt the full height of the right, with the buttons under it. The notch side is padded. */
+  @media (orientation:landscape) and (max-height:500px){
+    #game{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+    #game.screen.on:not(.over):not(.peek), #game.screen.on.virtual:not(.over):not(.peek){
+      display:grid;grid-template-columns:minmax(250px,38%) minmax(0,1fr);
+      grid-template-rows:auto auto auto minmax(0,1fr) auto;
+      grid-template-areas:"top felt" "banner felt" "tape felt" "grid felt" "grid act"}
+    #game:not(.over):not(.peek) .topbar{grid-area:top;gap:0;padding:3px 4px}
+    #game:not(.over):not(.peek) .banner{grid-area:banner;padding:3px 10px}
+    #game:not(.over):not(.peek) .tape{grid-area:tape;height:42px;padding:3px 8px}
+    #game:not(.over):not(.peek) .gridwrap{grid-area:grid;max-height:none;min-height:0;border-right:1px solid var(--line);border-bottom:0}
+    #game:not(.over):not(.peek) .pad, #game:not(.over):not(.peek) .felt{grid-area:felt;min-height:0}
+    #game:not(.over):not(.peek) .felt{padding:6px 8px 4px}
+    #game:not(.over):not(.peek) .actions:not(.endactions):not(.peekactions){grid-area:act;max-width:none;margin:0;
+      padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px));gap:8px}
+    #game:not(.over):not(.peek) button.act{padding:7px 8px;font-size:19px}
+    #game:not(.over):not(.peek) .act small{font-size:11px}
+    .tb-title{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;letter-spacing:.02em}
+    .tb-die{display:none}
+    .icobtn{width:31px;height:31px}
+    /* the sheet in phone-sized print: the left column is only a third of the screen */
+    thead th, thead th.act{padding:4px 3px 7px}
+    thead th .phead{gap:3px}
+    thead th .nm{font-size:12px}
+    thead th .tot{font-size:16px}
+    thead th .need{font-size:9.5px}
+    thead th .pemoji{font-size:17px}
+    td{font-size:15px;padding:2px 3px;min-width:0}
+    td.turnno{font-size:11px}
+    #grid tr > :first-child{width:24px}
+    html.ledger thead th .nm, html.velvet thead th .nm{font-size:12px}
+    thead th .pemoji{font-size:15px}
+    thead th .tot{font-size:15px}
+    html.ledger thead th .tot{font-size:14px}
+    thead th.act{letter-spacing:0}
+    /* four or more players in a third of the screen: the names carry the columns, the faces go */
+    #grid:has(thead th:nth-child(5)) thead th .pemoji{display:none}
+    #game .padright .sbtn.plus{font-size:22px}
+    .icobtn .ic{width:20px;height:20px}
+    .who .wname{font-size:18px}
+    .who .wsub{font-size:12px}
+    .pot{font-size:26px}
+    .pot small{font-size:9px}
+    .vrow{margin-top:4px}
+    /* the keypad: the 1 and the 5 down its left, everything else in rows that share the height */
+    #game:not(.virtual) .pad{display:grid;grid-template-columns:minmax(104px,24%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+      gap:7px;overflow:hidden;padding:5px 6px 4px}
+    #game .padleft{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);margin:0;height:100%;gap:6px}
+    #game .padleft .sbtn.huge{height:100%;overflow:hidden;padding:3px;flex-direction:column;gap:0}
+    #game .sbtn.huge .face{font-size:min(10vh,40px)}
+    #game .sbtn.huge .pts{font-size:17px}
+    #game .padright{display:grid;overflow:hidden;min-height:0}
+    #game .padright .seclab{margin:0 3px 2px;font-size:10px;line-height:1.1}
+    #game .gtri, #game .gkind, #game .gspec{gap:4px;margin:0 0 3px;grid-auto-rows:minmax(0,1fr);min-height:0}
+    #game .padright .sbtn{padding:2px 3px;gap:1px;overflow:hidden;min-height:0;border-radius:10px}
+    #game .padright .gtri .sbtn .face, #game .padright .gkind .sbtn .face{font-size:17px}
+    #game .padright .sbtn .face{font-size:15px}
+    #game .padright .sbtn .lab{font-size:10px;line-height:1.05}
+    #game .padright .sbtn .pts{font-size:12px;line-height:1.05}
+  }
+  /* the shortest of them: the special rolls go by their names alone */
+  @media (orientation:landscape) and (max-height:360px){
+    #game .padright .gspec .sbtn:not(.plus) .face{display:none}
+  }
+
   /* ---------------- KEYBOARD ---------------- */
   /* None of this shows until a key is actually pressed, so a tablet never sees a ⏎ it can't
      type. The button Enter would press wears the mark, so what Enter does is never a guess. */
@@ -2845,8 +2913,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.5 beta';
-const BUILT   = '26:11:26-15:44:50';
+const VERSION = '0.9.6 beta';
+const BUILT   = '26:11:26-15:49:25';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
