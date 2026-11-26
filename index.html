@@ -1460,14 +1460,18 @@
 
   /* the name under a sunburst */
   html.velvet .logo{margin-top:16px}
-  html.velvet .logo::before{content:"";display:block;width:200px;height:64px;margin:0 auto 2px;
-    background:repeating-conic-gradient(from -90deg at 50% 100%, var(--gilt) 0deg 1.4deg, transparent 1.4deg 9deg);
-    -webkit-mask:radial-gradient(circle at 50% 100%, transparent 0 20px, #000 21px 62px, transparent 63px);
-            mask:radial-gradient(circle at 50% 100%, transparent 0 20px, #000 21px 62px, transparent 63px)}
-  html.velvet .logo h1{font-family:var(--deco);font-weight:400;font-size:clamp(46px,13.5vw,88px);line-height:1;
-    letter-spacing:.16em;padding-left:.16em;
+  /* the name between two jewels: a gold diamond with a stone set in it, and a pair of rules
+     running out from it */
+  html.velvet .logo h1{font-family:var(--deco);font-weight:400;font-size:clamp(40px,11.5vw,84px);line-height:1;
+    letter-spacing:.16em;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:.22em;
     background:linear-gradient(var(--gilt-hi) 15%, var(--gilt) 55%, #8a6a35 100%);
     -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:none}
+  html.velvet .logo h1::before, html.velvet .logo h1::after{content:"";flex:0 0 auto;width:.82em;height:.32em;
+    background:linear-gradient(var(--gilt-hi), var(--gilt) 60%, #8a6a35);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 20'%3E%3Crect x='0' y='8' width='31' height='1.5'/%3E%3Crect x='9' y='11' width='22' height='1.5'/%3E%3Cpath fill-rule='evenodd' d='M41 0.5L50.5 10L41 19.5L31.5 10Z M41 4.5L46.5 10L41 15.5L35.5 10Z'/%3E%3Cpath d='M41 7.6L43.4 10L41 12.4L38.6 10Z'/%3E%3C/svg%3E") center/contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 20'%3E%3Crect x='0' y='8' width='31' height='1.5'/%3E%3Crect x='9' y='11' width='22' height='1.5'/%3E%3Cpath fill-rule='evenodd' d='M41 0.5L50.5 10L41 19.5L31.5 10Z M41 4.5L46.5 10L41 15.5L35.5 10Z'/%3E%3Cpath d='M41 7.6L43.4 10L41 12.4L38.6 10Z'/%3E%3C/svg%3E") center/contain no-repeat}
+  html.velvet .logo h1::before{margin-right:.16em}       /* evens out the letter-spacing after the R */
+  html.velvet .logo h1::after{transform:scaleX(-1)}
   html.velvet .logo p{font-family:var(--font);font-weight:600;letter-spacing:.32em;font-size:11px;color:var(--mauve);margin-top:12px}
   html.velvet .logo p::before, html.velvet .logo p::after{content:"◆";color:var(--gilt);font-size:8px;margin:0 10px;vertical-align:2px}
 
@@ -2913,8 +2917,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.6 beta';
-const BUILT   = '26:11:26-15:49:25';
+const VERSION = '0.9.7 beta';
+const BUILT   = '26:11:26-15:50:48';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
