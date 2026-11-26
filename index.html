@@ -12,16 +12,23 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Farkler — Farkle Scorekeeper</title>
 <script>
-  /* the theme is set before the first paint, so a Ledger player never sees a flash of felt.
-     Its typefaces come from Google Fonts; offline they fall back to the system's own. */
-  try{
-    if(localStorage.getItem('farkler.theme') === 'ledger'){
-      document.documentElement.classList.add('ledger');
+  /* The look is settled before the first paint, so nobody sees a flash of the wrong one.
+     Theme: felt, ledger or velvet. Light or dark: chosen, or "auto" to follow the phone.
+     Ledger's and Velvet's typefaces come from Google Fonts; offline, the system's stand in. */
+  (function(){
+    const FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Lora:ital,wght@0,400..700;1,400..700&family=Pinyon+Script&display=swap'};
+    let t = 'felt', m = 'auto';
+    try{ t = localStorage.getItem('farkler.theme') || 'felt'; m = localStorage.getItem('farkler.mode') || 'auto'; }catch(e){}
+    if(!(t in FONTS)) t = 'felt';
+    const dark = m === 'dark' || (m !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    // .felt is the dice board's own class, so the felt theme goes by feltlook on <html>
+    document.documentElement.classList.add(t === 'felt' ? 'feltlook' : t, dark ? 'dark' : 'light');
+    if(FONTS[t]){
       const l = document.createElement('link');
-      l.id = 'themeFonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap';
+      l.id = 'font-' + t; l.rel = 'stylesheet'; l.href = FONTS[t];
       document.head.append(l);
     }
-  }catch(e){}
+  })();
 </script>
 <style>
   /* Android has none of the Apple/Windows fonts below, so ship one that looks the same everywhere */
@@ -351,7 +358,7 @@
   /* the running tally for this turn: icon over score, wraps onto as many lines as it needs */
   /* one row, however long the turn: the newest is always in view at the right and the older
      ones slide off to the left, rather than the tally growing a second row into the game */
-  .tape{flex:0 0 auto;display:flex;flex-wrap:nowrap;align-items:stretch;gap:4px;padding:5px 10px;min-height:46px;
+  .tape{flex:0 0 auto;display:flex;flex-wrap:nowrap;align-items:center;gap:4px;padding:5px 10px;height:50px;
         overflow-x:auto;overflow-y:hidden;background:rgba(0,0,0,.16);scrollbar-width:none;overscroll-behavior-x:contain}
   .tape::-webkit-scrollbar{display:none}
   .tape:empty::after{content:"tap what you rolled 👇";color:var(--muted);font-size:13px;align-self:center}
@@ -484,7 +491,7 @@
     .icobtn{width:34px;height:34px}
     .tb-title{font-size:19px}
     .banner{padding:6px 14px}
-    .tape{min-height:32px;padding:4px 12px;max-height:15vh}
+    .tape{height:46px;padding:4px 12px}
     .pad{padding:8px 12px;gap:10px}
     .actions{padding:8px 12px}
     .act{padding:11px 10px;font-size:22px}
@@ -801,6 +808,11 @@
 
   /* keep just one: a second pill beside the ✨ offer */
   .vrow{flex:0 0 auto;align-self:center;display:flex;gap:6px;margin-top:7px;max-width:100%;min-width:0}
+  /* fixed heights, whatever the typeface: a line that grew when the offer came up would
+     shrink the felt under dice already lying against its edge */
+  .vread, .vone{height:34px;line-height:20px}
+  .vread b{line-height:1}
+  @media (min-width:740px){ .vread, .vone{height:40px;line-height:22px} }
   .vrow > .vread{margin-top:0;min-width:0;flex:0 1 auto}
   .vone{flex:0 0 auto;background:var(--card-2);border:1px solid rgba(255,203,71,.65);border-radius:99px;
     padding:6px 13px;font:600 15px/1.3 var(--font);color:var(--gold);white-space:nowrap;
@@ -1143,9 +1155,8 @@
   html.ledger .chartwrap{background:var(--sheet);border-top:1px solid var(--rule-2)}
   html.ledger .charthead{color:var(--redink);font-family:var(--display);font-weight:800;letter-spacing:.16em}
   html.ledger .charthead #chartnote{color:var(--pencil);font-family:var(--font);font-weight:500}
-  html.ledger #chartbox line{stroke:var(--rule)}
-  html.ledger #chartbox polyline[stroke^="rgba(6"]{stroke:var(--sheet)}
-  html.ledger #chartbox text{fill:var(--pencil)}
+  html.ledger #chartbox .cgrid{stroke:var(--rule)}
+  html.ledger #chartbox .ctext{fill:var(--pencil)}
   html.ledger #chartbox .bigtag{fill:var(--sheet)}
   html.ledger #chartbox text.bigtxt{fill:var(--ink)}
 
@@ -1166,10 +1177,398 @@
     html.ledger td.farkle .lost{font-size:12.5px}
     html.ledger .who .wname{font-size:22px}
   }
-  /* A home-screen app on iOS keeps its white status-bar text over the page, so the strip
-     under it stays ink rather than paper */
-  html.ledger body::after{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
-    background:var(--ink);z-index:100;pointer-events:none}
+
+  /* ================= THE THEME PICKER ================= */
+  .themepick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tpick{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 6px 9px;border-radius:14px;
+    background:var(--card-2);border:2px solid transparent;color:var(--text);font-weight:600;font-size:14px;line-height:1.15;
+    text-align:center;box-shadow:0 3px 0 var(--drop);transition:transform .06s}
+  .tpick:active{transform:translateY(2px)}
+  .tpick.sel{border-color:var(--gold)}
+  .tpick .sw{display:block;width:100%;max-width:96px;aspect-ratio:16/10;border-radius:8px;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+  /* each swatch is that theme's own colours, whichever theme is showing */
+  .sw-felt{background:radial-gradient(circle at 80% 28%, #ffcb47 0 8%, transparent 9%),
+    linear-gradient(transparent 48%, #9d1a22 48%), #1e2b26}
+  .sw-ledger{background:linear-gradient(90deg, transparent 16%, #b7312a 16% 18%, transparent 18%),
+    linear-gradient(transparent 62%, #22304d 62%), repeating-linear-gradient(transparent 0 6px, #b5cdb0 6px 7px), #eef2e6}
+  .sw-velvet{background:radial-gradient(circle at 80% 28%, #d9b37c 0 8%, transparent 9%),
+    linear-gradient(transparent 48%, #a85d74 48%), #f8eef1}
+  .modeseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin-top:12px;border-radius:12px;background:var(--card-2)}
+  .modeseg button{padding:9px 4px;border-radius:9px;background:none;color:var(--muted);font-weight:700;font-size:15px}
+  .modeseg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  html.ledger .tpick, html.ledger .modeseg, html.ledger .modeseg button{border-radius:4px;box-shadow:none}
+  html.ledger .tpick{background:var(--sheet);border:1.5px solid var(--rule-2)}
+  html.ledger .tpick.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  html.ledger .modeseg button.on{box-shadow:inset 0 0 0 1px var(--ink)}
+
+  /* A home-screen app on iOS keeps white status-bar text over the page whatever the page is,
+     so in the light looks the strip under it is painted dark */
+  html.light body::after{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+    background:var(--band);z-index:100;pointer-events:none}
+
+  /* The graph's own marks, by class, so each look can re-ink them */
+  html.light #chartbox .cgrid{stroke:var(--line)}
+  html.light #chartbox .ctext{fill:var(--muted)}
+  html.light #chartbox .cunder, html.ledger #chartbox .cunder{stroke:var(--card)}
+  html.light #chartbox .chollow, html.ledger #chartbox .chollow{fill:var(--card)}
+  html.light #chartbox .bigtag{fill:var(--card)}
+  html.light #chartbox .cgoal{stroke:var(--gold)}
+  html.light #chartbox .cgoaltext{fill:var(--gold)}
+
+  /* ================= FELT, LIGHT =================
+     The same card table by daylight: a pale baize page, white cards, the red felt itself
+     unchanged. Gold goes darker so it still reads as text on white. */
+  html.feltlook.light{
+    --card:#ffffff;--card-2:#edf3ef;--card-3:#dde8e2;--line:rgba(20,45,33,.13);
+    --text:#13211b;--muted:#5b6f65;--gold:#b47b00;--gold-deep:#8a5d00;
+    --green:#1c9150;--green-deep:#167a42;--red:#d43a3a;--blue:#1d76b8;--purple:#6b4fd1;
+    --drop:#c5d3cb;--shadow:0 4px 0 var(--drop), 0 12px 26px rgba(20,45,33,.10);
+    --band:#173026;
+    background:#e8efea;color-scheme:light;
+  }
+  html.feltlook.light body{background:radial-gradient(ellipse at 50% -12%, #ffffff 0%, #eef4f0 45%, #e2ebe5 100%)}
+  html.feltlook.light body::before{background-image:radial-gradient(circle at 1px 1px,rgba(20,45,33,.06) 1px,transparent 0)}
+  html.feltlook.light .logo h1{background:linear-gradient(#f0b730 8%, #d99b0c 50%, #a86c00 100%);
+    -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 2px 0 rgba(120,80,0,.22))}
+  html.feltlook.light .prow input, html.feltlook.light .opt input, html.feltlook.light .field input{background:#fff}
+  html.feltlook.light .switch{background:#c9d6cf}
+  html.feltlook.light .mode .mi{filter:none}
+  html.feltlook.light .mode.sel{background:linear-gradient(#fffaf0,#fff2d2);box-shadow:0 4px 0 var(--drop), 0 0 0 4px rgba(217,155,12,.15)}
+  html.feltlook.light .mode.sel .md{color:var(--muted)}
+  html.feltlook.light .x{color:var(--muted)}
+  html.feltlook.light .chip::after{box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  html.feltlook.light .topbar{background:rgba(255,255,255,.7)}
+  html.feltlook.light .icobtn{color:#2a3d34}
+  html.feltlook.light thead th{background:#f3f7f4}
+  html.feltlook.light thead th .nm, html.feltlook.light thead th .tot, html.feltlook.light thead th .need{text-shadow:none}
+  html.feltlook.light thead th .tot{color:var(--text)}
+  html.feltlook.light thead th .need{color:#c2531c}
+  html.feltlook.light thead th .need.lead{color:var(--gold)}
+  html.feltlook.light thead th .pemoji{filter:none}
+  html.feltlook.light thead th .ptrack{background:rgba(20,45,33,.1)}
+  html.feltlook.light thead th .pbar{box-shadow:none}
+  html.feltlook.light thead th.act{background:#fff6d9}
+  html.feltlook.light td.turnno{background:#eef3f0}
+  html.feltlook.light td.live{background:rgba(217,155,12,.16)}
+  html.feltlook.light tr.thisrow td.turnno{background:#f0b730;color:#2a1c00}
+  html.feltlook.light .lostrow td, html.feltlook.light .lostrow td.turnno{background:#fdeeee}
+  html.feltlook.light .banner{background:rgba(255,255,255,.55)}
+  html.feltlook.light .who .wsub .dcount{color:var(--muted)}
+  html.feltlook.light .pot{text-shadow:none}
+  html.feltlook.light .tape{background:rgba(20,45,33,.05)}
+  html.feltlook.light .tag.rode{background:#fff3cc}
+  html.feltlook.light .sbtn.huge, html.feltlook.light .scoreref .gsing .sbtn{background:linear-gradient(#ffffff,#f1f6f3);
+    box-shadow:0 5px 0 var(--drop)}
+  html.feltlook.light .die, html.feltlook.light .sbtn.huge .die{filter:drop-shadow(0 2px 2px rgba(0,0,0,.22))}
+  html.feltlook.light .gtri .sbtn{background:#e4f5f3;border-color:rgba(19,143,136,.3)}
+  html.feltlook.light .gtri .sbtn .pts{color:#0f8079}
+  html.feltlook.light .gkind .sbtn{background:#fbf0e1;border-color:rgba(196,106,0,.3)}
+  html.feltlook.light .gkind .sbtn .pts{color:#b35f00}
+  html.feltlook.light .sbtn.spec{background:#f0ebfc;border-color:rgba(106,79,208,.25)}
+  html.feltlook.light .sbtn.cust{background:#e6f1fa;border-color:rgba(29,118,184,.25)}
+  html.feltlook.light .sbtn.house{background:#e6f4ea;border-color:rgba(28,145,80,.25)}
+  html.feltlook.light .scoreref .ownrule .lab{color:var(--muted)}
+  html.feltlook.light .actions{background:rgba(255,255,255,.65)}
+  html.feltlook.light .charthead #chartnote{color:var(--muted)}
+  html.feltlook.light .ovl{background:rgba(20,35,28,.45)}
+  /* the chalky shout reads dark on a light page */
+  html.feltlook.light #toast{color:#1b2a23;text-shadow:0 2px 0 #fff, 0 0 20px rgba(255,255,255,.95), 0 0 40px rgba(255,255,255,.8)}
+  html.feltlook.light .rules{color:var(--text)}
+  html.feltlook.light .diag .warn{color:#c2531c}
+  html.feltlook.light .diag .vlog{background:var(--card-2)}
+  html.feltlook.light .vread.bad, html.feltlook.light .vread.bad b{color:#c0392b}
+  html.feltlook.light .botbtn.on, html.feltlook.light .lvl.on{background:linear-gradient(#eef4fd,#dbe7fa);color:#1d4f91;
+    border-color:rgba(29,79,145,.35);box-shadow:inset 0 0 0 1px rgba(29,79,145,.3)}
+  html.feltlook.light .botturn .vread{color:#1d4f91;border-color:rgba(29,79,145,.4)}
+  html.feltlook.light .botturn .vread b, html.feltlook.light .botturn .who .wname::after{color:#1d76b8}
+  html.feltlook.light #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions)::after{
+    background:linear-gradient(#eef4fd,#dde8f8);color:#1d4f91;border-color:rgba(29,79,145,.35)}
+
+  /* ================= LEDGER, DARK =================
+     The same pad by lamplight: the page goes to a deep green-black, the ink to ivory, and
+     the red and green inks lift so they still read. */
+  html.ledger.dark{
+    --paper:#121915;--sheet:#19221d;--rule:#2b3a31;--rule-2:#4b6052;--ink:#e7eadf;--pencil:#9ca99f;
+    --redink:#ff7d6e;--greenink:#74d39c;--ballpoint:#9bb6ff;--hi:#5a4c14;--hi-soft:#2c2914;
+    --blotter:#101a30;--leather:#5e3b22;--card-2:#1f2a24;--card-3:#29362e;
+    --shadow:0 1px 0 rgba(0,0,0,.3), 0 10px 26px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+  html.ledger.dark .switch{background:#34433a}
+  html.ledger.dark .botturn .vread,
+  html.ledger.dark #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions)::after{background:#1c2540}
+  html.ledger.dark .vdie.sel .ring{border-color:#f3d64a;box-shadow:0 0 16px rgba(243,214,74,.6)}
+  html.ledger.dark #toast{background:rgba(25,34,29,.95);
+    box-shadow:inset 0 0 0 .05em rgba(25,34,29,.95), inset 0 0 0 .09em currentColor, 0 10px 30px rgba(0,0,0,.5)}
+  html.ledger.dark .ovl{background:rgba(0,0,0,.6)}
+  html.ledger.dark .vread.tapme{border-color:#8a7520}
+  html.ledger{--band:var(--ink)}
+
+  /* ================= VELVET =================
+     A powder room rather than a card room: blush and pearl by day, aubergine by night, a
+     Didone for the type and the figures, a copperplate script for the name and the big
+     moments, and the dice thrown on a velvet tray in a fine gilt frame. */
+  html.velvet{
+    --page:#f8eef1;     /* powder blush */
+    --pearl:#fffafb;    /* the cards */
+    --blush:#f2dfe5;    /* quiet fills */
+    --blush-2:#e9cdd6;
+    --hair:#e4c6d0;     /* hairlines */
+    --plum:#3b1d31;     /* the ink */
+    --mauve:#86667a;    /* the quiet ink */
+    --rose:#b24a6a;     /* the accent: buttons, the pot, whose turn */
+    --rose-deep:#8e3352;
+    --gilt:#b38b55;     /* the frames */
+    --sage:#4e7c69;     /* points, banking */
+    --crimson:#c0344f;  /* farkles */
+    --hi:#f7d6df;       /* the line you're on */
+    --velvet-1:#d496a8;--velvet-2:#a85d74;--velvet-3:#7a3650;
+    --band:#3b1d31;
+    --card:var(--pearl);--card-2:var(--blush);--card-3:var(--blush-2);--line:var(--hair);
+    --text:var(--plum);--muted:var(--mauve);--dim:var(--mauve);
+    --gold:var(--rose);--gold-deep:var(--rose-deep);--green:var(--sage);--green-deep:var(--sage);
+    --red:var(--crimson);--red-deep:#8a1f35;--blue:var(--rose);--purple:#7b4c8f;
+    --drop:transparent;
+    --shadow:0 1px 0 rgba(59,29,49,.05), 0 10px 28px rgba(126,59,84,.12);
+    --font:"Lora",Georgia,"Times New Roman",serif;
+    --display:"Bodoni Moda","Bodoni 72","Didot",Georgia,serif;
+    --script:"Pinyon Script","Snell Roundhand","Apple Chancery",cursive;
+    --distress:var(--script);
+    background:var(--page);color-scheme:light;
+  }
+  html.velvet.dark{
+    --page:#1c1118;--pearl:#28171f;--blush:#33202a;--blush-2:#402935;--hair:#4b3141;
+    --plum:#f7e7ec;--mauve:#c3a2b3;--rose:#ec8eaa;--rose-deep:#f5adc1;--gilt:#dab57e;
+    --sage:#90cbb2;--crimson:#ff7088;--hi:#4b2a3b;
+    --velvet-1:#6a2a4d;--velvet-2:#481a35;--velvet-3:#2b0d1f;
+    --shadow:0 1px 0 rgba(0,0,0,.3), 0 12px 30px rgba(0,0,0,.45);
+    color-scheme:dark;
+  }
+  html.velvet body{background:radial-gradient(ellipse at 50% -10%, var(--pearl) 0%, var(--page) 58%);color:var(--plum)}
+  html.velvet body::before{display:none}
+
+  /* a copperplate name, then the line under it */
+  html.velvet .logo{margin-top:18px}
+  html.velvet .logo h1{font-family:var(--script);font-weight:400;font-size:clamp(66px,19vw,118px);line-height:1.05;
+    letter-spacing:0;text-transform:lowercase;color:var(--rose);background:none;-webkit-text-fill-color:currentColor;filter:none}
+  html.velvet .logo h1::first-letter{text-transform:uppercase}
+  html.velvet .logo h1::after{content:"";display:block;width:140px;height:1px;margin:2px auto 0;
+    background:linear-gradient(90deg,transparent,var(--gilt),transparent)}
+  html.velvet .logo p{font-family:var(--display);font-style:italic;text-transform:none;letter-spacing:.03em;
+    font-size:16px;color:var(--mauve);margin-top:12px}
+
+  html.velvet .btn{border-radius:999px;background:var(--plum);color:var(--pearl);box-shadow:none;
+    font-family:var(--display);font-weight:600;letter-spacing:.02em}
+  html.velvet .btn:active{transform:translateY(1px);box-shadow:none}
+  html.velvet .btn.ghost{background:transparent;color:var(--rose);box-shadow:inset 0 0 0 1px var(--rose)}
+  html.velvet .btn.ghost:disabled{transform:none}
+  html.velvet .btn.go{background:linear-gradient(var(--rose),var(--rose-deep));color:#fffafb;font-weight:600;
+    letter-spacing:.22em;font-size:21px;padding:17px 18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3), 0 8px 22px rgba(178,74,106,.28)}
+  html.velvet #againBtn, html.velvet #hotRoll{background:linear-gradient(var(--rose),var(--rose-deep))!important;
+    color:#fffafb!important;font-family:var(--display)!important;letter-spacing:.18em!important;font-weight:600}
+  html.velvet #callGo{background:var(--plum)!important;color:var(--pearl)!important;font-family:var(--display);letter-spacing:.18em}
+
+  html.velvet .card{background:var(--pearl);border:1px solid var(--hair);border-radius:22px;box-shadow:var(--shadow)}
+  html.velvet .card h2{font-family:var(--display);font-style:italic;font-weight:600;font-size:25px;letter-spacing:0;
+    padding-bottom:9px;border-bottom:1px solid var(--hair);margin-bottom:14px}
+  html.velvet #setup h3{font-family:var(--display);font-style:italic;font-weight:600;font-size:16px;color:var(--mauve)}
+  html.velvet .hint{color:var(--mauve);font-style:italic}
+  html.velvet .hint b{color:var(--plum);font-style:normal}
+  html.velvet .mode{background:var(--pearl);border:1px solid var(--hair);border-radius:16px;box-shadow:none}
+  html.velvet .mode:active{transform:translateY(1px);box-shadow:none}
+  html.velvet .mode .mi{display:none}
+  html.velvet .mode .mt{font-family:var(--display);font-weight:600;letter-spacing:.16em;font-size:15px;min-height:1.3em;color:var(--plum)}
+  html.velvet .mode .md{color:var(--mauve)}
+  html.velvet .mode.sel{background:var(--blush);border-color:var(--rose);box-shadow:inset 0 0 0 1px var(--rose)}
+  html.velvet .mode.sel .mt{color:var(--rose)}
+  html.velvet .mode.sel .md{color:var(--plum)}
+  html.velvet .mode.sel::after{background:var(--rose);color:var(--pearl);box-shadow:none}
+  html.velvet .prow input, html.velvet .opt input, html.velvet .field input{background:var(--pearl);border:1px solid var(--hair);
+    border-radius:12px;color:var(--plum)}
+  html.velvet .opt input, html.velvet .field input[type=number]{font-family:var(--display);font-weight:600}
+  html.velvet .prow input:focus, html.velvet .opt input:focus, html.velvet .field input:focus{border-color:var(--rose)}
+  html.velvet .chip{border-radius:50%;box-shadow:none}
+  html.velvet .chip::after{background:var(--pearl);color:var(--plum);box-shadow:0 0 0 1px var(--hair)}
+  html.velvet .x{background:transparent;color:var(--mauve)}
+  html.velvet .ord button{background:transparent;color:var(--plum);box-shadow:inset 0 0 0 1px var(--hair)}
+  html.velvet .switch{background:var(--blush-2)}
+  html.velvet .switch::after{background:var(--pearl);box-shadow:0 1px 3px rgba(59,29,49,.3)}
+  html.velvet .switch.on{background:var(--rose)}
+  html.velvet .botbtn{background:transparent;box-shadow:inset 0 0 0 1px var(--hair)}
+  html.velvet .botbtn.on{background:var(--blush);box-shadow:inset 0 0 0 1px var(--rose)}
+  html.velvet .lvl{background:var(--pearl);border-color:var(--hair);border-radius:12px;color:var(--plum)}
+  html.velvet .lvl.on{background:var(--rose);color:var(--pearl);border-color:var(--rose)}
+  html.velvet .pill{background:var(--pearl);box-shadow:inset 0 0 0 1px var(--hair)}
+  html.velvet .tpick{background:var(--pearl);border:1px solid var(--hair);box-shadow:none}
+  html.velvet .tpick.sel{border-color:var(--rose);box-shadow:inset 0 0 0 1px var(--rose)}
+  html.velvet .modeseg{background:var(--blush);border-radius:999px}
+  html.velvet .modeseg button{border-radius:999px;font-family:var(--display);font-weight:600}
+  html.velvet .modeseg button.on{background:var(--pearl);color:var(--rose)}
+
+  /* the game */
+  html.velvet .topbar{background:var(--pearl);border-bottom:1px solid var(--hair)}
+  html.velvet .tb-title{font-size:0;letter-spacing:0}
+  html.velvet .tb-title::after{content:"Farkler";font:400 31px/1 var(--script);color:var(--rose);padding-top:4px}
+  html.velvet .tb-die{display:none}
+  html.velvet .icobtn{color:var(--plum)}
+  html.velvet .icobtn:active{color:var(--rose)}
+
+  html.velvet .gridwrap{background:var(--pearl);border-bottom:1px solid var(--hair)}
+  html.velvet thead th{background:var(--pearl);border:0;border-right:1px solid var(--hair);border-bottom:1px solid var(--gilt);color:var(--plum)}
+  html.velvet thead th .nm{font-family:var(--display);font-style:italic;font-weight:600;text-shadow:none}
+  html.velvet thead th .tot{font-family:var(--display);font-weight:700;color:var(--plum);text-shadow:none;font-variant-numeric:lining-nums tabular-nums}
+  html.velvet thead th .need{color:var(--crimson);text-shadow:none;font-style:italic}
+  html.velvet thead th .need.lead{color:var(--sage)}
+  html.velvet thead th .pemoji{filter:none}
+  html.velvet thead th .ptrack{background:var(--blush);height:4px}
+  html.velvet thead th .pbar{background:var(--sage);box-shadow:none}
+  html.velvet thead th.act{background:var(--hi);box-shadow:none;border-radius:0}
+  html.velvet thead th.act .nm{color:var(--rose)}
+  html.velvet thead th.act .pbar{background:var(--rose)}
+  html.velvet td{border:0;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);
+    font-family:var(--display);color:var(--plum);font-variant-numeric:lining-nums tabular-nums}
+  html.velvet td.turnno{background:var(--pearl);color:var(--mauve);font-style:italic}
+  html.velvet td.live{background:var(--hi);color:var(--rose)}
+  html.velvet td.farkle{color:var(--crimson)}
+  html.velvet tr.thisrow td.turnno{background:var(--rose);color:var(--pearl)}
+  html.velvet .lostrow td{background:var(--blush);border-top:1px solid var(--gilt);color:var(--crimson);font-family:var(--display)}
+  html.velvet .lostrow td small{color:var(--mauve);font-family:var(--font);font-style:italic}
+  html.velvet .lostrow td.turnno{background:var(--blush)}
+
+  html.velvet .banner{background:transparent}
+  html.velvet .who .wname{font-family:var(--display);font-style:italic;font-weight:600}
+  html.velvet .who .wname b{color:var(--plum);font-weight:600}
+  html.velvet .who .wsub{color:var(--mauve);font-style:italic}
+  html.velvet .who .wsub .chase{color:var(--rose);font-weight:600}
+  html.velvet .who .wsub .dcount{color:var(--plum)}
+  html.velvet .pot{font-family:var(--display);color:var(--rose);text-shadow:none;font-variant-numeric:lining-nums}
+  html.velvet .pot small{font-family:var(--display);font-style:italic;font-weight:500;letter-spacing:.08em;text-transform:lowercase;color:var(--mauve)}
+
+  html.velvet .tape{background:var(--pearl);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+  html.velvet .tape:empty::after{content:"tap what you rolled";font-style:italic;color:var(--mauve)}
+  html.velvet .virtual .tape:empty::after{content:"what you set aside lands here"}
+  html.velvet .tag{background:var(--pearl);border:1px solid var(--hair);border-radius:10px;box-shadow:none}
+  html.velvet .tag .tp{font-family:var(--display);color:var(--sage)}
+  html.velvet .tag .tp.neg{color:var(--crimson)}
+  html.velvet .tag.rode{background:var(--hi);border-color:var(--rose)}
+  html.velvet .tdiv{background:var(--gilt);width:1px}
+  html.velvet .tdiv.hot{background:none;border-color:var(--rose);border-width:0 1px;color:var(--rose)}
+
+  html.velvet .sbtn{background:var(--pearl);border:1px solid var(--hair);border-radius:16px;box-shadow:none;color:var(--plum)}
+  html.velvet .sbtn:active{background:var(--hi);transform:none;box-shadow:none}
+  html.velvet .sbtn .pts{font-family:var(--display);font-weight:700;color:var(--sage);font-variant-numeric:lining-nums}
+  html.velvet .sbtn .pts.neg{color:var(--crimson)}
+  html.velvet .sbtn .lab{font-style:italic;line-height:1.1}
+  html.velvet .sbtn .pts, html.velvet .face .mult{line-height:1.05}
+  html.velvet .sbtn.huge{background:var(--pearl);border:1px solid var(--rose);box-shadow:inset 0 0 0 3px var(--pearl), inset 0 0 0 4px var(--hair)}
+  html.velvet .sbtn.huge .pts{color:var(--rose)}
+  html.velvet .sbtn.plus{color:var(--rose);border-style:dashed}
+  html.velvet .die, html.velvet .sbtn.huge .die{filter:drop-shadow(0 2px 2px rgba(59,29,49,.18))}
+  html.velvet .face .mult{color:var(--plum);font-family:var(--display)}
+  html.velvet .seclab{font-family:var(--display);font-style:italic;font-weight:600;text-transform:lowercase;letter-spacing:.02em;
+    font-size:15px;color:var(--mauve)}
+  html.velvet .seclab::first-letter{text-transform:uppercase}
+  html.velvet .scoreref .gsing .sbtn{background:var(--pearl);border-color:var(--rose)}
+  html.velvet .scoreref .gsing .sbtn .pts{color:var(--rose)}
+  html.velvet .scoreref .ownrule .lab{color:var(--mauve)}
+
+  html.velvet .actions{background:var(--page);border-top:1px solid var(--hair)}
+  html.velvet button.act{border-radius:999px;box-shadow:none;font-family:var(--display);font-weight:600;
+    letter-spacing:.18em;font-size:clamp(18px,5vw,23px)}
+  html.velvet button.act:active{transform:translateY(1px);box-shadow:none}
+  html.velvet button.act:disabled{opacity:.3}
+  html.velvet .act.roll{background:var(--plum);color:var(--pearl)}
+  html.velvet .act.bank{background:var(--sage);color:var(--pearl)}
+  html.velvet .act.farkle{background:var(--crimson);color:#fffafb;font-family:var(--display);letter-spacing:.18em}
+  html.velvet .act.again{background:linear-gradient(var(--rose),var(--rose-deep));color:#fffafb}
+  html.velvet .act.newcrew{background:transparent;color:var(--rose);box-shadow:inset 0 0 0 1px var(--rose)}
+  html.velvet .act.back{background:var(--plum);color:var(--pearl)}
+  html.velvet button.act small{font-family:var(--font);font-style:italic;font-weight:500;letter-spacing:0;opacity:.85}
+  html.velvet #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions)::after{
+    content:attr(data-bot) "\2019s turn";background:var(--blush);border:1px solid var(--rose);color:var(--rose);
+    border-radius:999px;font-family:var(--display);font-style:italic;font-weight:600;letter-spacing:.04em}
+
+  /* the dice land on velvet, in a tray with a fine gilt frame */
+  html.velvet .surface{background:radial-gradient(ellipse at 50% 38%, var(--velvet-1) 0%, var(--velvet-2) 58%, var(--velvet-3) 100%);
+    border:0;border-radius:24px;
+    box-shadow:inset 0 0 0 2px var(--gilt), inset 0 0 46px rgba(40,5,20,.45), 0 1px 0 rgba(59,29,49,.1), 0 12px 30px rgba(126,59,84,.25)}
+  html.velvet .surface::before{opacity:.4}
+  html.velvet .surface::after{inset:9px;border:1px solid var(--gilt);border-radius:17px;opacity:.6}
+  html.velvet .vdie.sel .ring{border-color:#f6dcaa;box-shadow:0 0 18px rgba(246,220,170,.85)}
+  html.velvet .vdie.botpick .ring{border-color:#ffffff;box-shadow:0 0 16px rgba(255,255,255,.8)}
+  html.velvet .vchip{font-size:0;background:rgba(40,5,20,.3);border:1px solid rgba(255,235,240,.45);border-radius:50%;color:#fff6f8}
+  html.velvet .vchip::before{font:600 19px/1 var(--display)}
+  html.velvet #comboBtn::before{content:"?"}
+  html.velvet #houseBtn::before{content:"+";font-size:24px}
+  @media (min-width:740px){ html.velvet .vchip::before{font-size:23px} }
+  html.velvet .vread, html.velvet .vone{border-radius:999px;background:var(--pearl);border:1px solid var(--hair);box-shadow:none;color:var(--plum)}
+  html.velvet .vread b{color:var(--sage);font-family:var(--display)}
+  html.velvet .vread.tapme{background:var(--blush);border-color:var(--rose);color:var(--rose)}
+  html.velvet .vread.tapme b{color:var(--rose)}
+  html.velvet .vone{border-color:var(--rose);color:var(--rose);font-family:var(--font);font-style:italic}
+  html.velvet .vread.bad, html.velvet .vread.bad b{color:var(--crimson);border-color:var(--crimson)}
+  html.velvet .botturn .vread{background:var(--blush);border-color:var(--rose);color:var(--plum)}
+  html.velvet .botturn .vread b, html.velvet .botturn .who .wname::after{color:var(--rose)}
+
+  /* sheets */
+  html.velvet .ovl{background:rgba(59,29,49,.4)}
+  html.velvet.dark .ovl{background:rgba(0,0,0,.6)}
+  html.velvet .sheet{background:var(--pearl);border:1px solid var(--hair);border-radius:26px;box-shadow:0 22px 56px rgba(59,29,49,.3)}
+  html.velvet .sheet h2{font-family:var(--display);font-style:italic;font-weight:600;letter-spacing:0;font-size:30px}
+  html.velvet .sheet .crown{display:none}
+  html.velvet .stand{background:transparent;border-radius:0;border-bottom:1px solid var(--hair);margin:0;padding:10px 6px}
+  html.velvet .stand > span:last-child{font-family:var(--display);font-weight:700}
+  html.velvet .stand.first{background:var(--hi);color:var(--plum);border-radius:12px;border-bottom-color:transparent}
+  html.velvet .rules{color:var(--plum)}
+  html.velvet .rules h3{color:var(--rose);font-family:var(--display);font-style:italic;font-weight:600;font-size:19px}
+  html.velvet .ridebtn{border-radius:26px;box-shadow:none;text-shadow:none}
+  html.velvet .ridebtn.take{background:linear-gradient(var(--rose),var(--rose-deep));color:#fffafb;border:0}
+  html.velvet .ridebtn.fresh{background:transparent;color:var(--plum);border:1px solid var(--plum)}
+  html.velvet .ridebtn .rbig, html.velvet .ridebtn .rlab{font-family:var(--display)}
+  html.velvet .bigmoji{display:none}
+  html.velvet .egrid button{background:var(--blush)}
+  html.velvet .keys kbd{background:var(--pearl)}
+  html.velvet .field label{color:var(--mauve)}
+  html.velvet .rulerow{background:var(--blush)}
+  html.velvet .diag .vlog{background:var(--blush)}
+  html.velvet #upd{background:var(--plum)}
+  html.velvet #upd button{color:var(--pearl)}
+  html.velvet .chartwrap{background:var(--pearl);border-top:1px solid var(--hair)}
+  html.velvet .charthead{font-family:var(--display);font-style:italic;text-transform:none;letter-spacing:.02em;font-size:15px;color:var(--rose)}
+  html.velvet .charthead #chartnote{font-family:var(--font);color:var(--mauve)}
+  html.velvet #chartbox .cgrid{stroke:var(--hair)}
+  html.velvet #chartbox .ctext{fill:var(--mauve)}
+  html.velvet #chartbox .cunder, html.velvet #chartbox .chollow, html.velvet #chartbox .bigtag{stroke:var(--pearl);fill:var(--pearl)}
+  html.velvet #chartbox .bigtag{stroke:var(--hair)}
+  html.velvet #chartbox .cgoal{stroke:var(--gilt)}
+  html.velvet #chartbox .cgoaltext{fill:var(--gilt)}
+
+  /* the big moments, written out in a hand */
+  html.velvet #toast{font-family:var(--script);font-weight:400;letter-spacing:0;text-transform:lowercase;
+    font-size:clamp(50px,15vw,96px);color:var(--rose);
+    text-shadow:0 0 2px var(--pearl), 0 0 18px var(--pearl), 0 0 36px var(--pearl)}
+  html.velvet #toast::first-letter{text-transform:uppercase}
+  /* petals instead of emoji */
+  html.velvet .confetti{font-size:0!important;width:11px;height:11px;border-radius:0 100% 0 100%;background:var(--rose)}
+  html.velvet .confetti:nth-child(3n){background:var(--gilt)}
+  html.velvet .confetti:nth-child(3n+1){background:var(--blush-2)}
+  @media (max-width:500px){
+    html.velvet thead th .nm{font-size:13px}
+    html.velvet .who .wname{font-size:21px}
+  }
+  /* Velvet writes a farkle in, rather than drawing a skull: what it cost if anything, else the word */
+  html.velvet td.farkle{font-size:0}
+  html.velvet td.farkle small{font-size:12px}
+  html.velvet td.farkle::before{content:"farkle";font:italic 600 15px/1 var(--display);color:var(--crimson)}
+  html.velvet td.farkle:has(.lost)::before{content:none}
+  html.velvet td.farkle .lost{font:700 15px/1 var(--display);color:var(--crimson);margin:0;vertical-align:0}
+  html.velvet .lostrow td.turnno{font-size:0}
+  html.velvet .lostrow td.turnno::before{content:"lost";font:italic 600 11px/1 var(--display);color:var(--crimson)}
+  @media (max-width:500px){
+    html.velvet button.act{letter-spacing:.1em;font-size:18px}
+    html.velvet td.farkle::before, html.velvet td.farkle .lost{font-size:12.5px}
+  }
 </style>
 </head>
 <body>
@@ -1269,18 +1668,21 @@
 
   <div class="card" id="cardTheme">
     <h2>Theme</h2>
-    <div class="modepick" role="radiogroup" aria-label="Theme">
-      <button class="mode" id="themeFelt" role="radio" aria-checked="true">
-        <span class="mi">🎲</span>
-        <span class="mt">FELT &amp; GOLD</span>
-        <span class="md">A dark card table, red felt and gold.</span>
+    <div class="themepick" role="radiogroup" aria-label="Theme">
+      <button class="tpick" id="themeFelt" role="radio" aria-checked="true">
+        <span class="sw sw-felt"></span><span class="tn">Felt &amp; gold</span>
       </button>
-      <button class="mode" id="themeLedger" role="radio" aria-checked="false">
-        <span class="mi">📒</span>
-        <span class="mt">LEDGER</span>
-        <span class="md">A paper score pad in ink, with a rubber stamp.</span>
+      <button class="tpick" id="themeLedger" role="radio" aria-checked="false">
+        <span class="sw sw-ledger"></span><span class="tn">Ledger</span>
+      </button>
+      <button class="tpick" id="themeVelvet" role="radio" aria-checked="false">
+        <span class="sw sw-velvet"></span><span class="tn">Velvet</span>
       </button>
     </div>
+    <div class="modeseg" role="radiogroup" aria-label="Light or dark">
+      <button id="lookAuto" role="radio">Auto</button><button id="lookLight" role="radio">Light</button><button id="lookDark" role="radio">Dark</button>
+    </div>
+    <div class="hint">Auto goes light or dark with your phone.</div>
   </div>
 </div>
 
@@ -2185,8 +2587,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.2 beta';
-const BUILT   = '26:11:26-15:07:18';
+const VERSION = '0.9.3 beta';
+const BUILT   = '26:11:26-15:24:56';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -2839,6 +3241,7 @@ function pinSheet(){
    hands. One line per player, running total up the side, turns across the bottom. */
 
 // the seat colours are picked to be readable as ink; on the dark card they need lifting
+function inkFor(hex){ return document.documentElement.classList.contains('light') ? hex : litColor(hex, .3); }
 function litColor(hex, amt){
   const n = parseInt(hex.slice(1), 16);
   const m = v => Math.round(v + (255 - v) * amt);
@@ -2881,8 +3284,8 @@ function drawChart(){
   // the horizontal rules, and the numbers they stand for
   for(let v = 0; v <= top + 1; v += step){
     const y = Y(v).toFixed(1);
-    s += `<line x1="${padL}" y1="${y}" x2="${padL+w}" y2="${y}" stroke="rgba(255,255,255,.09)" stroke-width="1"/>`
-       + `<text x="${padL-6}" y="${y}" fill="#93a89e" font-size="10" text-anchor="end" dominant-baseline="middle">${fmt(v)}</text>`;
+    s += `<line x1="${padL}" y1="${y}" x2="${padL+w}" y2="${y}" class="cgrid" stroke="rgba(255,255,255,.09)" stroke-width="1"/>`
+       + `<text class="ctext" x="${padL-6}" y="${y}" fill="#93a89e" font-size="10" text-anchor="end" dominant-baseline="middle">${fmt(v)}</text>`;
   }
   // one tick per turn while they still fit, then every other, every fifth, and so on —
   // and the last turn always gets its number, even if it lands off the counting
@@ -2895,33 +3298,33 @@ function drawChart(){
   }
   for(let t = 1; t <= turns; t++){
     const x = X(t).toFixed(1);
-    s += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT+h}" stroke="rgba(255,255,255,.05)" stroke-width="1"/>`;
+    s += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT+h}" class="cgrid" stroke="rgba(255,255,255,.05)" stroke-width="1"/>`;
     if(ticks.includes(t))
-      s += `<text x="${x}" y="${padT+h+12}" fill="#93a89e" font-size="10" text-anchor="middle">${t}</text>`;
+      s += `<text class="ctext" x="${x}" y="${padT+h+12}" fill="#93a89e" font-size="10" text-anchor="middle">${t}</text>`;
   }
-  s += `<text x="${padL+w/2}" y="${H-3}" fill="#6f857b" font-size="9" text-anchor="middle" letter-spacing="1.4">TURNS</text>`;
+  s += `<text class="ctext" x="${padL+w/2}" y="${H-3}" fill="#6f857b" font-size="9" text-anchor="middle" letter-spacing="1.4">TURNS</text>`;
   // the finish line everyone was running at — its label drops under the rule when the
   // winner only just cleared it and there's no room above
   if(G.target <= top){
     const y = Y(G.target);
-    s += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL+w}" y2="${y.toFixed(1)}" stroke="rgba(255,203,71,.55)" stroke-width="1.5" stroke-dasharray="5 4"/>`
-       + `<text x="${padL+4}" y="${Math.max(padT+9, y-4).toFixed(1)}" fill="#ffcb47" font-size="10">🎯 ${fmt(G.target)}</text>`;
+    s += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL+w}" y2="${y.toFixed(1)}" class="cgoal" stroke="rgba(255,203,71,.55)" stroke-width="1.5" stroke-dasharray="5 4"/>`
+       + `<text x="${padL+4}" y="${Math.max(padT+9, y-4).toFixed(1)}" class="cgoaltext" fill="#ffcb47" font-size="10">🎯 ${fmt(G.target)}</text>`;
   }
 
   // low scores first, so the leader's line is the one drawn on top of the pile-up
   const order = G.players.map((p,i)=>i).sort((a,b)=> runs[a][runs[a].length-1] - runs[b][runs[b].length-1]);
   order.forEach(i => {
-    const p = G.players[i], r = runs[i], c = litColor(p.color, .3);
+    const p = G.players[i], r = runs[i], c = inkFor(p.color);
     const pts = r.map((v,t)=> `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
     // a dark under-stroke so two lines crossing still read as two lines
-    s += `<polyline points="${pts}" fill="none" stroke="rgba(6,14,11,.75)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`
+    s += `<polyline class="cunder" points="${pts}" fill="none" stroke="rgba(6,14,11,.75)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`
        + `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
     r.forEach((v,t)=>{
       if(t === 0) return;
       const x = X(t).toFixed(1), y = Y(v).toFixed(1);
       // a farkled turn is a flat step — hollow it out so the skulls are countable
       s += p.turns[t-1] === 0
-        ? `<circle cx="${x}" cy="${y}" r="3.4" fill="#1e2b26" stroke="${c}" stroke-width="2"/>`
+        ? `<circle cx="${x}" cy="${y}" class="chollow" r="3.4" fill="#1e2b26" stroke="${c}" stroke-width="2"/>`
         : `<circle cx="${x}" cy="${y}" r="3.2" fill="${c}"/>`;
     });
   });
@@ -2930,7 +3333,7 @@ function drawChart(){
   // farkled turn is dashed: that one was rolled and then thrown away.
   const bigList = [];
   G.players.forEach((p, i) => {
-    const r = runs[i], c = litColor(p.color, .3);
+    const r = runs[i], c = inkFor(p.color);
     (p.big || []).forEach((b, k) => {
       const t = k + 1;
       if(!b || t >= r.length) return;
@@ -2968,7 +3371,7 @@ function drawChart(){
     ends[k].y = Math.max(padT + 6, Math.min(ends[k].y, floor));
   }
   ends.forEach(e => {
-    const c = litColor(e.p.color, .3), lx = padL + w + 7;
+    const c = inkFor(e.p.color), lx = padL + w + 7;
     s += `<line x1="${e.x.toFixed(1)}" y1="${Y(e.t).toFixed(1)}" x2="${lx-3}" y2="${e.y.toFixed(1)}" stroke="${c}" stroke-width="1" opacity=".45"/>`
        + `<text x="${lx}" y="${e.y.toFixed(1)}" font-size="13" dominant-baseline="middle">${e.p.emoji}</text>`
        + `<text x="${lx+19}" y="${e.y.toFixed(1)}" fill="${c}" font-size="12" font-weight="700" dominant-baseline="middle">${fmt(e.t)}</text>`;
@@ -4703,18 +5106,22 @@ while(lineup.length < 2) lineup.push(newPlayer());
 renderPlayers();
 vLog('started \u2014 ' + VERSION);
 /* ---------- theme ----------
-   Two looks over the same app. Ledger re-inks everything in CSS; the one thing CSS can't do
-   is take the emoji off the buttons and labels, so that happens here. Each text is kept, so
-   switching back puts it all back, and the players' own icons are never touched. */
-const THEMEK = 'farkler.theme';
-const THEME_FONTS = 'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap';
+   Three looks over the same app, each with a light and a dark side. The looks are all CSS;
+   the one thing CSS can't do is take the emoji off the buttons and labels for Ledger and
+   Velvet, so that happens here. Each text is kept, so switching back puts it all back, and
+   the players' own icons are never touched. */
+const THEMEK = 'farkler.theme', MODEK = 'farkler.mode';
+const THEME_FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Lora:ital,wght@0,400..700;1,400..700&family=Pinyon+Script&display=swap'};
+const THEME_META = {felt:['#e8efea','#0a1210'], ledger:['#eef2e6','#121915'], velvet:['#f8eef1','#1c1118']};
 const THEME_STRIP = 'button.act, .btn, .vread, .vone, #toast, .opt label, #setup h3, .card h2, .sheet h2:not(#winName), ' +
                     '.rules h3, #charttitle, .logo p, .who .wsub, .ridebtn .rlab, .lvl .li, .stand > span:last-child';
 const THEME_EMO = /[ \u00A0]*(?:\p{Extended_Pictographic}|[\uFE0F\u200D\u20E3])+[ \u00A0]*/gu;
 const themeKept = new Map();
-const ledgerOn = () => document.documentElement.classList.contains('ledger');
+let theme = 'felt', lookMode = 'auto';
+const plainOn = () => theme !== 'felt';
+const sysDark = matchMedia('(prefers-color-scheme: dark)');
 function themeStrip(){
-  if(!ledgerOn()) return;
+  if(!plainOn()) return;
   document.querySelectorAll(THEME_STRIP).forEach(root => {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for(let n; (n = w.nextNode());){
@@ -4726,33 +5133,47 @@ function themeStrip(){
 function themeUnstrip(){ themeKept.forEach((t, n) => { if(n.isConnected) n.data = t; }); themeKept.clear(); }
 let themeQueued = false;
 new MutationObserver(() => {
-  if(themeQueued || !ledgerOn()) return;
+  if(themeQueued || !plainOn()) return;
   themeQueued = true;
   queueMicrotask(() => { themeQueued = false; themeStrip(); });
 }).observe(document.body, {subtree:true, childList:true, characterData:true});
-function setTheme(v, quiet){
-  const ledger = v === 'ledger';
-  LS.set(THEMEK, ledger ? 'ledger' : 'felt');
-  document.documentElement.classList.toggle('ledger', ledger);
-  if(ledger && !document.getElementById('themeFonts')){
+function applyLook(quiet){
+  const h = document.documentElement;
+  const dark = lookMode === 'dark' || (lookMode === 'auto' && sysDark.matches);
+  h.classList.remove('feltlook', 'ledger', 'velvet', 'light', 'dark');
+  h.classList.add(theme === 'felt' ? 'feltlook' : theme, dark ? 'dark' : 'light');
+  if(THEME_FONTS[theme] && !document.getElementById('font-' + theme)){
     const l = document.createElement('link');
-    l.id = 'themeFonts'; l.rel = 'stylesheet'; l.href = THEME_FONTS;
+    l.id = 'font-' + theme; l.rel = 'stylesheet'; l.href = THEME_FONTS[theme];
     document.head.append(l);
   }
-  if(ledger) themeStrip(); else themeUnstrip();
-  [['#themeFelt', !ledger], ['#themeLedger', ledger]].forEach(([id, on]) => {
-    $(id).classList.toggle('sel', on); $(id).setAttribute('aria-checked', on ? 'true' : 'false');
+  if(plainOn()) themeStrip(); else themeUnstrip();
+  [['#themeFelt','felt'], ['#themeLedger','ledger'], ['#themeVelvet','velvet']].forEach(([id, t]) => {
+    $(id).classList.toggle('sel', theme === t); $(id).setAttribute('aria-checked', theme === t ? 'true' : 'false');
+  });
+  [['#lookAuto','auto'], ['#lookLight','light'], ['#lookDark','dark']].forEach(([id, m]) => {
+    $(id).classList.toggle('on', lookMode === m); $(id).setAttribute('aria-checked', lookMode === m ? 'true' : 'false');
   });
   const meta = document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.content = ledger ? '#eef2e6' : '#0a1210';
+  if(meta) meta.content = THEME_META[theme][dark ? 1 : 0];
   if(quiet) return;
-  S.tap();
   renderPlayers(); paintResume();
   if(G) render();
 }
+function setTheme(v){ S.tap(); theme = v in THEME_META ? v : 'felt'; LS.set(THEMEK, theme); applyLook(); }
+function setLookMode(m){ S.tap(); lookMode = m; LS.set(MODEK, m); applyLook(); }
 $('#themeFelt').onclick   = () => setTheme('felt');
 $('#themeLedger').onclick = () => setTheme('ledger');
-setTheme(LS.get(THEMEK) === 'ledger' ? 'ledger' : 'felt', true);
+$('#themeVelvet').onclick = () => setTheme('velvet');
+$('#lookAuto').onclick  = () => setLookMode('auto');
+$('#lookLight').onclick = () => setLookMode('light');
+$('#lookDark').onclick  = () => setLookMode('dark');
+// the phone going dark at sunset takes "auto" with it
+sysDark.addEventListener ? sysDark.addEventListener('change', () => { if(lookMode === 'auto') applyLook(); })
+                         : sysDark.addListener(() => { if(lookMode === 'auto') applyLook(); });
+theme = LS.get(THEMEK) in THEME_META ? LS.get(THEMEK) : 'felt';
+lookMode = ['auto','light','dark'].includes(LS.get(MODEK)) ? LS.get(MODEK) : 'auto';
+applyLook(true);
 
 if(!load()) show('setup');
 // not once: after the iPad sleeps the sound needs waking again, and only a tap may do it
