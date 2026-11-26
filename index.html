@@ -450,7 +450,8 @@
     .sbtn .pts{font-size:13px;line-height:1.1}
     .sbtn .lab{font-size:11.5px}
     .gtri .sbtn,.gkind .sbtn{padding:6px 3px 4px;min-height:0;gap:3px}
-    .gtri .sbtn .face,.gkind .sbtn .face{font-size:21px}
+    .gtri .sbtn .face{font-size:21px}
+    .gkind .sbtn .face{font-size:24px}
     .gspec .sbtn .face{font-size:19px}
   }
 
@@ -460,11 +461,9 @@
   .face{display:flex;align-items:center;justify-content:center;gap:.18em}
   .face .mult{font-family:var(--display);font-weight:700;font-size:.95em;color:var(--text);letter-spacing:-.01em}
   .face .emo{line-height:1}
-  /* a row of dice, close together; four or more of a kind come smaller so six still fit */
+  /* three of a kind: a row of three dice, close together */
   .face.spread{gap:.1em}
   .face.spread .die{width:1em;height:1em}
-  .gkind .face.spread{gap:.07em}
-  .gkind .face.spread .die{width:.72em;height:.72em}
 
   @media (min-width:740px){
     /* wide window: singles stand tall on the left, everything else packs beside them — no scrolling */
@@ -2839,13 +2838,14 @@ function diceSprite(){
 }
 // {die:3, mult:3} → "3× ⚂"   ·   {emoji:'➡️'} → the emoji
 // On the keypad and the setup chart, `spread` draws the dice themselves: three 4s are three
-// small 4s, not "3×" and one. The tally keeps the short form, where room is tighter.
+// small 4s, not "3×" and one. Four or more of a kind keep "4×" and one die: a row of five or
+// six dice had to be drawn too small to read. The tally keeps the short form throughout.
 function iconHTML(ic, spread){
   if(!ic) return '<span class="emo">🎲</span>';
   if(typeof ic === 'string') return `<span class="emo">${ic}</span>`;   // games saved before the dice art
   if(ic.emoji) return `<span class="emo">${ic.emoji}</span>`;
   const die = `<svg class="die"><use href="#die-${ic.die}"/></svg>`;
-  if(spread && ic.mult) return die.repeat(ic.mult);
+  if(spread && ic.mult && ic.mult <= 3) return die.repeat(ic.mult);
   const m = ic.mult ? `<span class="mult">${ic.mult}×</span>` : '';
   return m + die;
 }
@@ -2923,8 +2923,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.9 beta';
-const BUILT   = '26:11:26-16:01:23';
+const VERSION = '0.9.10 beta';
+const BUILT   = '26:11:26-16:02:42';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3322,7 +3322,7 @@ function buildScoreRef(){
   if(!box) return;
   box.innerHTML = '';
   const tile = (s, cls) => el('div', 'sbtn' + (cls ? ' '+cls : ''),
-    `<div class="face${s.icon && s.icon.mult ? ' spread' : ''}">${iconHTML(s.icon, true)}</div>` +
+    `<div class="face${s.icon && s.icon.mult && s.icon.mult <= 3 ? ' spread' : ''}">${iconHTML(s.icon, true)}</div>` +
     `<div class="lab">${esc(s.lab)}</div>` +
     `<div class="pts${s.pts<0?' neg':''}">${s.pts>0?'+':''}${s.pts}</div>`);
   const section = (label, list, grid, cls) => {
@@ -3348,7 +3348,7 @@ function buildScoreRef(){
 }
 function mkBtn(s, cls, hideLab){
   const b = el('button', 'sbtn' + (cls ? ' '+cls : ''),
-    `<div class="face${s.icon && s.icon.mult ? ' spread' : ''}">${iconHTML(s.icon, true)}</div>` +
+    `<div class="face${s.icon && s.icon.mult && s.icon.mult <= 3 ? ' spread' : ''}">${iconHTML(s.icon, true)}</div>` +
     (hideLab ? '' : `<div class="lab">${esc(s.lab)}</div>`) +
     `<div class="pts${s.pts<0?' neg':''}">${s.pts>0?'+':''}${s.pts}</div>`);
   b.title = s.lab;
