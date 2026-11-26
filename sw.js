@@ -3,7 +3,7 @@
    Rule number one in here: every path must return a real Response. Handing respondWith()
    an undefined kills the navigation and paints a blank white page, which is exactly the
    bug this file used to have. */
-const CACHE = 'farkler-v9';
+const CACHE = 'farkler-v10';
 const FILES = ['index.html', 'icon-180.png', 'GochiHand.ttf'];
 const SLOW = 3500;                        // how long to wait for the network before giving up on it
 
@@ -49,7 +49,10 @@ function sos(){
 self.addEventListener('fetch', e => {
   const req = e.request;
   if(req.method !== 'GET') return;
-  if(new URL(req.url).origin !== location.origin) return;   // leave anything external alone
+  const url = new URL(req.url);
+  if(url.origin !== location.origin) return;   // leave anything external alone
+  // the page asking "is there a newer copy?" wants the server's answer, not ours
+  if(url.searchParams.has('fresh')) return;
 
   const isPage = req.mode === 'navigate';
 

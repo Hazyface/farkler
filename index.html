@@ -482,6 +482,17 @@
          font-size:clamp(27px,8.4vw,58px);color:#fff;z-index:50;text-align:center;width:92%;line-height:1.15;
          text-shadow:0 4px 18px rgba(0,0,0,.8), 0 0 40px rgba(0,0,0,.6)}
   #toast.show{animation:toast 1.2s ease forwards}
+
+  /* a newer copy is on the server — offered, never forced on a game in progress */
+  #upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);
+       z-index:55;display:none;align-items:center;gap:4px;max-width:calc(100% - 32px);
+       border-radius:999px;background:linear-gradient(#ffd873,var(--gold));box-shadow:var(--shadow);
+       animation:updIn .35s ease}
+  #upd.on{display:flex}
+  #upd button{border:0;background:none;color:#14211c;font:600 15px/1.25 var(--font);cursor:pointer}
+  #updGo{padding:10px 4px 10px 16px;text-align:left}
+  #updX{padding:10px 14px 10px 8px;font-size:17px;opacity:.6}
+  @keyframes updIn{from{opacity:0;transform:translate(-50%,-30px)}to{opacity:1;transform:translate(-50%,0)}}
   @keyframes toast{
     0%{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(-12deg)}
     18%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(3deg)}
@@ -959,6 +970,7 @@
 </div>
 
 <div id="toast"></div>
+<div id="upd"><button id="updGo">🆕 <span id="updTxt"></span></button><button id="updX" aria-label="Not now">✕</button></div>
 
 <!-- ============ WIN ============ -->
 <div class="ovl" id="winOvl">
@@ -1692,8 +1704,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // 1.6.4 went out reporting a build date two days older than itself. The commit is the build
 // here, there being no build step for a single file to have, so .githooks/pre-commit writes
 // the line below every time index.html is committed. Don't edit it; it won't survive.
-const VERSION = '1.6.5';
-const BUILT   = '26:11:26-10:06:29';
+const VERSION = '1.6.6';
+const BUILT   = '26:11:26-10:12:45';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3931,9 +3943,7 @@ function boardState(){
   return esc(bits.join(' \u00b7 '));
 }
 // scrub every worker and cache for this address, then reload clean
-$('#swReset').onclick = async () => {
-  S.tap();
-  $('#swReset').textContent = 'clearing…';
+async function getLatest(){
   try{
     if('serviceWorker' in navigator){
       const regs = await navigator.serviceWorker.getRegistrations();
@@ -3943,9 +3953,47 @@ $('#swReset').onclick = async () => {
       const keys = await caches.keys();
       await Promise.all(keys.map(k => caches.delete(k)));
     }
+    // …and the browser's own copy, which can otherwise hand the reload the old page for
+    // another ten minutes and leave the update banner offering what you just took
+    await Promise.all([location.href.split('#')[0], './', 'index.html']
+      .map(u => fetch(u, {cache:'reload'}).catch(()=>{})));
   }catch(e){}
   location.reload();
+}
+$('#swReset').onclick = () => { S.tap(); $('#swReset').textContent = 'clearing…'; getLatest(); };
+
+/* ---------- is there a newer copy? ----------
+   The page asks the network first on launch, but a Home Screen app on an iPad hardly ever
+   really launches — it's just brought back — so an update could sit unseen for days. So it
+   also asks: shortly after starting, every time it comes back on screen, and every quarter
+   hour it's left open. A newer build gets a banner. Nothing reloads under a game by itself. */
+const UPD = {last:0, skip:''};
+async function checkForUpdate(force){
+  if(location.protocol === 'file:' || navigator.onLine === false) return;
+  if(!force && Date.now() - UPD.last < 60e3) return;
+  UPD.last = Date.now();
+  try{
+    // ?fresh walks past the service worker, no-store past the browser's cache
+    const r = await fetch('./?fresh=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) return;
+    const txt = await r.text();
+    const built = (txt.match(/^const BUILT\s*=\s*'([^']+)'/m) || [])[1];
+    const ver = (txt.match(/^const VERSION\s*=\s*'([^']+)'/m) || [])[1] || '';
+    // the stamp sorts as text, so a CDN still serving the old copy never looks like news
+    if(!built || built <= BUILT || built === UPD.skip) return;
+    $('#updTxt').innerHTML = `Farkler ${esc(ver)} · <b>tap to update</b>`;
+    $('#upd').dataset.built = built;
+    $('#upd').classList.add('on');
+    vLog('update waiting — ' + ver);
+  }catch(e){}
+}
+$('#updGo').onclick = () => { S.tap(); $('#updTxt').textContent = 'updating…'; getLatest(); };
+$('#updX').onclick = () => {           // not now — and not again for this build, only a newer one
+  S.tap(); UPD.skip = $('#upd').dataset.built || ''; $('#upd').classList.remove('on');
 };
+setTimeout(checkForUpdate, 4000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) checkForUpdate(); });
+setInterval(() => { if(!document.hidden) checkForUpdate(true); }, 15 * 60e3);
 $('#resumeBtn').onclick = () => { S.tap(); $('#menuOvl').classList.remove('on'); };
 $('#newGameBtn').onclick = () => {
   $('#menuOvl').classList.remove('on'); $('#winOvl').classList.remove('on');
