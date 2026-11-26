@@ -11,6 +11,18 @@
 <meta name="theme-color" content="#0a1210">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Farkler — Farkle Scorekeeper</title>
+<script>
+  /* the theme is set before the first paint, so a Ledger player never sees a flash of felt.
+     Its typefaces come from Google Fonts; offline they fall back to the system's own. */
+  try{
+    if(localStorage.getItem('farkler.theme') === 'ledger'){
+      document.documentElement.classList.add('ledger');
+      const l = document.createElement('link');
+      l.id = 'themeFonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap';
+      document.head.append(l);
+    }
+  }catch(e){}
+</script>
 <style>
   /* Android has none of the Apple/Windows fonts below, so ship one that looks the same everywhere */
   @font-face{font-family:"Gochi Hand";src:url(GochiHand.ttf) format("truetype");font-display:swap}
@@ -799,9 +811,10 @@
       justify-content:center;align-content:start;column-gap:20px}
     #setup > .logo, #setup > #backToGame, #setup > #start{grid-column:1 / -1;justify-self:center;width:100%;max-width:1060px !important}
     #setup > .card{max-width:none;align-self:start}
-    #setup > .card:nth-child(4){grid-column:1;grid-row:4}
-    #setup > .card:nth-child(5){grid-column:2;grid-row:4 / span 2}
-    #setup > .card:nth-child(6){grid-column:1;grid-row:5}
+    #setup > #cardMode{grid-column:1;grid-row:4}
+    #setup > #cardTheme{grid-column:1;grid-row:5}
+    #setup > #cardScore{grid-column:1;grid-row:6}
+    #setup > #cardPlayers{grid-column:2;grid-row:4 / span 3}
   }
 
   /* ---------------- KEYBOARD ---------------- */
@@ -824,6 +837,293 @@
             border-radius:6px;padding:1px 6px;font-family:var(--font);font-size:12px;
             font-weight:700;white-space:nowrap;color:var(--text)}
   .keys span{font-size:14px;color:var(--muted)}
+
+  /* ================= THEME: LEDGER =================
+     Layout unchanged; the material changes. A columnar score pad in ink, typewriter figures
+     for every number, the dice thrown on a desk blotter, and one loud thing: the red stamp. */
+  html.ledger{
+    --paper:#eef2e6;      /* the pad: pale green ledger stock */
+    --sheet:#fafbf6;      /* a fresh leaf: cards, the scoresheet, sheets */
+    --rule:#c6d8c0;       /* the green ruling */
+    --rule-2:#93b28f;     /* heavier ruling: column heads, borders */
+    --ink:#1c2541;        /* blue-black ink */
+    --pencil:#59635c;     /* graphite: hints and labels */
+    --redink:#b7312a;     /* red ink: the stamp, farkles, the folio rule */
+    --greenink:#276141;   /* green ink: points, banking */
+    --ballpoint:#2443a0;  /* the live figure: the pot, whose turn it is */
+    --hi:#fbe86a;         /* highlighter: the line you're on, the dice you've picked */
+    --hi-soft:#fdf4b8;
+    --blotter:#22304d;    /* the desk blotter the dice land on */
+    --leather:#8b5a34;
+    /* the app's own tokens, re-inked */
+    --card:var(--sheet);--card-2:#e6ecdd;--card-3:#d8e1ce;
+    --line:var(--rule);--text:var(--ink);--muted:var(--pencil);--dim:var(--pencil);
+    --gold:var(--ballpoint);--gold-deep:var(--ink);
+    --green:var(--greenink);--green-deep:var(--greenink);
+    --red:var(--redink);--red-deep:#7d1f1a;--blue:var(--ballpoint);--purple:#5b3f93;
+    --drop:transparent;
+    --shadow:0 1px 0 rgba(28,37,65,.06), 0 8px 22px rgba(28,37,65,.08);
+    --font:"Sofia Sans",ui-sans-serif,system-ui,-apple-system,sans-serif;
+    --display:"Sofia Sans Extra Condensed","Arial Narrow","Avenir Next Condensed",ui-sans-serif,sans-serif;
+    --distress:var(--display);
+    --figures:"Courier Prime","Courier New",ui-monospace,monospace;
+    background:var(--paper);color-scheme:light;
+  }
+  html.ledger body{background:var(--paper);color:var(--ink)}
+  html.ledger body::before{display:none}
+
+  /* ---- setup: a ruled leaf with the red margin down the side ---- */
+  html.ledger #setup{
+    background:
+      linear-gradient(90deg, transparent 6px, rgba(183,49,42,.5) 6px 7px, transparent 7px 10px,
+                      rgba(183,49,42,.5) 10px 11px, transparent 11px),
+      repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px);
+    background-attachment:local;
+  }
+  /* the one loud thing: a rubber stamp, a little worn, a little crooked */
+  html.ledger .logo{margin-top:22px}
+  html.ledger .logo h1{
+    display:inline-block;font-family:var(--display);font-weight:900;letter-spacing:.14em;
+    font-size:clamp(46px,14vw,92px);line-height:1;padding:.1em .2em .02em .34em;
+    color:var(--redink);background:none;-webkit-text-fill-color:currentColor;filter:none;
+    border:.055em solid currentColor;border-radius:.05em;
+    box-shadow:inset 0 0 0 .035em var(--paper), inset 0 0 0 .065em currentColor;
+    transform:rotate(-2.5deg);
+    -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.5 1.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.5 1.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  html.ledger .logo p{margin-top:16px;color:var(--pencil);font-weight:700;letter-spacing:.2em;font-size:clamp(11px,3.2vw,14px)}
+
+  html.ledger .btn{border-radius:5px;background:var(--ink);color:var(--sheet);box-shadow:none;font-weight:700}
+  html.ledger .btn:active{transform:translateY(1px);box-shadow:none}
+  html.ledger .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+  html.ledger .btn.ghost:disabled{box-shadow:inset 0 0 0 1.5px var(--rule-2);color:var(--pencil);transform:none}
+  html.ledger .btn.go{background:var(--redink);color:var(--sheet);font-family:var(--display);font-weight:800;
+    letter-spacing:.16em;font-size:28px;padding:15px 18px 13px}
+  /* the ones that carry their own colours inline */
+  html.ledger #againBtn, html.ledger #hotRoll{background:var(--redink)!important;color:var(--sheet)!important;
+    font-family:var(--display)!important;font-weight:800;letter-spacing:.14em!important;font-size:22px}
+  html.ledger #callGo{background:var(--ink)!important;color:var(--sheet)!important;
+    font-family:var(--display);font-weight:800;letter-spacing:.14em;font-size:22px}
+
+  html.ledger .card{background:var(--sheet);border:1px solid var(--rule-2);border-radius:3px;box-shadow:var(--shadow)}
+  html.ledger .card h2{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.09em;
+    font-size:21px;padding-bottom:7px;border-bottom:3px double var(--redink);margin-bottom:14px}
+  html.ledger #setup h3{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.12em;
+    font-size:14px;color:var(--pencil)}
+  html.ledger .hint{color:var(--pencil)}
+  html.ledger .hint b{color:var(--ink)}
+  html.ledger .opt label{font-weight:600}
+
+  html.ledger .mode{background:var(--sheet);border:1.5px solid var(--rule-2);border-radius:4px;box-shadow:none;padding:14px 10px 13px}
+  html.ledger .mode:active{transform:translateY(1px);box-shadow:none}
+  html.ledger .mode .mi{display:none}
+  html.ledger .mode .mt{font-weight:800;letter-spacing:.12em;font-size:clamp(18px,5vw,22px);min-height:1.2em;color:var(--ink)}
+  html.ledger .mode .md{color:var(--pencil)}
+  html.ledger .mode.sel{background:var(--hi-soft);border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+  html.ledger .mode.sel .mt, html.ledger .mode.sel .md{color:var(--ink)}
+  html.ledger .mode.sel::after{background:var(--ink);color:var(--sheet);box-shadow:none}
+
+  /* fill-in-the-blank lines rather than boxes */
+  html.ledger .prow input, html.ledger .opt input, html.ledger .field input{
+    background:transparent;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;color:var(--ink)}
+  html.ledger .opt input, html.ledger .field input[type=number]{font-family:var(--figures);font-weight:700}
+  html.ledger .prow input:focus, html.ledger .opt input:focus, html.ledger .field input:focus{
+    background:var(--hi-soft);border-color:var(--ballpoint)}
+  html.ledger .prow input{font-weight:600}
+  html.ledger .chip{border-radius:5px;box-shadow:none}
+  html.ledger .chip::after{background:var(--sheet);color:var(--ink);box-shadow:0 0 0 1px var(--rule-2)}
+  html.ledger .x{background:transparent;color:var(--pencil)}
+  html.ledger .ord button{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule-2);border-radius:4px}
+  html.ledger .switch{background:#cdd6c6}
+  html.ledger .switch::after{background:var(--sheet);box-shadow:0 1px 2px rgba(28,37,65,.35)}
+  html.ledger .switch.on{background:var(--ink)}
+  html.ledger .botbtn{background:transparent;box-shadow:inset 0 0 0 1px var(--rule-2)}
+  html.ledger .botbtn.on{background:var(--hi-soft);box-shadow:inset 0 0 0 1.5px var(--ink)}
+  html.ledger .lvl{background:var(--sheet);border-color:var(--rule-2);border-radius:4px;color:var(--ink)}
+  html.ledger .lvl.on{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+  html.ledger .pill{background:var(--sheet);box-shadow:inset 0 0 0 1px var(--rule-2)}
+  html.ledger .pill .pf{background:var(--card-2)}
+  html.ledger #benchWrap{border-top-color:var(--rule-2)}
+
+  /* ---- the game ---- */
+  html.ledger .topbar{background:var(--paper);border-bottom:1px solid var(--rule-2)}
+  html.ledger .tb-title{font-family:var(--display);font-weight:900;letter-spacing:.18em;color:var(--redink);font-size:22px}
+  html.ledger .tb-die{display:none}
+  html.ledger .icobtn{color:var(--ink)}
+  html.ledger .icobtn:active{color:var(--ballpoint)}
+
+  /* the scoresheet is the ledger: green ruling, a red double rule after the turn column,
+     typed figures, and a highlighter across whoever is up */
+  html.ledger .gridwrap{background:var(--sheet);border-bottom:1px solid var(--rule-2)}
+  html.ledger thead th{background:var(--sheet);border:0;border-right:1px solid var(--rule);
+    border-bottom:2px solid var(--ink);color:var(--ink)}
+  html.ledger thead th .nm{font-family:var(--display);font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+    text-shadow:none;font-size:16px}
+  html.ledger thead th .tot{font-family:var(--figures);font-weight:700;color:var(--ink);text-shadow:none}
+  html.ledger thead th .need{font-family:var(--figures);color:var(--redink);text-shadow:none}
+  html.ledger thead th .need.lead{color:var(--greenink)}
+  html.ledger thead th .pemoji{filter:none}
+  html.ledger thead th .pfill{background:rgba(36,67,160,.07)}
+  html.ledger thead th .ptrack{background:var(--rule);height:4px}
+  html.ledger thead th .pbar{background:var(--greenink);box-shadow:none}
+  html.ledger thead th.act{background:var(--hi-soft);box-shadow:none;border-radius:0}
+  html.ledger thead th.act .nm{color:var(--ink)}
+  html.ledger thead th.act .pfill{background:transparent}
+  html.ledger thead th.act .pbar{background:var(--ballpoint);box-shadow:none}
+  html.ledger td{border:0;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);
+    font-family:var(--figures);color:var(--ink)}
+  html.ledger td.turnno{background:var(--sheet);color:var(--pencil)}
+  html.ledger #grid tr > :first-child{border-right:3px double var(--redink)}
+  html.ledger td.live{background:var(--hi);color:var(--ink)}
+  html.ledger td.farkle{color:var(--redink)}
+  /* a farkle is written in, in red, not drawn as a skull */
+  html.ledger td.farkle{font-size:0}
+  html.ledger td.farkle small{font-size:12px}
+  html.ledger td.farkle::before{content:"farkle";font:800 15px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--redink)}
+  /* a farkle that cost something is written as the loss, a red figure */
+  html.ledger td.farkle:has(.lost)::before{content:none}
+  html.ledger td.farkle .lost{font:700 15px/1 var(--figures);color:var(--redink);margin:0;vertical-align:0}
+  /* the foot of the sheet: a double rule, then what everyone has farkled away */
+  html.ledger .lostrow td{background:var(--sheet);border-top:3px double var(--ink);color:var(--redink);font-family:var(--figures)}
+  html.ledger .lostrow td small{color:var(--pencil);font-family:var(--font)}
+  html.ledger .lostrow td.turnno{font-size:0}
+  html.ledger .lostrow td.turnno::before{content:"lost";font:800 10px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--redink)}
+  html.ledger tr.thisrow td.turnno{background:var(--sheet);color:var(--redink)}
+  @media (min-width:740px){ html.ledger thead th .nm{font-size:19px} }
+
+  html.ledger .banner{background:var(--paper)}
+  html.ledger .who .wname{font-family:var(--display);font-weight:800;letter-spacing:.04em;font-size:clamp(23px,6.4vw,32px)}
+  html.ledger .who .wname b{color:var(--ink);font-weight:800}
+  html.ledger .who .wsub{color:var(--pencil)}
+  html.ledger .who .wsub .chase{color:var(--redink);font-weight:700}
+  html.ledger .who .wsub .dcount{color:var(--ink)}
+  html.ledger .pot{font-family:var(--figures);color:var(--ballpoint);text-shadow:none}
+  html.ledger .pot small{font-family:var(--display);font-weight:800;letter-spacing:.18em;font-size:12px;color:var(--pencil)}
+
+  /* the tally for this turn reads like an adding-machine tape */
+  html.ledger .tape{background:var(--sheet);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);gap:3px 10px}
+  html.ledger .tape:empty::after{content:"tap what you rolled";color:var(--pencil);font-style:italic}
+  html.ledger .virtual .tape:empty::after{content:"what you set aside lands here"}
+  html.ledger .tag{background:none;border:0;box-shadow:none;padding:2px}
+  html.ledger .tag .tp{font-family:var(--figures);color:var(--greenink);font-size:12px}
+  html.ledger .tag .tp.neg{color:var(--redink)}
+  html.ledger .tag.rode{background:var(--hi)}
+  html.ledger .tdiv{background:var(--rule-2);width:1px;border-radius:0}
+  html.ledger .tdiv.hot{background:none;border-left:1.5px dashed var(--redink);border-right:1.5px dashed var(--redink);color:var(--redink)}
+
+  /* keypad for real dice */
+  html.ledger .sbtn{background:var(--sheet);border:1px solid var(--rule-2);border-radius:4px;box-shadow:none;color:var(--ink)}
+  html.ledger .sbtn:active{background:var(--hi);transform:none;box-shadow:none}
+  html.ledger .sbtn .pts{font-family:var(--figures);color:var(--greenink)}
+  html.ledger .sbtn .pts.neg{color:var(--redink)}
+  html.ledger .sbtn.huge{background:var(--sheet);border:2px solid var(--ink);box-shadow:none}
+  html.ledger .sbtn.huge .pts{font-family:var(--figures);color:var(--ballpoint)}
+  html.ledger .sbtn.plus{color:var(--ballpoint);border-style:dashed}
+  html.ledger .die, html.ledger .sbtn.huge .die{filter:drop-shadow(0 1px 1px rgba(28,37,65,.28))}
+  html.ledger .face .mult{color:var(--ink);font-family:var(--figures)}
+  html.ledger .seclab{color:var(--redink);font-family:var(--display);font-weight:800;letter-spacing:.16em}
+  html.ledger .scoreref .gsing .sbtn{background:var(--sheet);border-color:var(--ink)}
+  html.ledger .scoreref .gsing .sbtn .pts{color:var(--ballpoint)}
+  html.ledger .scoreref .ownrule .lab{color:var(--pencil)}
+
+  html.ledger .actions{background:var(--paper);border-top:1px solid var(--rule-2)}
+  html.ledger button.act{border-radius:5px;box-shadow:none;font-family:var(--display);font-weight:800;
+    letter-spacing:.13em;font-size:clamp(21px,5.8vw,27px)}
+  html.ledger button.act:active{transform:translateY(1px);box-shadow:none}
+  html.ledger button.act:disabled{opacity:.28}
+  html.ledger .act.roll{background:var(--ink);color:var(--sheet)}
+  html.ledger .act.bank{background:var(--greenink);color:var(--sheet)}
+  html.ledger .act.farkle{background:var(--redink);color:var(--sheet);font-weight:900}
+  html.ledger .act.again{background:var(--greenink);color:var(--sheet)}
+  html.ledger .act.newcrew{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+  html.ledger .act.back{background:var(--ink);color:var(--sheet)}
+  html.ledger button.act small{font-family:var(--figures);font-weight:700;letter-spacing:0;opacity:.85}
+  html.ledger #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions)::after{
+    content:attr(data-bot) "\2019s turn";background:#e8ecf7;border:1.5px dashed var(--ink);color:var(--ink);
+    border-radius:5px;font-family:var(--display);font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+
+  /* the dice land on a desk blotter with leather corners */
+  html.ledger .surface{
+    background:radial-gradient(ellipse at 50% 40%, #2d3d61 0%, var(--blotter) 62%, #19233c 100%);
+    border:0;border-radius:4px;
+    box-shadow:inset 0 0 34px rgba(0,0,0,.35), 0 1px 0 rgba(28,37,65,.2), 0 10px 26px rgba(28,37,65,.22)}
+  html.ledger .surface::after{inset:0;border:0;border-radius:0;
+    background:
+      linear-gradient(135deg, var(--leather) 0 27px, #6c4224 27px 29px, transparent 29px) top left / 46px 46px no-repeat,
+      linear-gradient(225deg, var(--leather) 0 27px, #6c4224 27px 29px, transparent 29px) top right / 46px 46px no-repeat,
+      linear-gradient(45deg,  var(--leather) 0 27px, #6c4224 27px 29px, transparent 29px) bottom left / 46px 46px no-repeat,
+      linear-gradient(315deg, var(--leather) 0 27px, #6c4224 27px 29px, transparent 29px) bottom right / 46px 46px no-repeat}
+  html.ledger .vdie.sel .ring{border-color:var(--hi);box-shadow:0 0 16px rgba(251,232,106,.75)}
+  html.ledger .vdie.botpick .ring{border-color:#a9bcff;box-shadow:0 0 16px rgba(169,188,255,.8)}
+  html.ledger .vchip{font-size:0;background:rgba(10,14,28,.35);border:1px solid rgba(255,255,255,.4);border-radius:4px;color:#f3f1e8}
+  html.ledger .vchip::before{font:800 20px/1 var(--display)}
+  html.ledger #comboBtn::before{content:"?"}
+  html.ledger #houseBtn::before{content:"+";font-size:27px;font-weight:700}
+  @media (min-width:740px){ html.ledger .vchip::before{font-size:25px} }
+
+  html.ledger .vread, html.ledger .vone{border-radius:4px;background:var(--sheet);border:1px solid var(--rule-2);
+    box-shadow:none;color:var(--ink)}
+  html.ledger .vread b{color:var(--greenink);font-family:var(--figures)}
+  html.ledger .vread.tapme{background:var(--hi);border-color:#d9c23a;color:var(--ink)}
+  html.ledger .vread.tapme b{color:var(--ink)}
+  html.ledger .vone{border-color:var(--ink);font-family:var(--font);font-weight:700}
+  html.ledger .vread.bad{background:var(--sheet);color:var(--redink);border-color:var(--redink)}
+  html.ledger .vread.bad b{color:var(--redink)}
+  html.ledger .botturn .vread{background:#e8ecf7;border-color:var(--ink);color:var(--ink)}
+  html.ledger .botturn .vread b{color:var(--ballpoint)}
+  html.ledger .botturn .who .wname::after{color:var(--ballpoint)}
+
+  /* ---- sheets ---- */
+  html.ledger .ovl{background:rgba(28,37,65,.45)}
+  html.ledger .sheet{background:var(--sheet);border:1px solid var(--rule-2);border-radius:4px;
+    box-shadow:0 20px 50px rgba(28,37,65,.3)}
+  html.ledger .sheet h2{font-family:var(--display);font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:30px}
+  html.ledger .sheet .crown{display:none}
+  html.ledger .stand{background:transparent;border-radius:0;border-bottom:1px solid var(--rule);margin:0;padding:10px 6px}
+  html.ledger .stand > span:last-child{font-family:var(--figures);font-weight:700}
+  html.ledger .stand.first{background:var(--hi);color:var(--ink)}
+  html.ledger .rules{color:var(--ink)}
+  html.ledger .rules h3{color:var(--redink);font-family:var(--display);font-weight:800;letter-spacing:.12em;
+    text-transform:uppercase;font-size:16px}
+  html.ledger .ridebtn{border-radius:5px;box-shadow:none;text-shadow:none}
+  html.ledger .ridebtn.take{background:var(--redink);color:var(--sheet);border:0}
+  html.ledger .ridebtn.fresh{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+  html.ledger .ridebtn .rbig{font-family:var(--figures)}
+  html.ledger .bigmoji{display:none}
+  html.ledger .egrid button{background:var(--card-2)}
+  html.ledger .keys kbd{background:var(--sheet)}
+  html.ledger .field label{color:var(--pencil)}
+  html.ledger .rulerow{background:var(--card-2)}
+  html.ledger .diag .warn{color:var(--redink)}
+  html.ledger .diag .vlog{background:var(--card-2)}
+  html.ledger #upd{background:var(--ink)}
+  html.ledger #upd button{color:var(--sheet)}
+
+  html.ledger .chartwrap{background:var(--sheet);border-top:1px solid var(--rule-2)}
+  html.ledger .charthead{color:var(--redink);font-family:var(--display);font-weight:800;letter-spacing:.16em}
+  html.ledger .charthead #chartnote{color:var(--pencil);font-family:var(--font);font-weight:500}
+  html.ledger #chartbox line{stroke:var(--rule)}
+  html.ledger #chartbox polyline[stroke^="rgba(6"]{stroke:var(--sheet)}
+  html.ledger #chartbox text{fill:var(--pencil)}
+  html.ledger #chartbox .bigtag{fill:var(--sheet)}
+  html.ledger #chartbox text.bigtxt{fill:var(--ink)}
+
+  /* the big moments come down like a rubber stamp */
+  html.ledger #toast{width:auto;max-width:88%;padding:.14em .5em .06em .6em;font-family:var(--display);font-weight:900;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--redink);background:rgba(250,251,246,.95);
+    border:.08em solid currentColor;border-radius:.06em;text-shadow:none;
+    box-shadow:inset 0 0 0 .05em rgba(250,251,246,.95), inset 0 0 0 .09em currentColor, 0 10px 30px rgba(28,37,65,.25)}
+  /* paper snips instead of emoji */
+  html.ledger .confetti{font-size:0!important;width:7px;height:12px;border-radius:1px;background:var(--redink)}
+  html.ledger .confetti:nth-child(3n){background:var(--ballpoint)}
+  html.ledger .confetti:nth-child(3n+1){background:var(--greenink)}
+  html.ledger .confetti:nth-child(7n){background:var(--hi)}
+
+  /* A home-screen app on iOS keeps its white status-bar text over the page, so the strip
+     under it stays ink rather than paper */
+  html.ledger body::after{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+    background:var(--ink);z-index:100;pointer-events:none}
 </style>
 </head>
 <body>
@@ -846,7 +1146,7 @@
        kind of thing you only notice every single time. -->
   <button class="btn go wide" id="start" style="max-width:560px">LET'S ROLL! 🎲</button>
 
-  <div class="card">
+  <div class="card" id="cardMode">
     <h2>Where are the dice?</h2>
     <div class="modepick" role="radiogroup" aria-label="Where are the dice?">
       <button class="mode sel" id="modeReal" role="radio" aria-checked="true">
@@ -862,7 +1162,7 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="cardPlayers">
     <h2>Who's playing?</h2>
     <div class="plist" id="plist"></div>
     <div style="display:flex;gap:8px;margin-top:12px">
@@ -910,7 +1210,7 @@
 
   </div>
 
-  <div class="card">
+  <div class="card" id="cardScore">
     <h2>How scoring works here</h2>
     <div class="hint" style="font-size:15px">
       Tap a button for each scoring combo you rolled — they stack up in your pot.
@@ -919,6 +1219,22 @@
     </div>
     <!-- every combination that scores, in the buttons you'll be tapping -->
     <div class="scoreref" id="scoreRef"></div>
+  </div>
+
+  <div class="card" id="cardTheme">
+    <h2>Theme</h2>
+    <div class="modepick" role="radiogroup" aria-label="Theme">
+      <button class="mode" id="themeFelt" role="radio" aria-checked="true">
+        <span class="mi">🎲</span>
+        <span class="mt">FELT &amp; GOLD</span>
+        <span class="md">A dark card table, red felt and gold.</span>
+      </button>
+      <button class="mode" id="themeLedger" role="radio" aria-checked="false">
+        <span class="mi">📒</span>
+        <span class="mt">LEDGER</span>
+        <span class="md">A paper score pad in ink, with a rubber stamp.</span>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -1824,7 +2140,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.1 beta';
-const BUILT   = '26:11:26-14:15:09';
+const BUILT   = '26:11:26-14:46:30';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4324,6 +4640,58 @@ lineup = roster.slice(-2).map(r=>({name:r.name, emoji:r.emoji, color:r.color}));
 while(lineup.length < 2) lineup.push(newPlayer());
 renderPlayers();
 vLog('started \u2014 ' + VERSION);
+/* ---------- theme ----------
+   Two looks over the same app. Ledger re-inks everything in CSS; the one thing CSS can't do
+   is take the emoji off the buttons and labels, so that happens here. Each text is kept, so
+   switching back puts it all back, and the players' own icons are never touched. */
+const THEMEK = 'farkler.theme';
+const THEME_FONTS = 'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap';
+const THEME_STRIP = 'button.act, .btn, .vread, .vone, #toast, .opt label, #setup h3, .card h2, .sheet h2:not(#winName), ' +
+                    '.rules h3, #charttitle, .logo p, .who .wsub, .ridebtn .rlab, .lvl .li, .stand > span:last-child';
+const THEME_EMO = /[ \u00A0]*(?:\p{Extended_Pictographic}|[\uFE0F\u200D\u20E3])+[ \u00A0]*/gu;
+const themeKept = new Map();
+const ledgerOn = () => document.documentElement.classList.contains('ledger');
+function themeStrip(){
+  if(!ledgerOn()) return;
+  document.querySelectorAll(THEME_STRIP).forEach(root => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for(let n; (n = w.nextNode());){
+      const t = n.data, s = t.replace(THEME_EMO, ' ');
+      if(s !== t){ if(!themeKept.has(n)) themeKept.set(n, t); n.data = s; }
+    }
+  });
+}
+function themeUnstrip(){ themeKept.forEach((t, n) => { if(n.isConnected) n.data = t; }); themeKept.clear(); }
+let themeQueued = false;
+new MutationObserver(() => {
+  if(themeQueued || !ledgerOn()) return;
+  themeQueued = true;
+  queueMicrotask(() => { themeQueued = false; themeStrip(); });
+}).observe(document.body, {subtree:true, childList:true, characterData:true});
+function setTheme(v, quiet){
+  const ledger = v === 'ledger';
+  LS.set(THEMEK, ledger ? 'ledger' : 'felt');
+  document.documentElement.classList.toggle('ledger', ledger);
+  if(ledger && !document.getElementById('themeFonts')){
+    const l = document.createElement('link');
+    l.id = 'themeFonts'; l.rel = 'stylesheet'; l.href = THEME_FONTS;
+    document.head.append(l);
+  }
+  if(ledger) themeStrip(); else themeUnstrip();
+  [['#themeFelt', !ledger], ['#themeLedger', ledger]].forEach(([id, on]) => {
+    $(id).classList.toggle('sel', on); $(id).setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.content = ledger ? '#eef2e6' : '#0a1210';
+  if(quiet) return;
+  S.tap();
+  renderPlayers(); paintResume();
+  if(G) render();
+}
+$('#themeFelt').onclick   = () => setTheme('felt');
+$('#themeLedger').onclick = () => setTheme('ledger');
+setTheme(LS.get(THEMEK) === 'ledger' ? 'ledger' : 'felt', true);
+
 if(!load()) show('setup');
 // not once: after the iPad sleeps the sound needs waking again, and only a tap may do it
 ['touchend', 'pointerup', 'keydown'].forEach(ev => document.addEventListener(ev, wakeAudio, true));
