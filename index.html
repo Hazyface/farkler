@@ -804,15 +804,19 @@
   /* the die it has just decided to keep gets picked up in front of you */
   .vdie.botpick .ring{border-color:#8fd0ff;box-shadow:0 0 18px rgba(143,208,255,.9)}
 
-  /* a Rollerbot's turn: say whose it is where the buttons were, rather than grey them out */
-  #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions){position:relative}
-  #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions) > .act{visibility:hidden}
-  #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions)::after{
-    content:"🤖 " attr(data-bot) "\2019s turn";position:absolute;
-    inset:10px 12px calc(10px + env(safe-area-inset-bottom)) 12px;
-    display:flex;align-items:center;justify-content:center;border-radius:16px;
+  /* a Rollerbot's turn: where the buttons were, one bar that says whose turn it is and
+     pauses it. Its height is the buttons' own, so nothing on the screen moves. */
+  .act.botbar{display:none}
+  #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions) > .act:not(.botbar){display:none}
+  #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions) > .botbar{
+    display:flex;grid-column:1 / -1;align-items:center;justify-content:space-between;gap:10px;
+    padding:0 10px 0 18px;min-height:var(--actH, 60px);
     background:linear-gradient(#2f3f58,#222e40);border:1px solid rgba(140,190,255,.45);
-    color:#dceaff;font-family:var(--display);font-weight:700;letter-spacing:.05em;font-size:clamp(17px,4.6vw,22px)}
+    color:#dceaff;font-family:var(--display);font-weight:700;letter-spacing:.04em;font-size:clamp(17px,4.6vw,22px)}
+  .botbar .bb-who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+  .botbar .bb-go{flex:0 0 auto;padding:9px 16px;border-radius:99px;font-size:.78em;letter-spacing:.06em;
+    background:rgba(140,190,255,.16);border:1px solid rgba(140,190,255,.55)}
+  .botbar.paused .bb-go{background:#8fd0ff;color:#04222f;border-color:#8fd0ff}
 
   /* keep just one: a second pill beside the ✨ offer */
   .vrow{flex:0 0 auto;align-self:center;display:flex;gap:6px;margin-top:7px;max-width:100%;min-width:0}
@@ -1099,9 +1103,11 @@
   html.ledger .act.newcrew{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
   html.ledger .act.back{background:var(--ink);color:var(--sheet)}
   html.ledger button.act small{font-family:var(--figures);font-weight:700;letter-spacing:0;opacity:.85}
-  html.ledger #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions)::after{
-    content:attr(data-bot) "\2019s turn";background:#e8ecf7;border:1.5px dashed var(--ink);color:var(--ink);
+  html.ledger #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions) > .botbar{
+    background:#e8ecf7;border:1.5px dashed var(--ink);color:var(--ink);
     border-radius:5px;font-family:var(--display);font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+  html.ledger .botbar .bb-go{background:transparent;border:1.5px solid var(--ink);border-radius:4px;letter-spacing:.14em}
+  html.ledger .botbar.paused .bb-go{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
 
   /* the dice land on a desk blotter with leather corners */
   html.ledger .surface{
@@ -1290,8 +1296,10 @@
     border-color:rgba(29,79,145,.35);box-shadow:inset 0 0 0 1px rgba(29,79,145,.3)}
   html.feltlook.light .botturn .vread{color:#1d4f91;border-color:rgba(29,79,145,.4)}
   html.feltlook.light .botturn .vread b, html.feltlook.light .botturn .who .wname::after{color:#1d76b8}
-  html.feltlook.light #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions)::after{
+  html.feltlook.light #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions) > .botbar{
     background:linear-gradient(#eef4fd,#dde8f8);color:#1d4f91;border-color:rgba(29,79,145,.35)}
+  html.feltlook.light .botbar .bb-go{background:rgba(29,118,184,.1);border-color:rgba(29,79,145,.4)}
+  html.feltlook.light .botbar.paused .bb-go{background:#1d76b8;color:#fff;border-color:#1d76b8}
 
   /* ================= LEDGER, DARK =================
      The same pad by lamplight: the page goes to a deep green-black, the ink to ivory, and
@@ -1305,7 +1313,7 @@
   }
   html.ledger.dark .switch{background:#34433a}
   html.ledger.dark .botturn .vread,
-  html.ledger.dark #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions)::after{background:#1c2540}
+  html.ledger.dark #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions) > .botbar{background:#1c2540}
   html.ledger.dark .vdie.sel .ring{border-color:#f3d64a;box-shadow:0 0 16px rgba(243,214,74,.6)}
   html.ledger.dark #toast{background:rgba(25,34,29,.95);
     box-shadow:inset 0 0 0 .05em rgba(25,34,29,.95), inset 0 0 0 .09em currentColor, 0 10px 30px rgba(0,0,0,.5)}
@@ -1527,10 +1535,13 @@
   html.velvet .act.again{background:var(--btn);color:var(--btn-ink)}
   html.velvet .act.newcrew{background:transparent;color:var(--plum);outline:0;box-shadow:inset 0 0 0 1px var(--gilt)}
   html.velvet button.act small{font-family:var(--font);font-weight:600;letter-spacing:.04em;opacity:.85}
-  html.velvet #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions)::after{
-    content:attr(data-bot) "\2019s turn";background:var(--pearl);border:1px solid var(--gilt);color:var(--plum);
-    border-radius:2px;font-family:var(--font);font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+  html.velvet #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions) > .botbar{
+    background:var(--pearl);border:1px solid var(--gilt);color:var(--plum);outline:0;
+    border-radius:2px;font-family:var(--font);font-weight:700;letter-spacing:.16em;text-transform:uppercase;
     box-shadow:inset 0 0 0 3px var(--pearl), inset 0 0 0 4px var(--hair)}
+  html.velvet .botbar .bb-go{background:transparent;border:1px solid var(--gilt);border-radius:2px;letter-spacing:.16em}
+  html.velvet .botbar.paused .bb-go{background:var(--btn);color:var(--btn-ink);border-color:var(--gilt)}
+  @media (max-width:500px){ html.velvet .botbar .bb-who{letter-spacing:.05em;font-size:16px} }
 
   /* rose velvet inside a double gold frame, a fan of gold rays in each corner */
   html.velvet .surface{background:radial-gradient(ellipse at 50% 40%, var(--velvet-1) 0%, var(--velvet-2) 58%, var(--velvet-3) 100%);
@@ -1706,17 +1717,6 @@
 
   </div>
 
-  <div class="card" id="cardScore">
-    <h2>How scoring works here</h2>
-    <div class="hint" style="font-size:15px">
-      Tap a button for each scoring combo you rolled — they stack up in your pot.
-      <b>Bank it</b> to keep the points, or hit <b>FARKLE</b> when you roll nothing and lose the pot.
-      Farkle rules vary by kitchen table, so you can name your own <b>house rules</b> and they stick around as buttons.
-    </div>
-    <!-- every combination that scores, in the buttons you'll be tapping -->
-    <div class="scoreref" id="scoreRef"></div>
-  </div>
-
   <div class="card" id="cardTheme">
     <h2>Theme</h2>
     <div class="themepick" role="radiogroup" aria-label="Theme">
@@ -1735,6 +1735,18 @@
     </div>
     <div class="hint">Auto goes light or dark with your phone.</div>
   </div>
+
+  <div class="card" id="cardScore">
+    <h2>How scoring works here</h2>
+    <div class="hint" style="font-size:15px">
+      Tap a button for each scoring combo you rolled — they stack up in your pot.
+      <b>Bank it</b> to keep the points, or hit <b>FARKLE</b> when you roll nothing and lose the pot.
+      Farkle rules vary by kitchen table, so you can name your own <b>house rules</b> and they stick around as buttons.
+    </div>
+    <!-- every combination that scores, in the buttons you'll be tapping -->
+    <div class="scoreref" id="scoreRef"></div>
+  </div>
+
 </div>
 
 <!-- ============ GAME ============ -->
@@ -1861,6 +1873,7 @@
     <button class="act farkle" id="farkleBtn">FARKLE! 💀</button>
     <button class="act roll" id="rollBtn">ROLL 🎲</button>
     <button class="act bank" id="bankBtn">BANK IT 🏦<small id="bankSub"></small></button>
+    <button class="act botbar" id="botBar"></button>
   </div>
 
   <!-- replaces the scoring controls once somebody has won -->
@@ -2461,8 +2474,9 @@ const CRUDE_NOPE = [
   ()=> { tone({freq:200, dur:.12, type:'square', vol:.15}); tone({freq:160, dur:.16, delay:.1, type:'square', vol:.15}); }
 ];
 
-const S = {
+const FELT_S = {
   tap(){ pick(CRUDE_TAP)(); },
+  dud(){ pfft(); },
   // the same button always makes the same noise
   score(id, pts){ (SCORE_SFX[id] ? SCORE_SFX[id].bind(SCORE_SFX) : SCORE_SFX.fallback)(pts); },
   bank(pts, wasRiding){
@@ -2499,6 +2513,195 @@ const S = {
     tone({freq:660, dur:.12, delay:.08, type:'sine', vol:.14});
   }
 };
+
+/* ---- each theme has its own sound ----
+   Felt keeps everything above, the fart drawer included. Ledger is an arcade cabinet: square
+   waves, coin blips and an 8-bit explosion, and nothing rude. Velvet is a casino salon: clay
+   chips set down on felt, a vibraphone, the cashier's bell, a roulette ball, a champagne cork.
+   The dice themselves sound the same everywhere: they are real dice on a real table. */
+function soundKit(){
+  const c = document.documentElement.classList;
+  return c.contains('ledger') ? ARCADE_S : c.contains('velvet') ? CASINO_S : FELT_S;
+}
+
+/* -- the arcade cabinet -- */
+function blip(f, d, dur, vol, type){ tone({freq:f, dur:dur||.07, delay:d||0, type:type||'square', vol:vol==null?.075:vol}); }
+function blipRun(freqs, gap, dur, vol, d){ freqs.forEach((f,i)=> blip(f, (d||0) + i*(gap||.05), dur, vol)); }
+function boom(d){                                // the 8-bit explosion
+  d = d||0;
+  noise(.55, .24, d, 600, 'lowpass');
+  noise(.22, .12, d+.01, 2200, 'lowpass');
+  tone({freq:130, slide:38, dur:.45, delay:d, type:'square', vol:.07});
+}
+const ARCADE_SCORE = {
+  one(){ blipRun([988,1319], .06, .09); },                       // the coin
+  five(){ blipRun([784,1047], .045, .06, .065); },
+  t1(){ blipRun([523,659,784,1047,1319,1568,2093], .04, .07); },  // power-up
+  _tri(v){ const r = [0,0,392,440,494,554,622][v]; blipRun([r, r*1.26, r*1.5, r*2], .05, .08); },
+  t2(){ this._tri(2); }, t3(){ this._tri(3); }, t4(){ this._tri(4); }, t5(){ this._tri(5); }, t6(){ this._tri(6); },
+  _kind(n){
+    blipRun(Array.from({length:n}, (_, i) => 262 * Math.pow(1.26, i)), .055, .08);
+    tone({freq:523, slide:2093, dur:.3, delay:n*.055, type:'square', vol:.06});
+  },
+  k4(){ this._kind(4); }, k5(){ this._kind(5); }, k6(){ this._kind(6); },
+  straight(){ blipRun([523,587,659,698,784,880,988,1047], .04, .07); blipRun([1568,2093], .07, .1, .06, .36); },
+  pairs(){ [0,.14,.28].forEach(d => blipRun([659,988], .05, .06, .07, d)); },
+  triplets(){ blipRun([523,659,784], .045, .07); blipRun([587,740,880,1175], .045, .07, .075, .2); },
+  fourpair(){ blipRun([349,440,523,698], .05, .08); blip(880, .25, .16); },
+  house(){ blipRun([784,988,1175,1568,1175,1568], .06, .08); },
+  fallback(){ blipRun([988,1319], .06, .09); }
+};
+const ARCADE_S = {
+  tap(){ blip(R(1400,1700), 0, .03, .05); },
+  score(id){ const f = ARCADE_SCORE[id] || ARCADE_SCORE.fallback; f.call(ARCADE_SCORE); },
+  bank(pts, wasRiding){
+    // the score tallying up, faster and higher the fatter the turn, then a confirm
+    const n = Math.min(14, 4 + Math.floor((pts||0)/200));
+    for(let i=0;i<n;i++) blip(660 + i*55, i*.035, .04, .06);
+    blipRun([1047,1568], .08, .14, .075, n*.035 + .04);
+    if(wasRiding) blipRun([784,988,1175,1568,2093], .045, .07, .065, n*.035 + .25);
+  },
+  win(){
+    // victory jingle: a square lead over a triangle bass
+    [[523,0,.12],[659,.12,.12],[784,.24,.12],[1047,.36,.24],[784,.62,.12],[1047,.74,.5]].forEach(([f,t,dur]) => blip(f, t, dur, .08));
+    [[131,0],[196,.24],[262,.48],[196,.62],[262,.74]].forEach(([f,t]) => tone({freq:f, dur:.22, delay:t, type:'triangle', vol:.14}));
+    blipRun([1319,1568,2093,2637], .05, .08, .06, 1.3);
+  },
+  hot(){ tone({freq:262, slide:2093, dur:.4, type:'square', vol:.06}); blipRun([1047,1319,1568,2093], .05, .08, .065, .4); },
+  offer(){ blipRun([784,1047], .09, .1); },
+  lastCall(){ [0,.18,.36,.54].forEach((d,i) => blip(i%2 ? 660 : 880, d, .16, .07)); },
+  ride(){ blipRun([659,784,988,1319], .06, .09); },
+  farkle(wasRiding){
+    pick([
+      ()=> { [494,466,440].forEach((f,i)=> blip(f, i*.22, .2, .07)); tone({freq:415, slide:330, dur:.6, delay:.66, type:'square', vol:.07}); },
+      ()=> { boom(); blipRun([196,147], .12, .12, .06, .45); },
+      ()=> { tone({freq:880, slide:110, dur:.6, type:'square', vol:.07}); blipRun([131,98], .12, .1, .07, .65); },
+      ()=> { blipRun([784,659,523,392,330,262], .08, .09); boom(.55); }
+    ])();
+    if(wasRiding) tone({freq:220, slide:55, dur:.9, delay:.5, type:'triangle', vol:.12});
+  },
+  nope(){ blipRun([196,147], .08, .07, .07); },
+  dud(){ blip(R(120,150), 0, .06, .07); },
+  undo(){ tone({freq:660, slide:330, dur:.12, type:'square', vol:.05}); },
+  redo(){ tone({freq:330, slide:660, dur:.12, type:'square', vol:.05}); },
+  turn(){ blipRun([660,990], .08, .08, .06); }
+};
+
+/* -- the casino salon -- */
+// a vibraphone bar: a sine with its 4th and 10th partials, and the slow tremolo of the fan
+function vibe(f, d, dur, vol){
+  if(!soundOn) return;
+  const c = ctx(), t = c.currentTime + (d||0);
+  dur = dur || 1.2; vol = vol == null ? .11 : vol;
+  const g = c.createGain();
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + .006);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  const trem = c.createOscillator(), tg = c.createGain();
+  trem.frequency.value = 5.2; tg.gain.value = vol * .3;
+  trem.connect(tg); tg.connect(g.gain);
+  [[1,1],[4,.14],[10,.03]].forEach(([m, a]) => {
+    const o = c.createOscillator(), og = c.createGain();
+    o.type = 'sine'; o.frequency.value = f*m; og.gain.value = a;
+    o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + .05);
+  });
+  g.connect(c.destination);
+  trem.start(t); trem.stop(t + dur + .05);
+}
+function vibes(freqs, gap, d, dur, vol){ freqs.forEach((f,i)=> vibe(f, (d||0) + i*(gap||0), dur, vol)); }
+// a clay chip set down on felt: a short dry click with a little ring in it
+function chipClick(d, vol){
+  noise(.03, vol == null ? .11 : vol, d||0, R(2600,3800), 'bandpass');
+  tone({freq:R(2300,3200), dur:.045, delay:d||0, type:'sine', vol:.035});
+}
+function chipStack(n, d){ for(let i=0;i<n;i++) chipClick((d||0) + i*R(.045,.07), .08 + Math.random()*.05); }
+// the cashier's bell on the counter
+function deskBell(d, vol){
+  vol = vol || 1;
+  [[2093,.15,1.5],[2093*2.76,.045,.7],[2093*5.4,.018,.35]].forEach(([f,v,dur]) => tone({freq:f, dur, delay:d||0, type:'sine', vol:v*vol}));
+}
+// the ball running round the wheel, slowing, and dropping into a pocket
+function roulette(d, n){
+  let t = d||0, gap = .03;
+  for(let i=0;i<(n||14);i++){ chipClick(t, .045); t += gap; gap *= 1.13; }
+  noise(.07, .13, t, 1500, 'bandpass');
+  tone({freq:760, dur:.08, delay:t, type:'sine', vol:.05});
+  return t;
+}
+function cork(d){
+  d = d||0;
+  noise(.07, .32, d, 800, 'lowpass');
+  tone({freq:420, slide:140, dur:.12, delay:d, type:'sine', vol:.17});
+  noise(.8, .025, d+.1, 6500, 'highpass');                           // the fizz
+}
+const CASINO_SCORE = {
+  one(){ chipClick(); vibes([1047,1319], .07, 0, .9, .1); },
+  five(){ chipClick(); vibe(784, 0, .8, .1); },
+  t1(){ chipStack(3); vibes([523,659,784,988,1319], .07, .05, 1.3, .09); deskBell(.45, .5); },
+  _tri(v){
+    const r = [0,0,392,440,494,523,587][v];                          // a major seventh, climbing with the die
+    chipStack(3); vibes([r, r*1.26, r*1.5, r*1.89], .07, .05, 1.1, .09);
+  },
+  t2(){ this._tri(2); }, t3(){ this._tri(3); }, t4(){ this._tri(4); }, t5(){ this._tri(5); }, t6(){ this._tri(6); },
+  _kind(n){ chipStack(n); vibes([262,330,392,494,587].slice(0, n-1), 0, n*.055, 1.5, .07); vibe(1047, n*.055 + .1, 1.4, .08); },
+  k4(){ this._kind(4); }, k5(){ this._kind(5); }, k6(){ this._kind(6); },
+  straight(){ const t = roulette(0, 10); vibes([523,587,659,784,880,1047], .06, t, 1, .085); },
+  pairs(){ chipStack(2); chipStack(2, .2); vibes([659,988], .1, .1, 1, .09); },
+  triplets(){ chipStack(6); vibes([523,659,784], 0, .1, 1.3, .07); vibes([587,740,880], 0, .45, 1.4, .07); deskBell(.8, .5); },
+  fourpair(){ chipStack(5); vibes([349,440,523,659], .06, .1, 1.2, .08); },
+  house(){ deskBell(0, .8); },
+  fallback(){ chipClick(); vibe(988, 0, .9, .1); }
+};
+const CASINO_S = {
+  tap(){ chipClick(0, .07); },
+  score(id){ const f = CASINO_SCORE[id] || CASINO_SCORE.fallback; f.call(CASINO_SCORE); },
+  bank(pts, wasRiding){
+    // the chips pushed across and stacked, then the cashier's bell
+    chipStack(Math.min(10, 3 + Math.floor((pts||0)/250)));
+    deskBell(.38);
+    if(wasRiding) vibes([523,659,784,1047], .07, .5, 1.3, .08);
+  },
+  win(){
+    cork();
+    vibes([523,659,784,988,1175,1568], .09, .25, 1.6, .09);     // a major ninth, opened out
+    chipStack(12, .9);
+    deskBell(1.6); deskBell(1.9, .7);
+  },
+  hot(){ for(let i=0;i<14;i++) chipClick(i*.022, .06); vibes([784,988,1175,1568], .06, .3, 1.2, .08); },   // a riffle of chips
+  offer(){ vibes([784,1047], .12, 0, .9, .09); },
+  lastCall(){ deskBell(0); deskBell(.3); },
+  ride(){ chipStack(4); vibes([659,784,988,1319], .07, .2, 1.1, .08); },
+  farkle(wasRiding){
+    pick([
+      ()=> { vibes([784,622,523], .2, 0, 1.2, .1); vibe(262, .6, 1.6, .09); },           // falling, in minor
+      ()=> { const t = roulette(0, 16); vibes([262,311,392], 0, t + .05, 1.8, .07); },  // the ball drops: house wins
+      ()=> { for(let i=0;i<8;i++) noise(.05, .06, i*.04, 3000 - i*300, 'bandpass');     // chips swept off the table
+             vibes([392,311], .25, .3, 1.4, .09); }
+    ])();
+    if(wasRiding) vibe(131, .9, 2, .1);
+  },
+  nope(){ chipClick(0, .05); vibe(330, .02, .35, .07); },
+  dud(){ chipClick(0, .04); vibe(220, 0, .25, .06); },
+  undo(){ tone({freq:660, slide:440, dur:.16, type:'sine', vol:.12}); },
+  redo(){ tone({freq:440, slide:660, dur:.16, type:'sine', vol:.12}); },
+  turn(){ vibes([659,523], .16, 0, 1, .09); }                     // the two-note chime of the house
+};
+
+/* every sound the app asks for goes to whichever kit the theme has */
+const S = {};
+['tap','score','bank','win','hot','offer','lastCall','ride','farkle','nope','dud','undo','redo','turn'].forEach(k => {
+  S[k] = (...a) => { const kit = soundKit(); (kit[k] || FELT_S[k]).apply(kit, a); };
+});
+
+/* the shouts that go with them: Felt's stay rude, the other two don't */
+const SAY_FARKLE = {
+  ledger: ['GAME OVER','FARKLE!','TRY AGAIN','K.O.!','BUSTED','NO SCORE','WASTED','OUCH!','YOU BLEW IT','CONTINUE?'],
+  velvet: ['FARKLE','THE HOUSE WINS','BUST','NO DICE','PITY','NOT TONIGHT','BAD LUCK','C’EST LA VIE','CRAPS','HOUSE RULES']
+};
+function farkleShout(){
+  const c = document.documentElement.classList;
+  return pick(c.contains('ledger') ? SAY_FARKLE.ledger : c.contains('velvet') ? SAY_FARKLE.velvet : SAY.farkle);
+}
 
 /* ---- trash talk ---- */
 const SAY = {
@@ -2642,8 +2845,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.4 beta';
-const BUILT   = '26:11:26-15:31:23';
+const VERSION = '0.9.5 beta';
+const BUILT   = '26:11:26-15:44:50';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3254,7 +3457,7 @@ function render(){
     // and a flame divider wherever all six came back
     rolled += x.dice || 0;
     const s = Math.floor(rolled / 6);
-    if(s > sets && i < G.tape.length-1) tape.append(el('span','tdiv hot'));
+    if(s > sets) tape.append(el('span','tdiv hot'));      // the moment the sixth die is scored
     sets = s;
   });
 
@@ -3476,7 +3679,7 @@ function doFarkle(){
   G.table = null;                       // farkled dice are dead — nothing to ride
   vClear();
   S.farkle(wasRiding);
-  toast(pick(SAY.farkle));
+  toast(farkleShout());
   nextPlayer();
 }
 $('#farkleBtn').onclick = doFarkle;
@@ -3927,6 +4130,9 @@ function vSync(){
   $('#game').classList.toggle('virtual', vOn());
   $('#game').classList.toggle('botturn', !!curBot());
   $('#game .actions').dataset.bot = curBot() ? G.players[G.cur].name : '';
+  const roll = $('#rollBtn');
+  if(roll.offsetHeight) $('#game .actions').style.setProperty('--actH', roll.offsetHeight + 'px');
+  paintBotBar();
   if(V.raf || V.lock) return;
   // handing the table back to a person in a real-dice game: clear the felt behind the bot
   if(!vOn()){ $('#dielayer').innerHTML = ''; V.dice = []; return; }
@@ -3987,10 +4193,11 @@ function vChrome(){
     read.classList.remove('tapme','bad');
     read.onclick = null;
     if(botHold){
-      read.innerHTML = `⏸ <b>${esc(me.name)}</b> is parked — tap to let it play`;
+      read.innerHTML = `⏸ <b>${esc(me.name)}</b> is paused — tap to play on`;
       read.classList.add('tapme');
-      read.onclick = () => { S.tap(); vLog('unparked by hand'); botHold = false; botKick(120); };
+      read.onclick = () => botPause(false);
     } else if(BOT.say) read.innerHTML = BOT.say;
+    paintBotBar();
     roll.disabled = bank.disabled = true;
     $('#bankSub').textContent = G.pot ? `${fmt(total(me))} → ${fmt(total(me) + G.pot)}` : '';
     return;
@@ -4064,7 +4271,7 @@ function vTap(i){
   // only way they find out is by trying — hence the noise.
   const live = (G.vr && G.vr.live) || [];
   if(!d.sel && !live.includes(i)){
-    pfft();
+    S.dud();
     d.node.classList.add('nope');
     setTimeout(()=> d.node.classList.remove('nope'), 420);
     return;
@@ -4731,6 +4938,26 @@ function botWait(ms, fn){
     fn();
   }, bwait(ms));                              // every robot pause in the app comes through here
 }
+/* The pause on a Rollerbot's turn. It stops before its next move: a throw already in the air
+   lands first. Play picks the turn up from wherever it stopped. */
+function botPause(on){
+  if(!curBot()) return;
+  S.tap();
+  if(on){ vLog('paused by hand'); botHold = true; botStop(); }
+  else { vLog('played on by hand'); botHold = false; botKick(120); }
+  vChrome(); save();
+}
+function paintBotBar(){
+  const b = $('#botBar');
+  if(!G || !curBot()){ b.innerHTML = ''; return; }
+  const name = esc(G.players[G.cur].name);
+  b.classList.toggle('paused', !!botHold);
+  b.innerHTML = botHold
+    ? `<span class="bb-who">${name} is paused</span><span class="bb-go">▶ Play</span>`
+    : `<span class="bb-who">🤖 ${name}’s turn</span><span class="bb-go">⏸ Pause</span>`;
+  b.setAttribute('aria-label', botHold ? `Let ${G.players[G.cur].name} play on` : `Pause ${G.players[G.cur].name}`);
+}
+$('#botBar').onclick = () => botPause(!botHold);
 function botSay(html){ BOT.say = html; if(curBot()) vChrome(); }
 function botName(){ return esc(G.players[G.cur].name); }
 function botKick(delay){
@@ -4858,7 +5085,7 @@ function pickFace(face){
   if(!vOn() || V.lock || V.raf || G.over || curBot() || !V.dice.length) return;
   const live = (G.vr && G.vr.live) || [];
   const hits = V.dice.map((d,i) => i).filter(i => V.dice[i].v === face && live.includes(i));
-  if(!hits.length){ pfft(); return; }             // nothing there worth anything
+  if(!hits.length){ S.dud(); return; }            // nothing there worth anything
   const on = !hits.every(i => V.dice[i].sel);     // all of them already? then this puts them back
   hits.forEach(i=>{
     V.dice[i].sel = on;
