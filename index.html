@@ -16,7 +16,7 @@
      Theme: felt, ledger or velvet. Light or dark: chosen, or "auto" to follow the phone.
      Ledger's and Velvet's typefaces come from Google Fonts; offline, the system's stand in. */
   (function(){
-    const FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Lora:ital,wght@0,400..700;1,400..700&family=Pinyon+Script&display=swap'};
+    const FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Josefin+Sans:wght@300..700&family=Poiret+One&display=swap'};
     let t = 'felt', m = 'auto';
     try{ t = localStorage.getItem('farkler.theme') || 'felt'; m = localStorage.getItem('farkler.mode') || 'auto'; }catch(e){}
     if(!(t in FONTS)) t = 'felt';
@@ -373,8 +373,7 @@
   .tdiv{flex:0 0 auto;width:3px;align-self:stretch;margin:1px 4px;border-radius:3px;
         background:linear-gradient(transparent,var(--gold) 25%,var(--gold) 75%,transparent)}
   /* all six came back — the roll starts over here */
-  .tdiv.hot{width:auto;background:none;display:flex;align-items:center;font-size:13px;margin:1px 2px;
-            padding:0 3px;border-left:3px dashed rgba(255,140,60,.85);border-right:3px dashed rgba(255,140,60,.85)}
+  .tdiv.hot{width:0;background:none;margin:3px 5px;border-left:2px dotted rgba(255,140,60,.9);border-radius:0}
 
   /* ---- scoring pad: reflows to fill wide windows ---- */
   .pad{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;-webkit-overflow-scrolling:touch;min-height:0}
@@ -440,13 +439,17 @@
   @media (max-width:500px){
     .pad{padding:8px 10px 12px}
     .padleft{gap:8px;margin-bottom:6px}
-    .sbtn.huge{flex-direction:row;gap:12px;padding:8px}
-    .sbtn.huge .face{font-size:44px}
-    .sbtn.huge .pts{font-size:27px}
+    .sbtn.huge{flex-direction:row;gap:10px;padding:6px}
+    .sbtn.huge .face{font-size:38px}
+    .sbtn.huge .pts{font-size:22px}
     .seclab{margin:0 4px 4px}
-    .gtri,.gkind,.gspec{gap:7px;margin-bottom:8px}
-    .gtri .sbtn,.gkind .sbtn{padding:5px 4px;min-height:76px}
-    .gtri .sbtn .face,.gkind .sbtn .face{font-size:30px}
+    .gtri,.gkind,.gspec{gap:6px;margin-bottom:7px}
+    .sbtn{padding:5px 3px 4px;gap:2px}
+    .sbtn .pts{font-size:13px;line-height:1.1}
+    .sbtn .lab{font-size:11.5px}
+    .gtri .sbtn,.gkind .sbtn{padding:6px 3px 4px;min-height:0;gap:3px}
+    .gtri .sbtn .face,.gkind .sbtn .face{font-size:21px}
+    .gspec .sbtn .face{font-size:19px}
   }
 
   /* dice art */
@@ -455,6 +458,11 @@
   .face{display:flex;align-items:center;justify-content:center;gap:.18em}
   .face .mult{font-family:var(--display);font-weight:700;font-size:.95em;color:var(--text);letter-spacing:-.01em}
   .face .emo{line-height:1}
+  /* a row of dice, close together; four or more of a kind come smaller so six still fit */
+  .face.spread{gap:.1em}
+  .face.spread .die{width:1em;height:1em}
+  .gkind .face.spread{gap:.07em}
+  .gkind .face.spread .die{width:.72em;height:.72em}
 
   @media (min-width:740px){
     /* wide window: singles stand tall on the left, everything else packs beside them — no scrolling */
@@ -1062,7 +1070,7 @@
   html.ledger .tag .tp.neg{color:var(--redink)}
   html.ledger .tag.rode{background:var(--hi)}
   html.ledger .tdiv{background:var(--rule-2);width:1px;border-radius:0}
-  html.ledger .tdiv.hot{background:none;border-left:1.5px dashed var(--redink);border-right:1.5px dashed var(--redink);color:var(--redink)}
+  html.ledger .tdiv.hot{background:none;width:0;border-left:2px dotted var(--redink)}
 
   /* keypad for real dice */
   html.ledger .sbtn{background:var(--sheet);border:1px solid var(--rule-2);border-radius:4px;box-shadow:none;color:var(--ink)}
@@ -1192,8 +1200,8 @@
     linear-gradient(transparent 48%, #9d1a22 48%), #1e2b26}
   .sw-ledger{background:linear-gradient(90deg, transparent 16%, #b7312a 16% 18%, transparent 18%),
     linear-gradient(transparent 62%, #22304d 62%), repeating-linear-gradient(transparent 0 6px, #b5cdb0 6px 7px), #eef2e6}
-  .sw-velvet{background:radial-gradient(circle at 80% 28%, #d9b37c 0 8%, transparent 9%),
-    linear-gradient(transparent 48%, #a85d74 48%), #f8eef1}
+  .sw-velvet{background:repeating-conic-gradient(from -90deg at 50% 58%, #cfa960 0deg 2deg, transparent 2deg 12deg) top/100% 58% no-repeat,
+    linear-gradient(transparent 58%, #cfa960 58% 61%, #80304b 61%), #1b1517}
   .modeseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin-top:12px;border-radius:12px;background:var(--card-2)}
   .modeseg button{padding:9px 4px;border-radius:9px;background:none;color:var(--muted);font-weight:700;font-size:15px}
   .modeseg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.25)}
@@ -1306,268 +1314,311 @@
   html.ledger{--band:var(--ink)}
 
   /* ================= VELVET =================
-     A powder room rather than a card room: blush and pearl by day, aubergine by night, a
-     Didone for the type and the figures, a copperplate script for the name and the big
-     moments, and the dice thrown on a velvet tray in a fine gilt frame. */
+     A 1920s casino salon: blush ivory and lacquer black by day, black lacquer and gold by
+     night. Gold hairlines in pairs, bracketed corners, a sunburst over the name, a marquee
+     plate for the big moments, players' icons as casino chips, and the dice thrown on rose
+     velvet inside a double gold frame with a fan in each corner. Poiret One for the name and
+     the marquee, Josefin Sans for everything you read, a Didone for the figures. */
   html.velvet{
-    --page:#f8eef1;     /* powder blush */
-    --pearl:#fffafb;    /* the cards */
-    --blush:#f2dfe5;    /* quiet fills */
-    --blush-2:#e9cdd6;
-    --hair:#e4c6d0;     /* hairlines */
-    --plum:#3b1d31;     /* the ink */
-    --mauve:#86667a;    /* the quiet ink */
-    --rose:#b24a6a;     /* the accent: buttons, the pot, whose turn */
-    --rose-deep:#8e3352;
-    --gilt:#b38b55;     /* the frames */
-    --sage:#4e7c69;     /* points, banking */
-    --crimson:#c0344f;  /* farkles */
-    --hi:#f7d6df;       /* the line you're on */
-    --velvet-1:#d496a8;--velvet-2:#a85d74;--velvet-3:#7a3650;
-    --band:#3b1d31;
+    --page:#f4ebe7;     /* blush ivory */
+    --pearl:#fffaf7;    /* the cards */
+    --blush:#efe0db;    /* quiet fills */
+    --blush-2:#e4cec7;
+    --hair:#d6bf98;     /* gold-toned hairlines */
+    --plum:#1b1517;     /* lacquer black: the ink */
+    --mauve:#7a676a;    /* the quiet ink */
+    --rose:#9a3a58;     /* the accent: the pot, whose turn */
+    --rose-deep:#7a2a45;
+    --gilt:#b08f55;     /* gold */
+    --gilt-hi:#e6cd92;  /* gold catching the light */
+    --sage:#25695a;     /* emerald: points, banking */
+    --crimson:#b3283f;  /* farkles */
+    --hi:#f2dcd5;       /* the line you're on */
+    --btn:#1b1517;--btn-ink:#ecd49c;
+    --velvet-1:#b25a74;--velvet-2:#80304b;--velvet-3:#4f1a2d;
+    --band:#1b1517;
     --card:var(--pearl);--card-2:var(--blush);--card-3:var(--blush-2);--line:var(--hair);
     --text:var(--plum);--muted:var(--mauve);--dim:var(--mauve);
     --gold:var(--rose);--gold-deep:var(--rose-deep);--green:var(--sage);--green-deep:var(--sage);
-    --red:var(--crimson);--red-deep:#8a1f35;--blue:var(--rose);--purple:#7b4c8f;
+    --red:var(--crimson);--red-deep:#8a1f35;--blue:var(--rose);--purple:#6c4a86;
     --drop:transparent;
-    --shadow:0 1px 0 rgba(59,29,49,.05), 0 10px 28px rgba(126,59,84,.12);
-    --font:"Lora",Georgia,"Times New Roman",serif;
-    --display:"Bodoni Moda","Bodoni 72","Didot",Georgia,serif;
-    --script:"Pinyon Script","Snell Roundhand","Apple Chancery",cursive;
-    --distress:var(--script);
+    --shadow:0 1px 0 rgba(27,21,23,.05), 0 10px 26px rgba(80,40,50,.10);
+    --font:"Josefin Sans","Futura","Avenir Next",system-ui,sans-serif;
+    --display:var(--font);
+    --deco:"Poiret One","Futura","Avenir Next",system-ui,sans-serif;
+    --figures:"Bodoni Moda","Bodoni 72","Didot",Georgia,serif;
+    --distress:var(--deco);
     background:var(--page);color-scheme:light;
   }
   html.velvet.dark{
-    --page:#1c1118;--pearl:#28171f;--blush:#33202a;--blush-2:#402935;--hair:#4b3141;
-    --plum:#f7e7ec;--mauve:#c3a2b3;--rose:#ec8eaa;--rose-deep:#f5adc1;--gilt:#dab57e;
-    --sage:#90cbb2;--crimson:#ff7088;--hi:#4b2a3b;
-    --velvet-1:#6a2a4d;--velvet-2:#481a35;--velvet-3:#2b0d1f;
-    --shadow:0 1px 0 rgba(0,0,0,.3), 0 12px 30px rgba(0,0,0,.45);
+    --page:#0f0c0d;--pearl:#191416;--blush:#231c1f;--blush-2:#2e2529;--hair:#5c4b31;
+    --plum:#f3e9e3;--mauve:#a8979a;--rose:#e3a5b3;--rose-deep:#eebcc8;--gilt:#cfa960;--gilt-hi:#f0d9a2;
+    --sage:#6cc2a3;--crimson:#ff6b81;--hi:#33262b;
+    --btn:linear-gradient(#e9cf8e,#b9934f);--btn-ink:#1b1517;
+    --velvet-1:#6e2440;--velvet-2:#4a1529;--velvet-3:#270a16;
+    --shadow:0 1px 0 rgba(0,0,0,.4), 0 12px 30px rgba(0,0,0,.5);
     color-scheme:dark;
   }
-  html.velvet body{background:radial-gradient(ellipse at 50% -10%, var(--pearl) 0%, var(--page) 58%);color:var(--plum)}
+  html.velvet body{background:var(--page);color:var(--plum)}
   html.velvet body::before{display:none}
 
-  /* a copperplate name, then the line under it */
-  html.velvet .logo{margin-top:18px}
-  html.velvet .logo h1{font-family:var(--script);font-weight:400;font-size:clamp(66px,19vw,118px);line-height:1.05;
-    letter-spacing:0;text-transform:lowercase;color:var(--rose);background:none;-webkit-text-fill-color:currentColor;filter:none}
-  html.velvet .logo h1::first-letter{text-transform:uppercase}
-  html.velvet .logo h1::after{content:"";display:block;width:140px;height:1px;margin:2px auto 0;
-    background:linear-gradient(90deg,transparent,var(--gilt),transparent)}
-  html.velvet .logo p{font-family:var(--display);font-style:italic;text-transform:none;letter-spacing:.03em;
-    font-size:16px;color:var(--mauve);margin-top:12px}
+  /* a bracket of gold in each corner: the frame of every card and sheet */
+  html.velvet .card, html.velvet .sheet{
+    background:
+      linear-gradient(var(--gilt),var(--gilt)) left 7px top 7px/16px 1px no-repeat,
+      linear-gradient(var(--gilt),var(--gilt)) left 7px top 7px/1px 16px no-repeat,
+      linear-gradient(var(--gilt),var(--gilt)) right 7px top 7px/16px 1px no-repeat,
+      linear-gradient(var(--gilt),var(--gilt)) right 7px top 7px/1px 16px no-repeat,
+      linear-gradient(var(--gilt),var(--gilt)) left 7px bottom 7px/16px 1px no-repeat,
+      linear-gradient(var(--gilt),var(--gilt)) left 7px bottom 7px/1px 16px no-repeat,
+      linear-gradient(var(--gilt),var(--gilt)) right 7px bottom 7px/16px 1px no-repeat,
+      linear-gradient(var(--gilt),var(--gilt)) right 7px bottom 7px/1px 16px no-repeat,
+      var(--pearl);
+    border:1px solid var(--hair);border-radius:2px;box-shadow:var(--shadow)}
+  /* headings sit between double gold rules */
+  html.velvet .card h2{display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;
+    font-family:var(--font);font-weight:600;text-transform:uppercase;letter-spacing:.2em;font-size:15px;
+    border:0;padding:0;margin:2px 0 16px}
+  html.velvet .card h2::before, html.velvet .card h2::after{content:"";flex:1 1 0;min-width:14px;height:3px;
+    border-top:1px solid var(--gilt);border-bottom:1px solid var(--gilt)}
 
-  html.velvet .btn{border-radius:999px;background:var(--plum);color:var(--pearl);box-shadow:none;
-    font-family:var(--display);font-weight:600;letter-spacing:.02em}
+  /* the name under a sunburst */
+  html.velvet .logo{margin-top:16px}
+  html.velvet .logo::before{content:"";display:block;width:200px;height:64px;margin:0 auto 2px;
+    background:repeating-conic-gradient(from -90deg at 50% 100%, var(--gilt) 0deg 1.4deg, transparent 1.4deg 9deg);
+    -webkit-mask:radial-gradient(circle at 50% 100%, transparent 0 20px, #000 21px 62px, transparent 63px);
+            mask:radial-gradient(circle at 50% 100%, transparent 0 20px, #000 21px 62px, transparent 63px)}
+  html.velvet .logo h1{font-family:var(--deco);font-weight:400;font-size:clamp(46px,13.5vw,88px);line-height:1;
+    letter-spacing:.16em;padding-left:.16em;
+    background:linear-gradient(var(--gilt-hi) 15%, var(--gilt) 55%, #8a6a35 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:none}
+  html.velvet .logo p{font-family:var(--font);font-weight:600;letter-spacing:.32em;font-size:11px;color:var(--mauve);margin-top:12px}
+  html.velvet .logo p::before, html.velvet .logo p::after{content:"◆";color:var(--gilt);font-size:8px;margin:0 10px;vertical-align:2px}
+
+  html.velvet .btn{border-radius:2px;background:var(--btn);color:var(--btn-ink);box-shadow:none;
+    font-family:var(--font);font-weight:600;letter-spacing:.08em;outline:1px solid var(--gilt);outline-offset:-5px}
   html.velvet .btn:active{transform:translateY(1px);box-shadow:none}
-  html.velvet .btn.ghost{background:transparent;color:var(--rose);box-shadow:inset 0 0 0 1px var(--rose)}
+  html.velvet .btn.ghost{background:transparent;color:var(--plum);outline:0;box-shadow:inset 0 0 0 1px var(--gilt)}
   html.velvet .btn.ghost:disabled{transform:none}
-  html.velvet .btn.go{background:linear-gradient(var(--rose),var(--rose-deep));color:#fffafb;font-weight:600;
-    letter-spacing:.22em;font-size:21px;padding:17px 18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3), 0 8px 22px rgba(178,74,106,.28)}
-  html.velvet #againBtn, html.velvet #hotRoll{background:linear-gradient(var(--rose),var(--rose-deep))!important;
-    color:#fffafb!important;font-family:var(--display)!important;letter-spacing:.18em!important;font-weight:600}
-  html.velvet #callGo{background:var(--plum)!important;color:var(--pearl)!important;font-family:var(--display);letter-spacing:.18em}
+  html.velvet .btn.go{background:var(--btn);color:var(--btn-ink);font-weight:700;letter-spacing:.3em;font-size:19px;
+    padding:19px 18px 17px;outline:1px solid var(--gilt);outline-offset:-6px;box-shadow:0 10px 24px rgba(27,21,23,.18)}
+  html.velvet #againBtn, html.velvet #hotRoll, html.velvet #callGo{background:var(--btn)!important;color:var(--btn-ink)!important;
+    font-family:var(--font)!important;letter-spacing:.22em!important;font-weight:700;outline:1px solid var(--gilt);outline-offset:-5px}
 
-  html.velvet .card{background:var(--pearl);border:1px solid var(--hair);border-radius:22px;box-shadow:var(--shadow)}
-  html.velvet .card h2{font-family:var(--display);font-style:italic;font-weight:600;font-size:25px;letter-spacing:0;
-    padding-bottom:9px;border-bottom:1px solid var(--hair);margin-bottom:14px}
-  html.velvet #setup h3{font-family:var(--display);font-style:italic;font-weight:600;font-size:16px;color:var(--mauve)}
-  html.velvet .hint{color:var(--mauve);font-style:italic}
-  html.velvet .hint b{color:var(--plum);font-style:normal}
-  html.velvet .mode{background:var(--pearl);border:1px solid var(--hair);border-radius:16px;box-shadow:none}
+  html.velvet #setup h3{font-family:var(--font);font-weight:600;text-transform:uppercase;letter-spacing:.16em;font-size:12px;color:var(--mauve)}
+  html.velvet .hint{color:var(--mauve)}
+  html.velvet .hint b{color:var(--plum)}
+  html.velvet .opt label{font-weight:600}
+  html.velvet .mode{background:var(--pearl);border:1px solid var(--hair);border-radius:2px;box-shadow:none}
   html.velvet .mode:active{transform:translateY(1px);box-shadow:none}
   html.velvet .mode .mi{display:none}
-  html.velvet .mode .mt{font-family:var(--display);font-weight:600;letter-spacing:.16em;font-size:15px;min-height:1.3em;color:var(--plum)}
+  html.velvet .mode .mt{font-family:var(--font);font-weight:700;letter-spacing:.2em;font-size:14px;min-height:1.3em;color:var(--plum)}
   html.velvet .mode .md{color:var(--mauve)}
-  html.velvet .mode.sel{background:var(--blush);border-color:var(--rose);box-shadow:inset 0 0 0 1px var(--rose)}
+  html.velvet .mode.sel{background:var(--hi);border-color:var(--gilt);box-shadow:inset 0 0 0 1px var(--gilt), inset 0 0 0 4px var(--hi), inset 0 0 0 5px var(--gilt)}
   html.velvet .mode.sel .mt{color:var(--rose)}
   html.velvet .mode.sel .md{color:var(--plum)}
-  html.velvet .mode.sel::after{background:var(--rose);color:var(--pearl);box-shadow:none}
-  html.velvet .prow input, html.velvet .opt input, html.velvet .field input{background:var(--pearl);border:1px solid var(--hair);
-    border-radius:12px;color:var(--plum)}
-  html.velvet .opt input, html.velvet .field input[type=number]{font-family:var(--display);font-weight:600}
-  html.velvet .prow input:focus, html.velvet .opt input:focus, html.velvet .field input:focus{border-color:var(--rose)}
-  html.velvet .chip{border-radius:50%;box-shadow:none}
-  html.velvet .chip::after{background:var(--pearl);color:var(--plum);box-shadow:0 0 0 1px var(--hair)}
+  html.velvet .mode.sel::after{background:var(--plum);color:var(--gilt-hi);box-shadow:0 0 0 1px var(--gilt)}
+  html.velvet .prow input, html.velvet .opt input, html.velvet .field input{background:transparent;border:0;
+    border-bottom:1px solid var(--gilt);border-radius:0;color:var(--plum)}
+  html.velvet .opt input, html.velvet .field input[type=number]{font-family:var(--figures);font-weight:700}
+  html.velvet .prow input:focus, html.velvet .opt input:focus, html.velvet .field input:focus{background:var(--hi);border-color:var(--rose)}
+  /* players' icons are casino chips: their colour, with the white edge-spots of a chip */
+  html.velvet .chip{border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.25), 0 2px 4px rgba(0,0,0,.2);
+    border:3px dashed rgba(255,255,255,.8)}
+  html.velvet .chip::after{background:var(--pearl);color:var(--plum);box-shadow:0 0 0 1px var(--gilt);right:-6px;bottom:-7px}
+  html.velvet .pill .pe{border:2px dashed rgba(255,255,255,.8)}
   html.velvet .x{background:transparent;color:var(--mauve)}
-  html.velvet .ord button{background:transparent;color:var(--plum);box-shadow:inset 0 0 0 1px var(--hair)}
+  html.velvet .ord button{background:transparent;color:var(--plum);box-shadow:inset 0 0 0 1px var(--hair);border-radius:2px}
   html.velvet .switch{background:var(--blush-2)}
-  html.velvet .switch::after{background:var(--pearl);box-shadow:0 1px 3px rgba(59,29,49,.3)}
-  html.velvet .switch.on{background:var(--rose)}
-  html.velvet .botbtn{background:transparent;box-shadow:inset 0 0 0 1px var(--hair)}
-  html.velvet .botbtn.on{background:var(--blush);box-shadow:inset 0 0 0 1px var(--rose)}
-  html.velvet .lvl{background:var(--pearl);border-color:var(--hair);border-radius:12px;color:var(--plum)}
-  html.velvet .lvl.on{background:var(--rose);color:var(--pearl);border-color:var(--rose)}
+  html.velvet .switch::after{background:var(--pearl);box-shadow:0 1px 3px rgba(27,21,23,.3)}
+  html.velvet .switch.on{background:var(--sage)}
+  html.velvet .botbtn{background:transparent;box-shadow:inset 0 0 0 1px var(--hair);border-radius:2px}
+  html.velvet .botbtn.on{background:var(--hi);box-shadow:inset 0 0 0 1px var(--gilt)}
+  html.velvet .lvl{background:var(--pearl);border-color:var(--hair);border-radius:2px;color:var(--plum)}
+  html.velvet .lvl.on{background:var(--btn);color:var(--btn-ink);border-color:var(--gilt)}
   html.velvet .pill{background:var(--pearl);box-shadow:inset 0 0 0 1px var(--hair)}
-  html.velvet .tpick{background:var(--pearl);border:1px solid var(--hair);box-shadow:none}
-  html.velvet .tpick.sel{border-color:var(--rose);box-shadow:inset 0 0 0 1px var(--rose)}
-  html.velvet .modeseg{background:var(--blush);border-radius:999px}
-  html.velvet .modeseg button{border-radius:999px;font-family:var(--display);font-weight:600}
-  html.velvet .modeseg button.on{background:var(--pearl);color:var(--rose)}
+  html.velvet .tpick{background:var(--pearl);border:1px solid var(--hair);border-radius:2px;box-shadow:none}
+  html.velvet .tpick.sel{border-color:var(--gilt);box-shadow:inset 0 0 0 1px var(--gilt)}
+  html.velvet .tpick .sw{border-radius:1px}
+  html.velvet .modeseg{background:var(--blush);border-radius:2px}
+  html.velvet .modeseg button{border-radius:1px;font-family:var(--font);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px}
+  html.velvet .modeseg button.on{background:var(--btn);color:var(--btn-ink)}
 
   /* the game */
-  html.velvet .topbar{background:var(--pearl);border-bottom:1px solid var(--hair)}
-  html.velvet .tb-title{font-size:0;letter-spacing:0}
-  html.velvet .tb-title::after{content:"Farkler";font:400 31px/1 var(--script);color:var(--rose);padding-top:4px}
+  html.velvet .topbar{background:var(--pearl);border-bottom:1px solid var(--hair);box-shadow:0 2px 0 var(--pearl), 0 3px 0 var(--hair)}
+  html.velvet .tb-title{font-family:var(--deco);font-weight:400;letter-spacing:.2em;font-size:21px;color:var(--gilt)}
   html.velvet .tb-die{display:none}
   html.velvet .icobtn{color:var(--plum)}
   html.velvet .icobtn:active{color:var(--rose)}
 
   html.velvet .gridwrap{background:var(--pearl);border-bottom:1px solid var(--hair)}
-  html.velvet thead th{background:var(--pearl);border:0;border-right:1px solid var(--hair);border-bottom:1px solid var(--gilt);color:var(--plum)}
-  html.velvet thead th .nm{font-family:var(--display);font-style:italic;font-weight:600;text-shadow:none}
-  html.velvet thead th .tot{font-family:var(--display);font-weight:700;color:var(--plum);text-shadow:none;font-variant-numeric:lining-nums tabular-nums}
-  html.velvet thead th .need{color:var(--crimson);text-shadow:none;font-style:italic}
+  html.velvet thead th{background:var(--pearl);border:0;border-right:1px solid var(--hair);border-bottom:3px double var(--gilt);color:var(--plum)}
+  html.velvet thead th .nm{font-family:var(--font);font-weight:700;text-transform:uppercase;letter-spacing:.12em;text-shadow:none;font-size:13px}
+  html.velvet thead th .tot{font-family:var(--figures);font-weight:700;color:var(--plum);text-shadow:none;font-variant-numeric:lining-nums tabular-nums}
+  html.velvet thead th .need{color:var(--crimson);text-shadow:none}
   html.velvet thead th .need.lead{color:var(--sage)}
   html.velvet thead th .pemoji{filter:none}
-  html.velvet thead th .ptrack{background:var(--blush);height:4px}
-  html.velvet thead th .pbar{background:var(--sage);box-shadow:none}
+  html.velvet thead th .ptrack{background:var(--blush);height:3px}
+  html.velvet thead th .pbar{background:var(--gilt);box-shadow:none}
   html.velvet thead th.act{background:var(--hi);box-shadow:none;border-radius:0}
   html.velvet thead th.act .nm{color:var(--rose)}
   html.velvet thead th.act .pbar{background:var(--rose)}
   html.velvet td{border:0;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);
-    font-family:var(--display);color:var(--plum);font-variant-numeric:lining-nums tabular-nums}
-  html.velvet td.turnno{background:var(--pearl);color:var(--mauve);font-style:italic}
+    font-family:var(--figures);color:var(--plum);font-variant-numeric:lining-nums tabular-nums}
+  html.velvet td.turnno{background:var(--pearl);color:var(--mauve);font-family:var(--font)}
   html.velvet td.live{background:var(--hi);color:var(--rose)}
-  html.velvet td.farkle{color:var(--crimson)}
-  html.velvet tr.thisrow td.turnno{background:var(--rose);color:var(--pearl)}
-  html.velvet .lostrow td{background:var(--blush);border-top:1px solid var(--gilt);color:var(--crimson);font-family:var(--display)}
-  html.velvet .lostrow td small{color:var(--mauve);font-family:var(--font);font-style:italic}
-  html.velvet .lostrow td.turnno{background:var(--blush)}
+  html.velvet tr.thisrow td.turnno{background:var(--btn);color:var(--btn-ink)}
+  /* a farkle is written in: what it cost if anything, else the word */
+  html.velvet td.farkle{font-size:0;color:var(--crimson)}
+  html.velvet td.farkle small{font-size:12px}
+  html.velvet td.farkle::before{content:"farkle";font:700 11px/1 var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--crimson)}
+  html.velvet td.farkle:has(.lost)::before{content:none}
+  html.velvet td.farkle .lost{font:700 15px/1 var(--figures);color:var(--crimson);margin:0;vertical-align:0}
+  html.velvet .lostrow td{background:var(--blush);border-top:3px double var(--gilt);color:var(--crimson);font-family:var(--figures)}
+  html.velvet .lostrow td small{color:var(--mauve);font-family:var(--font)}
+  html.velvet .lostrow td.turnno{background:var(--blush);font-size:0}
+  html.velvet .lostrow td.turnno::before{content:"lost";font:700 9.5px/1 var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--crimson)}
 
   html.velvet .banner{background:transparent}
-  html.velvet .who .wname{font-family:var(--display);font-style:italic;font-weight:600}
-  html.velvet .who .wname b{color:var(--plum);font-weight:600}
-  html.velvet .who .wsub{color:var(--mauve);font-style:italic}
-  html.velvet .who .wsub .chase{color:var(--rose);font-weight:600}
+  html.velvet .who .wname{font-family:var(--font);font-weight:600;letter-spacing:.04em}
+  html.velvet .who .wname b{color:var(--plum);font-weight:700}
+  html.velvet .who .wsub{color:var(--mauve)}
+  html.velvet .who .wsub .chase{color:var(--rose);font-weight:700}
   html.velvet .who .wsub .dcount{color:var(--plum)}
-  html.velvet .pot{font-family:var(--display);color:var(--rose);text-shadow:none;font-variant-numeric:lining-nums}
-  html.velvet .pot small{font-family:var(--display);font-style:italic;font-weight:500;letter-spacing:.08em;text-transform:lowercase;color:var(--mauve)}
+  html.velvet .pot{font-family:var(--figures);color:var(--rose);text-shadow:none;font-variant-numeric:lining-nums}
+  html.velvet .pot small{font-family:var(--font);font-weight:600;letter-spacing:.22em;color:var(--gilt)}
 
   html.velvet .tape{background:var(--pearl);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
-  html.velvet .tape:empty::after{content:"tap what you rolled";font-style:italic;color:var(--mauve)}
+  html.velvet .tape:empty::after{content:"tap what you rolled";color:var(--mauve)}
   html.velvet .virtual .tape:empty::after{content:"what you set aside lands here"}
-  html.velvet .tag{background:var(--pearl);border:1px solid var(--hair);border-radius:10px;box-shadow:none}
-  html.velvet .tag .tp{font-family:var(--display);color:var(--sage)}
+  html.velvet .tag{background:var(--pearl);border:1px solid var(--hair);border-radius:2px;box-shadow:none}
+  html.velvet .tag .tp{font-family:var(--figures);color:var(--sage)}
   html.velvet .tag .tp.neg{color:var(--crimson)}
-  html.velvet .tag.rode{background:var(--hi);border-color:var(--rose)}
+  html.velvet .tag.rode{background:var(--hi);border-color:var(--gilt)}
   html.velvet .tdiv{background:var(--gilt);width:1px}
-  html.velvet .tdiv.hot{background:none;border-color:var(--rose);border-width:0 1px;color:var(--rose)}
+  html.velvet .tdiv.hot{background:none;border-left-color:var(--gilt)}
 
-  html.velvet .sbtn{background:var(--pearl);border:1px solid var(--hair);border-radius:16px;box-shadow:none;color:var(--plum)}
+  html.velvet .sbtn{background:var(--pearl);border:1px solid var(--hair);border-radius:2px;box-shadow:none;color:var(--plum)}
   html.velvet .sbtn:active{background:var(--hi);transform:none;box-shadow:none}
-  html.velvet .sbtn .pts{font-family:var(--display);font-weight:700;color:var(--sage);font-variant-numeric:lining-nums}
+  html.velvet .sbtn .pts{font-family:var(--figures);font-weight:700;color:var(--sage);font-variant-numeric:lining-nums;line-height:1.05}
   html.velvet .sbtn .pts.neg{color:var(--crimson)}
-  html.velvet .sbtn .lab{font-style:italic;line-height:1.1}
-  html.velvet .sbtn .pts, html.velvet .face .mult{line-height:1.05}
-  html.velvet .sbtn.huge{background:var(--pearl);border:1px solid var(--rose);box-shadow:inset 0 0 0 3px var(--pearl), inset 0 0 0 4px var(--hair)}
+  html.velvet .sbtn .lab{line-height:1.1}
+  html.velvet .sbtn.huge{background:var(--pearl);border:1px solid var(--gilt);box-shadow:inset 0 0 0 3px var(--pearl), inset 0 0 0 4px var(--hair)}
   html.velvet .sbtn.huge .pts{color:var(--rose)}
-  html.velvet .sbtn.plus{color:var(--rose);border-style:dashed}
-  html.velvet .die, html.velvet .sbtn.huge .die{filter:drop-shadow(0 2px 2px rgba(59,29,49,.18))}
-  html.velvet .face .mult{color:var(--plum);font-family:var(--display)}
-  html.velvet .seclab{font-family:var(--display);font-style:italic;font-weight:600;text-transform:lowercase;letter-spacing:.02em;
-    font-size:15px;color:var(--mauve)}
-  html.velvet .seclab::first-letter{text-transform:uppercase}
-  html.velvet .scoreref .gsing .sbtn{background:var(--pearl);border-color:var(--rose)}
+  html.velvet .sbtn.plus{color:var(--gilt);border-style:dashed}
+  html.velvet .die, html.velvet .sbtn.huge .die{filter:drop-shadow(0 1px 1px rgba(27,21,23,.2))}
+  html.velvet .face .mult{color:var(--plum);font-family:var(--figures)}
+  html.velvet .seclab{font-family:var(--font);font-weight:700;letter-spacing:.2em;color:var(--gilt)}
+  html.velvet .scoreref .gsing .sbtn{background:var(--pearl);border-color:var(--gilt)}
   html.velvet .scoreref .gsing .sbtn .pts{color:var(--rose)}
   html.velvet .scoreref .ownrule .lab{color:var(--mauve)}
 
   html.velvet .actions{background:var(--page);border-top:1px solid var(--hair)}
-  html.velvet button.act{border-radius:999px;box-shadow:none;font-family:var(--display);font-weight:600;
-    letter-spacing:.18em;font-size:clamp(18px,5vw,23px)}
+  html.velvet button.act{border-radius:2px;box-shadow:none;font-family:var(--font);font-weight:700;
+    letter-spacing:.2em;font-size:clamp(17px,4.8vw,22px);outline:1px solid var(--gilt);outline-offset:-5px}
   html.velvet button.act:active{transform:translateY(1px);box-shadow:none}
   html.velvet button.act:disabled{opacity:.3}
-  html.velvet .act.roll{background:var(--plum);color:var(--pearl)}
-  html.velvet .act.bank{background:var(--sage);color:var(--pearl)}
-  html.velvet .act.farkle{background:var(--crimson);color:#fffafb;font-family:var(--display);letter-spacing:.18em}
-  html.velvet .act.again{background:linear-gradient(var(--rose),var(--rose-deep));color:#fffafb}
-  html.velvet .act.newcrew{background:transparent;color:var(--rose);box-shadow:inset 0 0 0 1px var(--rose)}
-  html.velvet .act.back{background:var(--plum);color:var(--pearl)}
-  html.velvet button.act small{font-family:var(--font);font-style:italic;font-weight:500;letter-spacing:0;opacity:.85}
+  html.velvet .act.roll, html.velvet .act.back{background:var(--btn);color:var(--btn-ink)}
+  html.velvet .act.bank{background:var(--sage);color:#fffaf7}
+  html.velvet .act.farkle{background:var(--crimson);color:#fffaf7;font-family:var(--font)}
+  /* by night the inks are lifted for text, so the filled buttons keep their deep colours */
+  html.velvet.dark .act.bank{background:#1f5a4b}
+  html.velvet.dark .act.farkle{background:#9e2338}
+  html.velvet .act.again{background:var(--btn);color:var(--btn-ink)}
+  html.velvet .act.newcrew{background:transparent;color:var(--plum);outline:0;box-shadow:inset 0 0 0 1px var(--gilt)}
+  html.velvet button.act small{font-family:var(--font);font-weight:600;letter-spacing:.04em;opacity:.85}
   html.velvet #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions)::after{
-    content:attr(data-bot) "\2019s turn";background:var(--blush);border:1px solid var(--rose);color:var(--rose);
-    border-radius:999px;font-family:var(--display);font-style:italic;font-weight:600;letter-spacing:.04em}
+    content:attr(data-bot) "\2019s turn";background:var(--pearl);border:1px solid var(--gilt);color:var(--plum);
+    border-radius:2px;font-family:var(--font);font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+    box-shadow:inset 0 0 0 3px var(--pearl), inset 0 0 0 4px var(--hair)}
 
-  /* the dice land on velvet, in a tray with a fine gilt frame */
-  html.velvet .surface{background:radial-gradient(ellipse at 50% 38%, var(--velvet-1) 0%, var(--velvet-2) 58%, var(--velvet-3) 100%);
-    border:0;border-radius:24px;
-    box-shadow:inset 0 0 0 2px var(--gilt), inset 0 0 46px rgba(40,5,20,.45), 0 1px 0 rgba(59,29,49,.1), 0 12px 30px rgba(126,59,84,.25)}
-  html.velvet .surface::before{opacity:.4}
-  html.velvet .surface::after{inset:9px;border:1px solid var(--gilt);border-radius:17px;opacity:.6}
-  html.velvet .vdie.sel .ring{border-color:#f6dcaa;box-shadow:0 0 18px rgba(246,220,170,.85)}
+  /* rose velvet inside a double gold frame, a fan of gold rays in each corner */
+  html.velvet .surface{background:radial-gradient(ellipse at 50% 40%, var(--velvet-1) 0%, var(--velvet-2) 58%, var(--velvet-3) 100%);
+    border:0;border-radius:3px;
+    box-shadow:inset 0 0 0 2px var(--gilt), inset 0 0 0 6px var(--velvet-3), inset 0 0 0 7px var(--gilt),
+               inset 0 0 50px rgba(20,0,10,.45), 0 12px 28px rgba(60,20,35,.25)}
+  html.velvet .surface::before{opacity:.35}
+  html.velvet .surface::after{inset:7px;border:0;border-radius:0;opacity:.5;
+    background:
+      repeating-conic-gradient(from 90deg at 0 0, var(--gilt) 0deg 2deg, transparent 2deg 10deg) left top/52px 52px no-repeat,
+      repeating-conic-gradient(from 180deg at 100% 0, var(--gilt) 0deg 2deg, transparent 2deg 10deg) right top/52px 52px no-repeat,
+      repeating-conic-gradient(from 0deg at 0 100%, var(--gilt) 0deg 2deg, transparent 2deg 10deg) left bottom/52px 52px no-repeat,
+      repeating-conic-gradient(from 270deg at 100% 100%, var(--gilt) 0deg 2deg, transparent 2deg 10deg) right bottom/52px 52px no-repeat;
+    -webkit-mask:
+      radial-gradient(circle at 0 0, #000 0 48px, transparent 49px) left top/52px 52px no-repeat,
+      radial-gradient(circle at 100% 0, #000 0 48px, transparent 49px) right top/52px 52px no-repeat,
+      radial-gradient(circle at 0 100%, #000 0 48px, transparent 49px) left bottom/52px 52px no-repeat,
+      radial-gradient(circle at 100% 100%, #000 0 48px, transparent 49px) right bottom/52px 52px no-repeat;
+            mask:
+      radial-gradient(circle at 0 0, #000 0 48px, transparent 49px) left top/52px 52px no-repeat,
+      radial-gradient(circle at 100% 0, #000 0 48px, transparent 49px) right top/52px 52px no-repeat,
+      radial-gradient(circle at 0 100%, #000 0 48px, transparent 49px) left bottom/52px 52px no-repeat,
+      radial-gradient(circle at 100% 100%, #000 0 48px, transparent 49px) right bottom/52px 52px no-repeat}
+  html.velvet .vdie.sel .ring{border-color:#f2d99a;box-shadow:0 0 18px rgba(242,217,154,.85)}
   html.velvet .vdie.botpick .ring{border-color:#ffffff;box-shadow:0 0 16px rgba(255,255,255,.8)}
-  html.velvet .vchip{font-size:0;background:rgba(40,5,20,.3);border:1px solid rgba(255,235,240,.45);border-radius:50%;color:#fff6f8}
-  html.velvet .vchip::before{font:600 19px/1 var(--display)}
+  html.velvet .vchip{font-size:0;background:#1b1517;border:1px solid #cfa960;border-radius:50%;color:#f0d9a2}
+  html.velvet .vchip::before{font:600 18px/1 var(--figures)}
   html.velvet #comboBtn::before{content:"?"}
-  html.velvet #houseBtn::before{content:"+";font-size:24px}
-  @media (min-width:740px){ html.velvet .vchip::before{font-size:23px} }
-  html.velvet .vread, html.velvet .vone{border-radius:999px;background:var(--pearl);border:1px solid var(--hair);box-shadow:none;color:var(--plum)}
-  html.velvet .vread b{color:var(--sage);font-family:var(--display)}
-  html.velvet .vread.tapme{background:var(--blush);border-color:var(--rose);color:var(--rose)}
-  html.velvet .vread.tapme b{color:var(--rose)}
-  html.velvet .vone{border-color:var(--rose);color:var(--rose);font-family:var(--font);font-style:italic}
+  html.velvet #houseBtn::before{content:"+";font-size:22px}
+  @media (min-width:740px){ html.velvet .vchip::before{font-size:22px} }
+  html.velvet .vread, html.velvet .vone{border-radius:2px;background:var(--pearl);border:1px solid var(--hair);box-shadow:none;color:var(--plum)}
+  html.velvet .vread b{color:var(--sage);font-family:var(--figures)}
+  html.velvet .vread.tapme{background:var(--btn);border-color:var(--gilt);color:var(--btn-ink)}
+  html.velvet .vread.tapme b{color:var(--btn-ink)}
+  html.velvet .vone{border-color:var(--gilt);color:var(--plum);font-family:var(--font);font-weight:700}
   html.velvet .vread.bad, html.velvet .vread.bad b{color:var(--crimson);border-color:var(--crimson)}
-  html.velvet .botturn .vread{background:var(--blush);border-color:var(--rose);color:var(--plum)}
+  html.velvet .botturn .vread{background:var(--hi);border-color:var(--gilt);color:var(--plum)}
   html.velvet .botturn .vread b, html.velvet .botturn .who .wname::after{color:var(--rose)}
 
   /* sheets */
-  html.velvet .ovl{background:rgba(59,29,49,.4)}
-  html.velvet.dark .ovl{background:rgba(0,0,0,.6)}
-  html.velvet .sheet{background:var(--pearl);border:1px solid var(--hair);border-radius:26px;box-shadow:0 22px 56px rgba(59,29,49,.3)}
-  html.velvet .sheet h2{font-family:var(--display);font-style:italic;font-weight:600;letter-spacing:0;font-size:30px}
+  html.velvet .ovl{background:rgba(20,12,15,.55)}
+  html.velvet .sheet{border-radius:2px;box-shadow:0 22px 56px rgba(20,12,15,.35)}
+  html.velvet .sheet h2{font-family:var(--deco);font-weight:400;letter-spacing:.12em;text-transform:uppercase;font-size:28px}
   html.velvet .sheet .crown{display:none}
   html.velvet .stand{background:transparent;border-radius:0;border-bottom:1px solid var(--hair);margin:0;padding:10px 6px}
-  html.velvet .stand > span:last-child{font-family:var(--display);font-weight:700}
-  html.velvet .stand.first{background:var(--hi);color:var(--plum);border-radius:12px;border-bottom-color:transparent}
+  html.velvet .stand > span:last-child{font-family:var(--figures);font-weight:700}
+  html.velvet .stand.first{background:var(--btn);color:var(--btn-ink);border-bottom-color:transparent}
   html.velvet .rules{color:var(--plum)}
-  html.velvet .rules h3{color:var(--rose);font-family:var(--display);font-style:italic;font-weight:600;font-size:19px}
-  html.velvet .ridebtn{border-radius:26px;box-shadow:none;text-shadow:none}
-  html.velvet .ridebtn.take{background:linear-gradient(var(--rose),var(--rose-deep));color:#fffafb;border:0}
-  html.velvet .ridebtn.fresh{background:transparent;color:var(--plum);border:1px solid var(--plum)}
-  html.velvet .ridebtn .rbig, html.velvet .ridebtn .rlab{font-family:var(--display)}
+  html.velvet .rules h3{color:var(--gilt);font-family:var(--font);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:14px}
+  html.velvet .ridebtn{border-radius:2px;box-shadow:none;text-shadow:none;outline:1px solid var(--gilt);outline-offset:-6px}
+  html.velvet .ridebtn.take{background:var(--btn);color:var(--btn-ink);border:0}
+  html.velvet .ridebtn.fresh{background:transparent;color:var(--plum);border:1px solid var(--gilt);outline:0}
+  html.velvet .ridebtn .rbig{font-family:var(--figures)}
+  html.velvet .ridebtn .rlab{font-family:var(--font);letter-spacing:.2em}
   html.velvet .bigmoji{display:none}
   html.velvet .egrid button{background:var(--blush)}
   html.velvet .keys kbd{background:var(--pearl)}
   html.velvet .field label{color:var(--mauve)}
   html.velvet .rulerow{background:var(--blush)}
   html.velvet .diag .vlog{background:var(--blush)}
-  html.velvet #upd{background:var(--plum)}
-  html.velvet #upd button{color:var(--pearl)}
+  html.velvet #upd{background:#1b1517}
+  html.velvet #upd button{color:#f0d9a2}
   html.velvet .chartwrap{background:var(--pearl);border-top:1px solid var(--hair)}
-  html.velvet .charthead{font-family:var(--display);font-style:italic;text-transform:none;letter-spacing:.02em;font-size:15px;color:var(--rose)}
-  html.velvet .charthead #chartnote{font-family:var(--font);color:var(--mauve)}
+  html.velvet .charthead{font-family:var(--font);font-weight:700;letter-spacing:.18em;color:var(--gilt)}
+  html.velvet .charthead #chartnote{color:var(--mauve);letter-spacing:0;font-weight:400}
   html.velvet #chartbox .cgrid{stroke:var(--hair)}
   html.velvet #chartbox .ctext{fill:var(--mauve)}
-  html.velvet #chartbox .cunder, html.velvet #chartbox .chollow, html.velvet #chartbox .bigtag{stroke:var(--pearl);fill:var(--pearl)}
-  html.velvet #chartbox .bigtag{stroke:var(--hair)}
+  html.velvet #chartbox .cunder, html.velvet #chartbox .chollow{stroke:var(--pearl);fill:var(--pearl)}
+  html.velvet #chartbox .bigtag{fill:var(--pearl);stroke:var(--gilt)}
   html.velvet #chartbox .cgoal{stroke:var(--gilt)}
   html.velvet #chartbox .cgoaltext{fill:var(--gilt)}
 
-  /* the big moments, written out in a hand */
-  html.velvet #toast{font-family:var(--script);font-weight:400;letter-spacing:0;text-transform:lowercase;
-    font-size:clamp(50px,15vw,96px);color:var(--rose);
-    text-shadow:0 0 2px var(--pearl), 0 0 18px var(--pearl), 0 0 36px var(--pearl)}
-  html.velvet #toast::first-letter{text-transform:uppercase}
-  /* petals instead of emoji */
-  html.velvet .confetti{font-size:0!important;width:11px;height:11px;border-radius:0 100% 0 100%;background:var(--rose)}
-  html.velvet .confetti:nth-child(3n){background:var(--gilt)}
-  html.velvet .confetti:nth-child(3n+1){background:var(--blush-2)}
+  /* the big moments go up in lights: a marquee plate, gold on black, double gold border */
+  html.velvet #toast{width:auto;max-width:88%;padding:.24em .7em .14em .82em;font-family:var(--deco);font-weight:400;
+    text-transform:uppercase;letter-spacing:.12em;font-size:clamp(28px,8.4vw,54px);color:#f0d9a2;
+    background:#141012;border:1px solid #cfa960;border-radius:2px;text-shadow:0 0 14px rgba(240,217,162,.45);
+    box-shadow:inset 0 0 0 4px #141012, inset 0 0 0 5px #cfa960, 0 14px 36px rgba(0,0,0,.4)}
+  /* gold and rose diamonds instead of emoji */
+  html.velvet .confetti{font-size:0!important;width:10px;height:13px;background:var(--gilt);
+    clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  html.velvet .confetti:nth-child(3n){background:var(--rose)}
+  html.velvet .confetti:nth-child(3n+1){background:#1b1517}
   @media (max-width:500px){
-    html.velvet thead th .nm{font-size:13px}
-    html.velvet .who .wname{font-size:21px}
-  }
-  /* Velvet writes a farkle in, rather than drawing a skull: what it cost if anything, else the word */
-  html.velvet td.farkle{font-size:0}
-  html.velvet td.farkle small{font-size:12px}
-  html.velvet td.farkle::before{content:"farkle";font:italic 600 15px/1 var(--display);color:var(--crimson)}
-  html.velvet td.farkle:has(.lost)::before{content:none}
-  html.velvet td.farkle .lost{font:700 15px/1 var(--display);color:var(--crimson);margin:0;vertical-align:0}
-  html.velvet .lostrow td.turnno{font-size:0}
-  html.velvet .lostrow td.turnno::before{content:"lost";font:italic 600 11px/1 var(--display);color:var(--crimson)}
-  @media (max-width:500px){
-    html.velvet button.act{letter-spacing:.1em;font-size:18px}
-    html.velvet td.farkle::before, html.velvet td.farkle .lost{font-size:12.5px}
+    html.velvet thead th .nm{font-size:11.5px;letter-spacing:.08em}
+    html.velvet .who .wname{font-size:20px}
+    html.velvet button.act{letter-spacing:.14em;font-size:17px}
+    html.velvet td.farkle .lost{font-size:12.5px}
+    html.velvet td.farkle::before{font-size:9.5px}
   }
 </style>
 </head>
@@ -2506,12 +2557,16 @@ function diceSprite(){
   </svg>`;
 }
 // {die:3, mult:3} → "3× ⚂"   ·   {emoji:'➡️'} → the emoji
-function iconHTML(ic){
+// On the keypad and the setup chart, `spread` draws the dice themselves: three 4s are three
+// small 4s, not "3×" and one. The tally keeps the short form, where room is tighter.
+function iconHTML(ic, spread){
   if(!ic) return '<span class="emo">🎲</span>';
   if(typeof ic === 'string') return `<span class="emo">${ic}</span>`;   // games saved before the dice art
   if(ic.emoji) return `<span class="emo">${ic.emoji}</span>`;
+  const die = `<svg class="die"><use href="#die-${ic.die}"/></svg>`;
+  if(spread && ic.mult) return die.repeat(ic.mult);
   const m = ic.mult ? `<span class="mult">${ic.mult}×</span>` : '';
-  return `${m}<svg class="die"><use href="#die-${ic.die}"/></svg>`;
+  return m + die;
 }
 
 /* =======================================================================
@@ -2587,8 +2642,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.3 beta';
-const BUILT   = '26:11:26-15:24:56';
+const VERSION = '0.9.4 beta';
+const BUILT   = '26:11:26-15:31:23';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -2986,7 +3041,7 @@ function buildScoreRef(){
   if(!box) return;
   box.innerHTML = '';
   const tile = (s, cls) => el('div', 'sbtn' + (cls ? ' '+cls : ''),
-    `<div class="face">${iconHTML(s.icon)}</div>` +
+    `<div class="face${s.icon && s.icon.mult ? ' spread' : ''}">${iconHTML(s.icon, true)}</div>` +
     `<div class="lab">${esc(s.lab)}</div>` +
     `<div class="pts${s.pts<0?' neg':''}">${s.pts>0?'+':''}${s.pts}</div>`);
   const section = (label, list, grid, cls) => {
@@ -3012,7 +3067,7 @@ function buildScoreRef(){
 }
 function mkBtn(s, cls, hideLab){
   const b = el('button', 'sbtn' + (cls ? ' '+cls : ''),
-    `<div class="face">${iconHTML(s.icon)}</div>` +
+    `<div class="face${s.icon && s.icon.mult ? ' spread' : ''}">${iconHTML(s.icon, true)}</div>` +
     (hideLab ? '' : `<div class="lab">${esc(s.lab)}</div>`) +
     `<div class="pts${s.pts<0?' neg':''}">${s.pts>0?'+':''}${s.pts}</div>`);
   b.title = s.lab;
@@ -3199,7 +3254,7 @@ function render(){
     // and a flame divider wherever all six came back
     rolled += x.dice || 0;
     const s = Math.floor(rolled / 6);
-    if(s > sets && i < G.tape.length-1) tape.append(el('span','tdiv hot', '🔥'));
+    if(s > sets && i < G.tape.length-1) tape.append(el('span','tdiv hot'));
     sets = s;
   });
 
@@ -5111,7 +5166,7 @@ vLog('started \u2014 ' + VERSION);
    Velvet, so that happens here. Each text is kept, so switching back puts it all back, and
    the players' own icons are never touched. */
 const THEMEK = 'farkler.theme', MODEK = 'farkler.mode';
-const THEME_FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Lora:ital,wght@0,400..700;1,400..700&family=Pinyon+Script&display=swap'};
+const THEME_FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Josefin+Sans:wght@300..700&family=Poiret+One&display=swap'};
 const THEME_META = {felt:['#e8efea','#0a1210'], ledger:['#eef2e6','#121915'], velvet:['#f8eef1','#1c1118']};
 const THEME_STRIP = 'button.act, .btn, .vread, .vone, #toast, .opt label, #setup h3, .card h2, .sheet h2:not(#winName), ' +
                     '.rules h3, #charttitle, .logo p, .who .wsub, .ridebtn .rlab, .lvl .li, .stand > span:last-child';
