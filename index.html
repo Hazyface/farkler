@@ -153,8 +153,8 @@
 
   /* reorder handles */
   .ord{display:flex;flex-direction:column;gap:3px;flex:0 0 auto}
-  .ord button{width:30px;height:20px;border-radius:7px;background:var(--card-2);color:var(--muted);font-size:11px;line-height:1;padding:0}
-  .ord button:disabled{opacity:.3}
+  .ord button{width:30px;height:20px;border-radius:7px;background:var(--card-3);color:var(--text);font-size:11px;line-height:1;padding:0}
+  .ord button:disabled{opacity:.25}
   .prow.moved{animation:nudge .25s ease}
   @keyframes nudge{0%{transform:scale(1)}50%{transform:scale(1.03)}100%{transform:scale(1)}}
   /* On a phone the icon, the robot, the two arrows and the ✕ were taking 224px of a 264px
@@ -220,17 +220,15 @@
   thead th{position:-webkit-sticky;position:sticky;top:0;z-index:2;background:#202d29;padding:7px 7px 11px;
            border:1px solid var(--line);
            font-size:15px;line-height:1.15;cursor:pointer;color:var(--text);overflow:hidden}
-  /* a wash behind the card, plus a solid track along the bottom you can read across the table */
-  thead th .pfill{position:absolute;left:0;top:0;bottom:0;z-index:0;pointer-events:none;
-                  background:linear-gradient(90deg, rgba(67,209,127,.18), rgba(67,209,127,.42));
-                  transition:width .35s ease}
+  /* a solid track along the bottom you can read across the table. There used to be a wash
+     behind the whole card as well, and it read as a box that didn't fit its column. */
   thead th .ptrack{position:absolute;left:0;right:0;bottom:0;height:7px;z-index:1;background:rgba(0,0,0,.5)}
   thead th .pbar{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#2ea86a,var(--green));
                  box-shadow:0 0 10px rgba(67,209,127,.7);transition:width .35s ease}
   thead th .phead{position:relative;z-index:2;display:flex;align-items:center;gap:6px;text-align:left}
   thead th .pinfo{flex:1;min-width:0}
   /* big, but never wide enough to push the table into a sideways scroll */
-  thead th .pemoji{flex:0 0 auto;font-size:clamp(19px,5.4vw,32px);line-height:1;
+  thead th .pemoji{flex:0 0 auto;order:-1;font-size:clamp(16px,4.4vw,26px);line-height:1;
                    filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
   thead th .need{display:block;font-size:11px;font-weight:700;letter-spacing:.02em;color:#ff9d6e;
                  text-shadow:0 1px 3px rgba(0,0,0,.8);margin-top:1px}
@@ -241,13 +239,20 @@
                 text-shadow:0 1px 3px rgba(0,0,0,.9)}
   thead th.act{background:#2c3a2f;box-shadow:inset 0 0 0 2px var(--gold)}
   thead th.act .nm{color:var(--gold)}
-  thead th.act .pfill{background:linear-gradient(90deg, rgba(255,203,71,.2), rgba(255,203,71,.45))}
   thead th.act .pbar{background:linear-gradient(90deg,#d99b0c,var(--gold));box-shadow:0 0 10px rgba(255,203,71,.8)}
   td{padding:6px 5px;border:1px solid var(--line);text-align:center;min-width:64px;color:var(--text)}
   td.turnno{background:#1a2521;color:var(--muted);font-size:14px;width:34px;min-width:34px}
+  /* fixed columns: every player gets the same share, so a long name can't squeeze the last one */
+  #grid{table-layout:fixed}
+  #grid tr > :first-child{width:34px}
   td.live{background:rgba(255,203,71,.14);font-weight:700;color:var(--gold)}
   td.farkle{color:var(--red);font-weight:700}
   tr.thisrow td.turnno{background:var(--gold);color:#14211c;font-weight:700}
+  /* what a farkle cost, beside the skull, and the total of it along the foot of the sheet */
+  td.farkle .lost{font-size:.62em;font-weight:700;margin-left:3px;color:var(--red);vertical-align:.15em}
+  .lostrow td{border-top:2px solid rgba(239,75,75,.45);background:#231d1e;color:var(--red);font-weight:700;font-size:15px}
+  .lostrow td small{display:block;font-size:10px;font-weight:600;color:var(--muted)}
+  .lostrow td.turnno{background:#231d1e;font-size:14px}
 
   /* phone: squeeze the scoresheet so four players still fit without scrolling sideways.
      Must come after the table rules above — same specificity, so source order decides. */
@@ -257,9 +262,9 @@
     thead th .nm{font-size:13px}
     thead th .tot{font-size:18px}
     thead th .need{font-size:10px}
-    thead th .pemoji{font-size:clamp(17px,4.8vw,26px)}
     td{min-width:50px;font-size:16px;padding:5px 3px}
     td.turnno{width:24px;min-width:24px;font-size:12px}
+    #grid tr > :first-child{width:24px}
   }
 
   .banner{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(0,0,0,.24);color:var(--text)}
@@ -556,6 +561,13 @@
      which are as specific as the .over ones and would otherwise win on source order. */
   .over .felt{display:none}
   .over .gridwrap{max-height:none}
+  /* the sheet and the graph mid-game: the view the end of a game gets, with a way back */
+  .peekactions{display:none}
+  .peek .pad,.peek .felt,.peek .tape,.peek .banner,.peek .actions:not(.peekactions){display:none}
+  .peek .peekactions{display:grid;grid-template-columns:1fr}
+  .peek .gridwrap{flex:0 1 auto;max-height:none}
+  .peek .chartwrap{display:flex;flex:1 1 auto;min-height:clamp(150px,32vh,300px);max-height:46vh}
+  .act.back{background:linear-gradient(#8fd0ff,#2a71c8);color:#04222f}
 
   .surface{
     position:relative;flex:1 1 auto;min-height:120px;border-radius:18px;overflow:hidden;
@@ -698,7 +710,9 @@
   .botbtn.on{opacity:1;filter:none;background:linear-gradient(#3d4f6b,#27354a);
              box-shadow:inset 0 0 0 1px rgba(140,190,255,.5)}
   .botbtn:active{transform:translateY(2px)}
-  .botbtn:disabled{opacity:.16}
+  /* with real dice there are no robots, so their buttons stay hidden rather than greyed out */
+  .prow .botbtn:disabled, #addBot:disabled{display:none}
+  #addPlayer, #addBot{font-size:17px;padding:13px 10px}
   .btn.ghost:disabled{opacity:.4;box-shadow:0 1px 0 var(--drop);transform:translateY(2px)}
   /* the level picker, folded out under the row it belongs to */
   .botrow{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin:-4px 0 0 54px}
@@ -722,6 +736,73 @@
   @keyframes botblink{0%,100%{opacity:1}50%{opacity:.3}}
   /* the die it has just decided to keep gets picked up in front of you */
   .vdie.botpick .ring{border-color:#8fd0ff;box-shadow:0 0 18px rgba(143,208,255,.9)}
+
+  /* a Rollerbot's turn: say whose it is where the buttons were, rather than grey them out */
+  #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions){position:relative}
+  #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions) > .act{visibility:hidden}
+  #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions)::after{
+    content:"🤖 " attr(data-bot) "\2019s turn";position:absolute;
+    inset:10px 12px calc(10px + env(safe-area-inset-bottom)) 12px;
+    display:flex;align-items:center;justify-content:center;border-radius:16px;
+    background:linear-gradient(#2f3f58,#222e40);border:1px solid rgba(140,190,255,.45);
+    color:#dceaff;font-family:var(--display);font-weight:700;letter-spacing:.05em;font-size:clamp(17px,4.6vw,22px)}
+
+  /* keep just one: a second pill beside the ✨ offer */
+  .vrow{flex:0 0 auto;align-self:center;display:flex;gap:6px;margin-top:7px;max-width:100%;min-width:0}
+  .vrow > .vread{margin-top:0;min-width:0;flex:0 1 auto}
+  .vone{flex:0 0 auto;background:var(--card-2);border:1px solid rgba(255,203,71,.65);border-radius:99px;
+    padding:6px 13px;font:600 15px/1.3 var(--font);color:var(--gold);white-space:nowrap;
+    box-shadow:0 2px 0 var(--drop);transition:transform .06s, box-shadow .06s}
+  .vone:active{transform:translateY(2px);box-shadow:0 0 0 var(--drop)}
+  .vone[hidden]{display:none}
+
+  /* the menu: players don't need the address and the build stamp, so they're behind a tap */
+  .diagbtn{display:block;margin:14px auto 0;background:none;color:var(--muted);
+    font-size:14px;text-decoration:underline;text-underline-offset:3px}
+  #menuOvl:not(.diagopen) #diag, #menuOvl:not(.diagopen) #swReset{display:none}
+
+  /* iPad held sideways with the app's dice: the sheet down the left, the felt gets the rest */
+  @media (min-width:900px) and (orientation:landscape){
+    #game.screen.on.virtual:not(.over):not(.peek){
+      display:grid;grid-template-columns:minmax(300px,36%) minmax(0,1fr);
+      grid-template-rows:auto auto auto minmax(0,1fr) auto;
+      grid-template-areas:"top top" "banner felt" "tape felt" "grid felt" "grid act"}
+    #game.virtual:not(.over):not(.peek) .topbar{grid-area:top}
+    #game.virtual:not(.over):not(.peek) .banner{grid-area:banner}
+    #game.virtual:not(.over):not(.peek) .tape{grid-area:tape;max-height:none}
+    #game.virtual:not(.over):not(.peek) .gridwrap{grid-area:grid;max-height:none;min-height:0;
+      border-right:1px solid var(--line);border-bottom:0}
+    #game.virtual:not(.over):not(.peek) .felt{grid-area:felt;padding:12px 14px 8px}
+    #game.virtual:not(.over):not(.peek) .actions:not(.endactions){grid-area:act;max-width:none;margin:0}
+  }
+
+  /* above phone width the words grow, and the felt's corner buttons get a finger-sized target */
+  @media (min-width:740px){
+    .who .wsub{font-size:16px}
+    .tape:empty::after{font-size:16px}
+    .vread{font-size:18px;padding:8px 18px}
+    .vone{font-size:18px;padding:8px 16px}
+    .vchips{gap:8px}
+    .vchip{width:44px;height:44px;font-size:20px;border-radius:13px}
+    thead th .nm{font-size:17px}
+    thead th .tot{font-size:26px}
+    td{font-size:20px}
+    td.turnno{font-size:15px}
+    .pot small{font-size:13px}
+    .act small{font-size:14px}
+    .charthead,.charthead #chartnote{font-size:14px}
+  }
+
+  /* setup on a wide screen: the cards side by side rather than one narrow strip */
+  @media (min-width:1000px){
+    #setup.screen.on{display:grid;grid-template-columns:repeat(2,minmax(0,520px));
+      justify-content:center;align-content:start;column-gap:20px}
+    #setup > .logo, #setup > #backToGame, #setup > #start{grid-column:1 / -1;justify-self:center;width:100%;max-width:1060px !important}
+    #setup > .card{max-width:none;align-self:start}
+    #setup > .card:nth-child(4){grid-column:1;grid-row:4}
+    #setup > .card:nth-child(5){grid-column:2;grid-row:4 / span 2}
+    #setup > .card:nth-child(6){grid-column:1;grid-row:5}
+  }
 
   /* ---------------- KEYBOARD ---------------- */
   /* None of this shows until a key is actually pressed, so a tablet never sees a ⏎ it can't
@@ -789,6 +870,7 @@
       <button class="btn ghost wide" id="addBot" style="margin-top:0">🤖 Add a Rollerbot</button>
     </div>
     <div class="hint" id="botHint">Tap the 🤖 next to a name to hand that seat to the app, then pick how it plays.</div>
+    <div class="hint">Tap an icon to change it. The arrows change the turn order.</div>
 
     <!-- nothing to hurry along until there's a robot in the lineup, so it stays out of the
          way until there is one -->
@@ -810,6 +892,8 @@
       <label for="target">🏁 Play to</label>
       <input type="text" inputmode="numeric" autocomplete="off" id="target" value="10,000">
     </div>
+    <div class="hint">Once someone passes it, everyone else gets one last turn to beat them. If someone
+      takes the lead, the last lap starts over against them.</div>
     <div class="opt">
       <label for="boardAmt">🚪 Get on the board with</label>
       <span class="optpair">
@@ -821,9 +905,8 @@
       <label for="letride">🎠 Let it ride (roll with greed)</label>
       <div class="switch on" id="letride" role="switch" aria-checked="true" tabindex="0"></div>
     </div>
-    <div class="hint">Once someone passes the target, everybody else gets one last turn to beat them — and if
-      somebody takes the lead, the lap starts over against them. Tap a player's icon to change it, or the arrows
-      to change the turn order.</div>
+    <div class="hint">The next player can pick up the last banked pot and the dice left on the table,
+      and keep rolling.</div>
 
   </div>
 
@@ -853,6 +936,9 @@
       <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/>
         <path d="M9.2 9.3a2.9 2.9 0 1 1 3.3 3v1.6"/><path d="M12.5 17.4h.01"/></svg>
     </button>
+    <button class="icobtn" id="sheetBtn" title="Scoresheet &amp; chart">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-4.2 3 2.6 5-6.4"/></svg>
+    </button>
     <button class="icobtn" id="undoBtn" title="Undo">
       <svg class="ic" viewBox="0 0 24 24"><path d="M3.5 10h9.5a5 5 0 0 1 0 10H8"/>
         <path d="M8 5 3.5 10 8 15"/></svg>
@@ -874,7 +960,7 @@
 
   <!-- the whole game as one picture, under the final sheet -->
   <div class="chartwrap" id="chartwrap">
-    <div class="charthead"><span>📈 How it played out</span><span id="chartnote"></span></div>
+    <div class="charthead"><span id="charttitle">📈 How it played out</span><span id="chartnote"></span></div>
     <div class="chartbox" id="chartbox"></div>
   </div>
 
@@ -953,7 +1039,7 @@
         </svg>
       </button>
     </div>
-    <div class="vread" id="vread"></div>
+    <div class="vrow"><div class="vread" id="vread"></div><button class="vone" id="oneBtn" title="Keep just one scoring die" hidden></button></div>
   </div>
 
   <div class="actions">
@@ -966,6 +1052,11 @@
   <div class="actions endactions" id="endActions">
     <button class="act again" id="againSame">🎲 SAME PLAYERS</button>
     <button class="act newcrew" id="againNew">👥 NEW PLAYERS</button>
+  </div>
+
+  <!-- the way back from looking at the sheet and the graph mid-game -->
+  <div class="actions peekactions" id="peekActions">
+    <button class="act back" id="peekBack">🎲 BACK TO THE GAME</button>
   </div>
 </div>
 
@@ -1092,6 +1183,7 @@
     <button class="btn wide" id="resumeBtn" style="margin-top:10px">↩️ Back to the game</button>
     <button class="btn ghost wide" id="newGameBtn" style="margin-top:10px">🎲 New game (same players)</button>
     <button class="btn ghost wide" id="quitBtn" style="margin-top:10px">⚙️ Settings &amp; players</button>
+    <button class="diagbtn" id="diagBtn">About this version ›</button>
     <div class="diag" id="diag"></div>
     <button class="btn ghost wide" id="swReset" style="margin-top:10px;font-size:15px">🔄 Get the latest version</button>
   </div>
@@ -1731,8 +1823,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.0 beta';
-const BUILT   = '26:11:26-10:17:50';
+const VERSION = '0.9.1 beta';
+const BUILT   = '26:11:26-14:15:09';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -2022,7 +2114,7 @@ function startGame(list, opts){
     // screen won't offer it, and a lineup carried over from an app game drops it here.
     // Every game is born in this function, so this is the one place the rule has to hold.
     players: list.map(p => ({name:p.name, color:p.color, emoji:p.emoji,
-                             bot:(opts.virtual && p.bot) || null, turns:[], rode:[]})),
+                             bot:(opts.virtual && p.bot) || null, turns:[], rode:[], lost:[], big:[]})),
     target: opts.target, minOnBoard: opts.minOnBoard, letRide: opts.letRide,
     virtual: !!opts.virtual,
     vr: {vals:[], sel:[], pos:[], best:[], bestPts:0, live:[]},   // what's lying on the felt
@@ -2030,6 +2122,7 @@ function startGame(list, opts){
     table:null,      // what the last banker left behind: {from, pts, dice}
     riding:false     // this turn was picked up from the table
   };
+  $('#game').classList.remove('peek');
   past = []; future = [];
   vAbort();
   $('#winOvl').classList.remove('on');
@@ -2251,7 +2344,6 @@ function render(){
         : `<span class="need">needs ${fmt(leadTot + 50 - t)}</span>`;
     }
     h += `<th data-p="${i}" title="Change icon" class="${i===G.cur && !G.over ? 'act':''}">
-            <span class="pfill" style="width:${pct.toFixed(1)}%"></span>
             <span class="phead">
               <span class="pinfo">
                 <span class="nm">${esc(p.name)}</span>
@@ -2267,7 +2359,9 @@ function render(){
     G.players.forEach((p,i)=>{
       if(r < p.turns.length){
         const v = p.turns[r], rode = p.rode && p.rode[r] ? ' 🎠' : '';
-        h += `<td class="${v===0 ? 'farkle':''}">${v===0 ? '💀' : v}<small>${rode}</small></td>`;
+        const lost = (p.lost && p.lost[r]) || 0;
+        const cell = v === 0 ? '💀' + (lost ? `<span class="lost">−${lost}</span>` : '') : v;
+        h += `<td class="${v===0 ? 'farkle':''}">${cell}<small>${rode}</small></td>`;
       } else if(i===G.cur && r===curRow && !G.over){
         h += `<td class="live${G.riding ? ' riding':''}">${G.pot || '—'}</td>`;
       } else h += '<td></td>';
@@ -2275,6 +2369,17 @@ function render(){
     h += '</tr>';
   }
   h += '</tbody>';
+  // along the foot: everything each player has farkled away, once anybody has lost anything
+  const lostBy = G.players.map(p => (p.lost || []).reduce((a, b) => a + (b || 0), 0));
+  if(lostBy.some(x => x > 0)){
+    h += '<tfoot><tr class="lostrow"><td class="turnno" title="Points farkled away">💀</td>';
+    G.players.forEach((p, i) => {
+      const n = p.turns.filter(v => v === 0).length;
+      h += `<td title="Points farkled away">${lostBy[i] ? '−' + fmt(lostBy[i]) : '0'}` +
+           `<small>${n} farkle${n === 1 ? '' : 's'}</small></td>`;
+    });
+    h += '</tr></tfoot>';
+  }
   const grid = $('#grid');
   grid.innerHTML = h;
   grid.querySelectorAll('th[data-p]').forEach(th=>{
@@ -2336,16 +2441,19 @@ function render(){
 
   const gw = document.querySelector('.gridwrap');
   const row = document.querySelector('tr.thisrow');
-  if(row) gw.scrollTop = Math.max(0, row.offsetTop - gw.clientHeight + row.offsetHeight + 4);
+  const foot = document.querySelector('#grid tfoot');
+  if(row) gw.scrollTop = Math.max(0, row.offsetTop - gw.clientHeight + row.offsetHeight + 4 + (foot ? foot.offsetHeight : 0));
 
+  if(G.over) $('#game').classList.remove('peek');
   $('#game').classList.toggle('over', !!G.over);
+  $('#sheetBtn').style.display = G.over ? 'none' : '';
   // nothing bankable, not on the board yet, riding a pot you haven't scored on, or it isn't
   // your table at all — the felt board re-decides this for itself in vChrome
   $('#bankBtn').disabled = !!curBot() || !G.pot || shortOfBoard(G.pot) || ridingUnearned();
   paintSteps();
   vSync();          // the felt board follows the state, however the state got there
   paintDefault();   // …and so does whatever Enter would press
-  if(G.over) drawChart();
+  if(G.over || peeking()) drawChart();
 }
 
 /* ---------- the game-flow graph ----------
@@ -2384,8 +2492,11 @@ function drawChart(){
   const wide = Math.max(...runs.map(r => fmt(r[r.length-1]).length));
   const padL = 46, padR = Math.min(0.32*W, 36 + wide*7.4), padT = 10, padB = 28;
   const w = W - padL - padR, h = H - padT - padB;
-  const step = niceStep(Math.max(best, G.target) / 4);
-  const top  = Math.ceil(Math.max(best, G.target) / step) * step;
+  // Early in a game the lines are a few hundred points tall, and scaled to the target they'd
+  // lie flat along the floor. Until someone's most of the way there, scale to the scores.
+  const reach = (G.over || best >= G.target * .6) ? Math.max(best, G.target) : best * 1.15;
+  const step = niceStep(reach / 4);
+  const top  = Math.ceil(reach / step) * step;
   const X = t => padL + (turns ? (t / turns) * w : 0);
   const Y = v => padT + h - (v / top) * h;
 
@@ -2438,6 +2549,36 @@ function drawChart(){
     });
   });
 
+  // the big rolls, ringed where they happened and named where there's room. A ring on a
+  // farkled turn is dashed: that one was rolled and then thrown away.
+  const bigList = [];
+  G.players.forEach((p, i) => {
+    const r = runs[i], c = litColor(p.color, .3);
+    (p.big || []).forEach((b, k) => {
+      const t = k + 1;
+      if(!b || t >= r.length) return;
+      const x = X(t), y = Y(r[t]), gone = p.turns[k] === 0;
+      s += `<circle class="bigring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="none" stroke="${c}" stroke-width="2"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
+      bigList.push({b, x, y, c, gone});
+    });
+  });
+  const bigs = bigList.length;
+  // the biggest get their names first; each tries above, below, then off to either side,
+  // and goes without a name rather than sit on top of another one
+  const tags = [];
+  const clash = o => tags.some(q => o.x < q.x + q.w && q.x < o.x + o.w && o.y < q.y + q.h && q.y < o.y + o.h);
+  bigList.sort((a, z) => z.b.pts - a.b.pts).forEach(({b, x, y, c, gone}) => {
+    const tw = b.lab.length * 6 + 12, th = 17;
+    const at = (dx, ly) => ({x: Math.max(padL, Math.min(padL + w - tw, x - tw / 2 + dx)), y: ly, w: tw, h: th});
+    const box = [at(0, y - 12 - th), at(0, y + 12), at(tw / 2 + 6, y - 12 - th), at(-tw / 2 - 6, y - 12 - th),
+                 at(tw / 2 + 6, y + 12), at(-tw / 2 - 6, y + 12)]
+      .find(o => o.y >= padT && o.y + th <= padT + h && !clash(o));
+    if(!box) return;
+    tags.push(box);
+    s += `<rect class="bigtag" x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${tw}" height="${th}" rx="5" fill="rgba(6,14,11,.85)" stroke="${c}" stroke-width="1"/>`
+       + `<text class="bigtxt" x="${(box.x + tw / 2).toFixed(1)}" y="${(box.y + th / 2 + .5).toFixed(1)}" fill="${c}" font-size="10.5" font-weight="700" text-anchor="middle" dominant-baseline="middle"${gone ? ' opacity=".7"' : ''}>${esc(b.lab)}</text>`;
+  });
+
   // name tags off the end of each line, nudged apart so nobody's total sits on anyone else's
   const ends = G.players.map((p,i)=>({
     p, i, y: Y(runs[i][runs[i].length-1]), x: X(runs[i].length-1),
@@ -2468,16 +2609,34 @@ function drawChart(){
     });
     if(bestV > 0 && !tie && bestI !== leader){ if(leader !== null) changes++; leader = bestI; }
   }
+  $('#charttitle').textContent = G.over ? '📈 How it played out' : '📈 How it\'s going';
   $('#chartnote').textContent =
-    `${turns} turn${turns===1?'':'s'} · ${changes} lead change${changes===1?'':'s'}`;
+    `${turns} turn${turns===1?'':'s'} · ${changes} lead change${changes===1?'':'s'}` +
+    (bigs ? ` · ${bigs} big roll${bigs===1?'':'s'}` : '');
 }
 
 /* ---------- turn actions ---------- */
+// Alongside each turn's score the sheet keeps what a farkle threw away and the turn's biggest
+// single roll, if it was a big one (the graph rings those). Games saved before this have no
+// such record, so the list is padded to line up with the turns before it's added to.
+const BIG_ROLL = 1000;
+function noteTurn(p, lost){
+  const own = G.tape.filter(x => !x.ride && x.pts > 0);
+  const top = own.reduce((a, x) => (!a || x.pts > a.pts) ? x : a, null);
+  const rec = (k, v) => {
+    const a = p[k] || (p[k] = []);
+    while(a.length < p.turns.length - 1) a.push(null);
+    a.push(v);
+  };
+  rec('lost', lost);
+  rec('big', top && top.pts >= BIG_ROLL ? {lab: top.lab, pts: top.pts} : null);
+}
 function doFarkle(){
   if(G.over) return;
   step();
   const p = G.players[G.cur], wasRiding = !!G.riding;
   p.turns.push(0); p.rode.push(wasRiding);
+  noteTurn(p, G.pot);
   G.pot = 0; G.tape = []; G.riding = false;
   G.table = null;                       // farkled dice are dead — nothing to ride
   vClear();
@@ -2542,6 +2701,7 @@ function doBank(){
   // how far into the current set of six they got — that's what the next player inherits
   const spent = diceUsed() % 6;
   p.turns.push(banked); p.rode.push(wasRiding);
+  noteTurn(p, 0);
   G.pot = 0; G.tape = []; G.riding = false;
   G.table = G.letRide ? {from:G.cur, pts:banked, spent} : null;   // banking always leaves something to ride
   vClear();
@@ -2694,7 +2854,7 @@ function endGame(){
   const st = $('#standings'); st.innerHTML = '';
   ranked.forEach((r,idx)=>{
     st.append(el('div','stand' + (idx===0 ? ' first':''),
-      `<span>${idx+1}. ${r.p.emoji} ${esc(r.p.name)}</span><span>${r.t}</span>`));
+      `<span>${idx+1}. ${r.p.emoji} ${esc(r.p.name)}</span><span>${fmt(r.t)}</span>`));
   });
   $('#winOvl').classList.add('on');
   S.win();
@@ -2931,6 +3091,7 @@ function vPaint(){
 function vSync(){
   $('#game').classList.toggle('virtual', vOn());
   $('#game').classList.toggle('botturn', !!curBot());
+  $('#game .actions').dataset.bot = curBot() ? G.players[G.cur].name : '';
   if(V.raf || V.lock) return;
   // handing the table back to a person in a real-dice game: clear the felt behind the bot
   if(!vOn()){ $('#dielayer').innerHTML = ''; V.dice = []; return; }
@@ -3016,7 +3177,7 @@ function vChrome(){
       if(best){
         // the bar can't wrap and naming the combo costs room, so the offer gets said once,
         // up front, instead of "best here is … — tap to take it" wrapped around it
-        read.innerHTML = `✨ tap for <b>+${fmt(best.pts)}</b> · ${esc(comboText(best.parts))}`;
+        read.innerHTML = `✨ ${oneAvail() >= 0 ? '' : 'tap for '}<b>+${fmt(best.pts)}</b> · ${esc(comboText(best.parts))}`;
         read.classList.add('tapme');
         read.onclick = vTakeBest;
       } else read.textContent = 'tap the dice you\'re keeping';
@@ -3045,6 +3206,7 @@ function vChrome(){
   const short = shortOfBoard(pot);
   bank.disabled = V.lock || G.over || !pot || (sel.length > 0 && !dec) || unearned || short;
   $('#bankSub').textContent = bankNote(pot);
+  vOne();
   paintDefault();
 }
 // you can't bank your way onto the board with less than the opening minimum. Pressing the
@@ -3092,6 +3254,39 @@ function vTakeBest(){
   G.vr.sel = V.dice.map(d => d.sel);
   vPaint(); vChrome(); save();
 }
+// Sometimes you only want one die out of a throw and the rest back in the cup. This is the
+// die to keep when you do: a 1 if there is one, otherwise a 5.
+function oneIdx(){
+  if(!G || !G.vr || !V.dice.length) return -1;
+  const live = G.vr.live || [];
+  for(const f of [1,5]){
+    const i = V.dice.findIndex((d,k) => d.v === f && live.includes(k));
+    if(i >= 0) return i;
+  }
+  return -1;
+}
+// …offered beside the ✨ one, except when that offer is already this one die
+function oneAvail(){
+  const i = oneIdx(), best = (G && G.vr && G.vr.best) || [];
+  return (i >= 0 && !(best.length === 1 && best[0] === i)) ? i : -1;
+}
+function vOne(){
+  const b = $('#oneBtn');
+  const i = oneAvail();
+  const show = vOn() && G && !G.over && !curBot() && !V.lock && !V.raf && V.dice.length > 0
+    && !V.dice.some(d => d.sel) && i >= 0;
+  b.hidden = !show;
+  if(show) b.textContent = `☝️ just a ${V.dice[i].v}`;
+}
+function vTakeOne(){
+  const i = oneIdx();
+  if(i < 0 || V.lock || V.raf || curBot()) return;
+  S.tap();
+  V.dice.forEach((d,k) => { d.sel = k === i; d.node.classList.toggle('sel', d.sel); });
+  G.vr.sel = V.dice.map(d => d.sel);
+  vPaint(); vChrome(); save();
+}
+$('#oneBtn').onclick = vTakeOne;
 /* ---- the throw ---- */
 function vRoll(){
   if(!vOn() || V.raf || V.lock || G.over) return;
@@ -3195,12 +3390,13 @@ function vSeparate(){
   const b = vBox();
   V.dice.forEach(d=>{
     // a square cornered on to the rail sticks out further than one sitting square to it
-    const a = d.rot*RAD, r = h*(Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)));
+    const a = d.rot*RAD, r = h*(Math.abs(Math.cos(a)) + Math.abs(Math.sin(a))) + railM();
     d.x = Math.max(r, Math.min(b.w-r, d.x));
     d.y = Math.max(r, Math.min(b.h-r, d.y));
     // the corner the ❓ and 🏠 buttons sit in is a rack, not table — a die that stopped
     // under one couldn't be tapped, so it gets shoved back out the shorter way
-    const cx = b.w - 92 - r, cy = 52 + r;
+    const big = innerWidth >= 740;
+    const cx = b.w - (big ? 108 : 92) - r, cy = (big ? 62 : 52) + r;
     if(d.x > cx && d.y < cy){
       if(d.x - cx < cy - d.y){ d.x = cx; if(d.vx > 0) d.vx = -d.vx*.5; }
       else                   { d.y = cy; if(d.vy < 0) d.vy = -d.vy*.5; }
@@ -3212,6 +3408,9 @@ function vSeparate(){
    go, and dividing the pauses either side of a throw that still takes a second and a half to
    settle doesn't feel like much of a saving. Stepping the physics instead of skipping it
    keeps every bounce and every clack — they just happen closer together. */
+// a die that stops right against the rail gets its edge cut off, and so does the ring round
+// a picked one, so they come to rest a little way in
+function railM(){ return Math.max(8, vSize()*.16); }
 function vAdvance(){
   const b = vBox(), h = vSize()*.5;
   let live = false;
@@ -3231,7 +3430,7 @@ function vAdvance(){
       else d.vz = 0;
     }
     // the rails
-    const a = d.rot*RAD, r = h*(Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)));
+    const a = d.rot*RAD, r = h*(Math.abs(Math.cos(a)) + Math.abs(Math.sin(a))) + railM();
     if(d.x < r)      { d.x = r;      d.vx =  Math.abs(d.vx)*.55; d.vrot = -d.vrot*.6; vClack(); }
     if(d.x > b.w-r)  { d.x = b.w-r;  d.vx = -Math.abs(d.vx)*.55; d.vrot = -d.vrot*.6; vClack(); }
     if(d.y < r)      { d.y = r;      d.vy =  Math.abs(d.vy)*.55; d.vrot = -d.vrot*.6; vClack(); }
@@ -3368,7 +3567,7 @@ window.addEventListener('resize', ()=>{
   vResize = setTimeout(()=>{
     if(vOn() && !V.raf && !V.lock) vSync();
     else if(vOn()) vCup();                  // mid-throw: the cup still has to fit the new felt
-    if(G && G.over) drawChart();            // the graph is measured in pixels too
+    if(G && (G.over || peeking())) drawChart();   // the graph is measured in pixels too
   }, 140);
 });
 
@@ -3803,6 +4002,7 @@ function defaultTarget(){
   if($('#setup').classList.contains('on')) return $('#start');
   if(!G) return null;
   if(G.over) return $('#againSame');
+  if(peeking()) return $('#peekBack');
   if(curBot()) return null;                       // not your turn — let it play
   if(!vOn()) return usable($('#bankBtn')) ? $('#bankBtn') : null;
   if(V.lock || V.raf) return null;                // dice still in the air
@@ -3864,6 +4064,7 @@ document.addEventListener('keydown', e=>{
     const ovl = openOvl();
     if(ovl){ e.preventDefault(); const b = $(ovl[2]); if(b) b.click(); }
     else if(typing(at)) at.blur();
+    else if(G && peeking()){ e.preventDefault(); setPeek(false); }
     return;
   }
   if(k === 'Enter'){
@@ -3933,7 +4134,8 @@ $('#soundBtn').onclick = () => {
 };
 $('#rulesBtn').onclick = () => { S.tap(); $('#rulesOvl').classList.add('on'); };
 $('#closeRules').onclick = () => { S.tap(); $('#rulesOvl').classList.remove('on'); };
-$('#menuBtn').onclick = () => { S.tap(); refreshDiag(); $('#menuOvl').classList.add('on'); };
+$('#menuBtn').onclick = () => { S.tap(); refreshDiag(); $('#menuOvl').classList.remove('diagopen'); $('#menuOvl').classList.add('on'); };
+$('#diagBtn').onclick = () => { S.tap(); $('#menuOvl').classList.toggle('diagopen'); };
 // tells you what address this copy is running from and whether it can survive the server sleeping
 function refreshDiag(){
   const secure = window.isSecureContext;
@@ -4046,11 +4248,34 @@ function openSetup(){
   }
   renderPlayers(); paintResume(); show('setup');
 }
-function paintResume(){ $('#backToGame').style.display = (G && !G.over) ? '' : 'none'; }
+// with a game still going, the big button starts a new one, so it says so
+function paintResume(){
+  const live = !!(G && !G.over);
+  $('#backToGame').style.display = live ? '' : 'none';
+  $('#start').textContent = live ? 'NEW GAME 🎲' : "LET'S ROLL! 🎲";
+}
 $('#quitBtn').onclick  = openSetup;
 $('#setupBtn').onclick = openSetup;
 $('#backToGame').onclick = () => { S.tap(); show('game'); render(); };
 $('#againBtn').onclick = $('#newGameBtn').onclick;
+/* ---------- the scoresheet and the graph, any time ----------
+   The view the end of a game gets, mid-game. A robot whose turn it is waits while you look. */
+let peekParked = false;
+function peeking(){ return $('#game').classList.contains('peek'); }
+function setPeek(on){
+  if(on && (!G || G.over || V.raf || V.lock)){ S.nope(); return; }   // not with dice in the air
+  if(on === peeking()) return;
+  S.tap();
+  $('#game').classList.toggle('peek', on);
+  if(on){
+    peekParked = false;
+    if(curBot() && !botHold){ botHold = true; botStop(); peekParked = true; }
+  } else if(peekParked){ peekParked = false; botHold = false; }
+  render();
+  if(!on) botKick(400);       // nothing unless a robot is up and nobody else has parked it
+}
+$('#sheetBtn').onclick = () => setPeek(!peeking());
+$('#peekBack').onclick = () => setPeek(false);
 $('#closeWin').onclick = () => { S.tap(); $('#winOvl').classList.remove('on'); drawChart(); };
 // the two ways out of a finished game, from the bar under the final scoresheet
 $('#againSame').onclick = $('#newGameBtn').onclick;
