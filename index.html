@@ -1232,9 +1232,34 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
    ======================================================================= */
 let AC = null, soundOn = true;
 function ctx(){
-  if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-  if(AC.state === 'suspended') AC.resume();
+  if(!AC || AC.state === 'closed'){
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    const c = AC;
+    c.onstatechange = () => vLog('sound ' + c.state);
+  }
+  // 'suspended' is the standard word for asleep. Safari has a second one, 'interrupted': what
+  // the iPad leaves the audio in after it sleeps or a call takes the speaker. Only checking
+  // for 'suspended' is why sound used to stay gone after a nap until the app was killed.
+  if(AC.state !== 'running') AC.resume().catch(()=>{});
   return AC;
+}
+/* iOS only lets sound start inside a tap, so every tap makes sure it's still alive. And a
+   context Safari wakes from sleep can say 'running' with its clock stopped, so every sound
+   is booked for a moment that never comes. Watch the clock for a beat: if it hasn't moved,
+   throw that context away and the next sound builds a fresh one — the same thing killing
+   the app used to do, without killing the app. */
+let acProbe = 0;
+function wakeAudio(){
+  if(!AC){ ctx(); return; }
+  if(AC.state !== 'running') AC.resume().catch(()=>{});
+  const c = AC, t = c.currentTime, id = ++acProbe;
+  setTimeout(() => {
+    if(id !== acProbe || c !== AC) return;          // a later tap is already checking
+    if(c.state === 'running' && c.currentTime > t) return;
+    vLog('sound stuck (' + c.state + ') — starting it fresh');
+    AC = null;
+    try{ c.close().catch(()=>{}); }catch(e){}
+  }, 400);
 }
 function tone(o){
   if(!soundOn) return;
@@ -1704,8 +1729,10 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // 1.6.4 went out reporting a build date two days older than itself. The commit is the build
 // here, there being no build step for a single file to have, so .githooks/pre-commit writes
 // the line below every time index.html is committed. Don't edit it; it won't survive.
-const VERSION = '1.6.6';
-const BUILT   = '26:11:26-10:12:45';
+// Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
+// this, so dropping the number doesn't stop anyone being offered the next copy.
+const VERSION = '0.9.0 beta';
+const BUILT   = '26:11:26-10:17:50';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4073,7 +4100,9 @@ while(lineup.length < 2) lineup.push(newPlayer());
 renderPlayers();
 vLog('started \u2014 ' + VERSION);
 if(!load()) show('setup');
-document.addEventListener('pointerdown', function unlock(){ ctx(); }, {once:true});
+// not once: after the iPad sleeps the sound needs waking again, and only a tap may do it
+['touchend', 'pointerup', 'keydown'].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+document.addEventListener('visibilitychange', () => { if(!document.hidden && AC) AC.resume().catch(()=>{}); });
 
 /* Served from localhost (or https)? Cache the app so the Home Screen icon still works
    when the iPad's little server app has gone to sleep. Silently skipped over plain http. */
