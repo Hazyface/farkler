@@ -278,6 +278,21 @@
     td.turnno{width:24px;min-width:24px;font-size:12px}
     #grid tr > :first-child{width:24px}
   }
+  /* iPhone: the sheet in small print, so three turns take a sliver of the screen. The farkle
+     totals along its foot show in the full sheet, not in the sliver. */
+  @media (max-width:500px){
+    thead th{padding:4px 3px 7px}
+    thead th .phead{gap:3px}
+    thead th .nm{font-size:12px}
+    thead th .tot{font-size:15px}
+    thead th .need{font-size:9.5px}
+    thead th .pemoji{font-size:17px}
+    thead th .ptrack{height:4px}
+    td{font-size:14px;padding:2px 3px;min-width:0}
+    td.turnno{font-size:11px}
+    thead th.act{padding:4px 3px 7px}
+    #game:not(.over):not(.peek) #grid tfoot{display:none}
+  }
 
   .banner{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(0,0,0,.24);color:var(--text)}
   .who{flex:1;min-width:0}
@@ -290,6 +305,13 @@
        text-shadow:0 0 26px rgba(255,203,71,.25)}
   .pot small{font-family:var(--font);font-weight:500;font-size:11px;letter-spacing:.12em;color:var(--muted);
              display:block;text-align:right;line-height:1;margin-top:3px}
+  /* iPhone: a slimmer banner, after the rules above so it wins on source order */
+  @media (max-width:500px){
+    .banner{padding:5px 12px}
+    .who .wname{font-size:20px}
+    .pot{font-size:30px}
+    .pot small{font-size:10px}
+  }
   .pot.pop{animation:pop .3s ease}
   @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.28) rotate(-3deg)}100%{transform:scale(1)}}
 
@@ -327,13 +349,17 @@
   .riding{box-shadow:inset 0 0 0 3px var(--gold)}
 
   /* the running tally for this turn: icon over score, wraps onto as many lines as it needs */
-  .tape{flex:0 0 auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px;padding:5px 10px;min-height:36px;
-        max-height:22vh;overflow-y:auto;background:rgba(0,0,0,.16);-webkit-overflow-scrolling:touch}
+  /* one row, however long the turn: the newest is always in view at the right and the older
+     ones slide off to the left, rather than the tally growing a second row into the game */
+  .tape{flex:0 0 auto;display:flex;flex-wrap:nowrap;align-items:stretch;gap:4px;padding:5px 10px;min-height:46px;
+        overflow-x:auto;overflow-y:hidden;background:rgba(0,0,0,.16);scrollbar-width:none;overscroll-behavior-x:contain}
+  .tape::-webkit-scrollbar{display:none}
   .tape:empty::after{content:"tap what you rolled 👇";color:var(--muted);font-size:13px;align-self:center}
   .tag{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;
        background:var(--card-2);color:var(--text);border:1px solid var(--line);border-radius:9px;
        padding:2px 6px 3px;line-height:1.05;box-shadow:0 2px 0 var(--drop)}
-  .tag .tf{font-size:16px;letter-spacing:-1px}
+  .tag .tf{font-size:16px;letter-spacing:-1px;display:flex;align-items:center;gap:1px}
+  .tag .tf .mult{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:0}
   .tag .tp{font-size:10px;font-weight:700;color:var(--green);margin-top:1px}
   .tag .tp.neg{color:var(--red)}
   .tag.rode{border-color:rgba(255,203,71,.55);background:#33301f}
@@ -401,6 +427,20 @@
   .scoreref .ownrule .lab{color:#a9c7d8}
   /* three across everywhere: triples fill 3×2, more-of-a-kind 3×1, specials 3×2 and on to 3×3 as rules are added */
   .gtri,.gkind,.gspec{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  /* iPhone: the 1 and the 5 were half the screen on their own. Brought down to a size that
+     still can't be missed, so they, the triples and the four-of-a-kinds all fit above the fold
+     and only the special rolls are a scroll away. */
+  @media (max-width:500px){
+    .pad{padding:8px 10px 12px}
+    .padleft{gap:8px;margin-bottom:6px}
+    .sbtn.huge{flex-direction:row;gap:12px;padding:8px}
+    .sbtn.huge .face{font-size:44px}
+    .sbtn.huge .pts{font-size:27px}
+    .seclab{margin:0 4px 4px}
+    .gtri,.gkind,.gspec{gap:7px;margin-bottom:8px}
+    .gtri .sbtn,.gkind .sbtn{padding:5px 4px;min-height:76px}
+    .gtri .sbtn .face,.gkind .sbtn .face{font-size:30px}
+  }
 
   /* dice art */
   .die{width:1.15em;height:1.15em;display:block;flex:0 0 auto;
@@ -567,7 +607,7 @@
   .virtual .pad{display:none}
   /* the board wants the room, so the scoresheet and the tally give some back */
   .virtual .gridwrap{max-height:24vh}
-  .virtual .tape{max-height:14vh;min-height:32px}
+  .virtual .tape{min-height:46px}
   .virtual .tape:empty::after{content:"what you set aside lands here"}
   /* …and give it all back at the end. These have to sit after the .virtual rules above,
      which are as specific as the .over ones and would otherwise win on source order. */
@@ -1120,6 +1160,12 @@
   html.ledger .confetti:nth-child(3n+1){background:var(--greenink)}
   html.ledger .confetti:nth-child(7n){background:var(--hi)}
 
+  @media (max-width:500px){
+    html.ledger thead th .nm{font-size:13px}
+    html.ledger td.farkle::before{font-size:12px}
+    html.ledger td.farkle .lost{font-size:12.5px}
+    html.ledger .who .wname{font-size:22px}
+  }
   /* A home-screen app on iOS keeps its white status-bar text over the page, so the strip
      under it stays ink rather than paper */
   html.ledger body::after{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
@@ -2139,8 +2185,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.1 beta';
-const BUILT   = '26:11:26-14:46:30';
+const VERSION = '0.9.2 beta';
+const BUILT   = '26:11:26-15:07:18';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -2755,7 +2801,10 @@ function render(){
     sets = s;
   });
 
+  tape.scrollLeft = tape.scrollWidth;        // the newest at the right, in view
+
   const gw = document.querySelector('.gridwrap');
+  pinSheet();
   const row = document.querySelector('tr.thisrow');
   const foot = document.querySelector('#grid tfoot');
   if(row) gw.scrollTop = Math.max(0, row.offsetTop - gw.clientHeight + row.offsetHeight + 4 + (foot ? foot.offsetHeight : 0));
@@ -2770,6 +2819,18 @@ function render(){
   vSync();          // the felt board follows the state, however the state got there
   paintDefault();   // …and so does whatever Enter would press
   if(G.over || peeking()) drawChart();
+}
+
+/* On a phone the running sheet is the header and three turns, whatever's in it: the turn
+   being played and the two before it. Pinned to that height from the first turn, so the game
+   under it never gets squeezed as the rows come in. The full sheet is one tap away. */
+function isPhone(){ return matchMedia('(max-width:500px)').matches; }
+function pinSheet(){
+  const gw = document.querySelector('.gridwrap');
+  const head = document.querySelector('#grid thead'), r0 = document.querySelector('#grid tbody tr');
+  if(isPhone() && G && !G.over && !peeking() && head && r0)
+    gw.style.height = gw.style.maxHeight = (head.offsetHeight + 3 * r0.offsetHeight + 1) + 'px';
+  else gw.style.height = gw.style.maxHeight = '';
 }
 
 /* ---------- the game-flow graph ----------
@@ -3884,6 +3945,7 @@ window.addEventListener('resize', ()=>{
     if(vOn() && !V.raf && !V.lock) vSync();
     else if(vOn()) vCup();                  // mid-throw: the cup still has to fit the new felt
     if(G && (G.over || peeking())) drawChart();   // the graph is measured in pixels too
+    if(G) pinSheet();                             // a phone turned on its side isn't a phone any more
   }, 140);
 });
 
