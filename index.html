@@ -2173,6 +2173,10 @@
 <script>
 /* Never fail silently: if boot throws, say so on screen instead of showing nothing. */
 window.addEventListener('error', ev => {
+  // "Script error." with no file and no line is all a browser will say about a script that isn't
+  // this page's own: a Safari extension, or something the browser slipped in itself. Nothing in
+  // the app threw it and nobody can do anything about it, so it goes in the log, not on screen.
+  if(!ev.filename && !ev.lineno && /^script error\.?$/i.test(ev.message || '')) return;
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:999;background:#2a1414;color:#ffd7d7;' +
                       'font:13px/1.45 -apple-system,system-ui,sans-serif;padding:10px 12px;border-top:2px solid #ef4b4b';
@@ -2917,8 +2921,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.7 beta';
-const BUILT   = '26:11:26-15:50:48';
+const VERSION = '0.9.8 beta';
+const BUILT   = '26:11:26-15:57:19';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
