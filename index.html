@@ -1457,6 +1457,9 @@
     color-scheme:dark;
   }
   html.velvet body{background:var(--page);color:var(--plum)}
+  /* Bodoni Moda thins its hairlines as the type grows; pin it to its small-print cut so the
+     big figures keep sturdy thin strokes. Josefin and Poiret have no such axis and ignore it. */
+  html.velvet{font-variation-settings:'opsz' 9}
   html.velvet body::before{display:none}
 
   /* a bracket of gold in each corner: the frame of every card and sheet */
@@ -2952,8 +2955,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.16 beta';
-const BUILT   = '26:11:26-17:16:06';
+const VERSION = '0.9.17 beta';
+const BUILT   = '26:11:26-19:52:14';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
