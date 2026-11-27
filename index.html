@@ -67,6 +67,15 @@
      in a full-screen web app is painted white */
   html{height:100%;background:#0a1210}
   body{height:100%}
+  /* A home-screen app on an iPhone can come back from being turned sideways (or from the
+     keyboard) a status bar short: iOS reports a screen shorter than it is, the page ends early
+     and leaves an empty strip under the buttons. A home-screen app is the whole screen, so it
+     takes its height from the screen itself, and the screens size to the body, not to iOS. */
+  @media (display-mode: standalone){
+    html, body{height:100vh}
+    @supports (height:100lvh){ html, body{height:100lvh} }
+    body{position:relative}
+  }
   body{
     margin:0;
     font-family:var(--font);
@@ -2923,8 +2932,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.10 beta';
-const BUILT   = '26:11:26-16:02:42';
+const VERSION = '0.9.11 beta';
+const BUILT   = '26:11:26-17:01:35';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
