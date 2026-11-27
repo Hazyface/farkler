@@ -2590,7 +2590,7 @@ function thud(d, vol){
 /* How a throw is shaken. Everyone has a habit — one, two or three shakes, seeded from
    their name — and every throw wanders a shake either side of it. Then the stakes add more:
    a fat pot to lose, one or two dice left, hot dice on a live pot, a throw that could win it
-   or the last round. On a big one there's a held beat before the last shake, and it lands
+   or the last round. A big one just keeps shaking, no stopping, and the last shake lands
    harder. A robot on Faster gives it the one (and on Fastest none: see vRoll). vRoll times
    the cup and the throw to this. */
 function shakeHabit(name){
@@ -2617,7 +2617,6 @@ function shakePlan(n){
   let t = 0;
   for(let s=0;s<k;s++){
     const last = s === k - 1;
-    if(last && s > 0 && d > .35) t += R(.15, .3);                  // a held breath
     const len = R(.11, .13), v = (s % 2 ? .85 : 1) * (last ? 1 + d * .3 : 1);
     shakes.push({t, len, v});
     t += len + R(.08, .10);
@@ -3081,7 +3080,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.29 beta';
-const BUILT   = '26:11:26-22:03:51';
+const BUILT   = '26:11:26-22:08:51';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
