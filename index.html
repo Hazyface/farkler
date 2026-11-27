@@ -2102,8 +2102,7 @@
         <li><b>🤖 Steady</b> — plays the odds: it rolls when rolling looks better than banking.</li>
         <li><b>😈 Gambler</b> — pushes its luck on a few dice for the chance of something bigger. It
             farkles more than the others.</li>
-        <li><b>🤪 Screwball</b> — rolls for its personality before it rolls the dice. One turn it's the
-            most careful player at the table, the next it's lost the plot, and it always tells you which.</li>
+        <li><b>🤪 Screwball</b> — good luck guessing what it'll do next. It doesn't know either.</li>
         <li>They all think about which dice to keep, not just the points: setting aside less can
             leave more dice to throw.</li>
         <li>They also think about what they leave behind for the next player to ride, who's ahead,
@@ -3100,7 +3099,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.29 beta';
-const BUILT   = '26:11:26-22:33:47';
+const BUILT   = '26:11:26-22:36:11';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
