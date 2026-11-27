@@ -16,7 +16,7 @@
      Theme: felt, ledger or velvet. Light or dark: chosen, or "auto" to follow the phone.
      Ledger's and Velvet's typefaces come from Google Fonts; offline, the system's stand in. */
   (function(){
-    const FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Josefin+Sans:wght@300..700&family=Poiret+One&display=swap'};
+    const FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@9,400..800&family=Josefin+Sans:wght@300..700&family=Poiret+One&display=swap'};
     let t = 'felt', m = 'auto';
     try{ t = localStorage.getItem('farkler.theme') || 'felt'; m = localStorage.getItem('farkler.mode') || 'auto'; }catch(e){}
     if(!(t in FONTS)) t = 'felt';
@@ -1481,9 +1481,10 @@
     color-scheme:dark;
   }
   html.velvet body{background:var(--page);color:var(--plum)}
-  /* Bodoni Moda thins its hairlines as the type grows; pin it to its small-print cut so the
-     big figures keep sturdy thin strokes. Josefin and Poiret have no such axis and ignore it. */
-  html.velvet{font-variation-settings:'opsz' 9}
+  /* Bodoni Moda thins its hairlines as the type grows. The font is fetched already cut at its
+     small-print size (opsz 9 in the Google Fonts address), so the big figures keep sturdy thin
+     strokes. That used to be a font-variation-settings line here, which iPhones could ignore
+     in favour of sizing it optically themselves, so on a phone the hairlines stayed thin. */
   html.velvet body::before{display:none}
 
   /* a bracket of gold in each corner: the frame of every card and sheet */
@@ -3113,7 +3114,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.29 beta';
-const BUILT   = '26:11:26-22:23:01';
+const BUILT   = '26:11:26-22:25:45';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -5807,7 +5808,7 @@ vLog('started \u2014 ' + VERSION);
    Velvet, so that happens here. Each text is kept, so switching back puts it all back, and
    the players' own icons are never touched. */
 const THEMEK = 'farkler.theme', MODEK = 'farkler.mode';
-const THEME_FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Josefin+Sans:wght@300..700&family=Poiret+One&display=swap'};
+const THEME_FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@9,400..800&family=Josefin+Sans:wght@300..700&family=Poiret+One&display=swap'};
 const THEME_META = {felt:['#e8efea','#0a1210'], ledger:['#eef2e6','#121915'], velvet:['#f8eef1','#1c1118']};
 const THEME_STRIP = 'button.act, .btn, .vread, .vone, #toast, .opt label, #setup h3, .card h2, .sheet h2:not(#winName), ' +
                     '.rules h3, #charttitle, .logo p, .who .wsub, .ridebtn .rlab, .lvl .li, .stand > span:last-child';
