@@ -777,15 +777,15 @@
      rude wobble a bad tap gets, and that rule would otherwise catch the cup here and throw
      its centring off, so this seat is claimed explicitly. */
   .cup.shake{animation:none}
-  .cup.shake svg{animation:cupshake .42s ease}
+  /* three shakes, in time with shakeCup(): each one swings out, slams back at ~105ms and
+     rests through the 90ms gap. The dice come out at 530ms, right after the last slam. */
+  .cup.shake svg{animation:cupshake .6s linear}
   @keyframes cupshake{
-    0%{transform:translateX(0) rotate(0)}
-    14%{transform:translateX(-8%) rotate(-15deg)}
-    30%{transform:translateX(8%) rotate(14deg)}
-    46%{transform:translateX(-6%) rotate(-11deg)}
-    62%{transform:translateX(4%) rotate(9deg)}
-    82%{transform:translateX(0) rotate(62deg)}
-    100%{transform:translateX(0) rotate(38deg)}
+    0%,35%,70%{transform:translateX(0) rotate(0)}
+    8.3%,43.3%,78.3%{transform:translateX(-7%) rotate(-13deg)}
+    17.5%,52.5%,87.5%{transform:translateX(8%) rotate(14deg)}
+    30%,65%{transform:translateX(0) rotate(0)}
+    100%{transform:translateX(0) rotate(48deg)}
   }
   @media (prefers-reduced-motion:reduce){ .cup.shake svg{animation:none} }
 
@@ -2565,62 +2565,62 @@ function rideCheer(){
    noise and its hits faded slowly, which together read as a brush on a snare or dice on a
    car bonnet: a hard, ringing surface. So no bed of noise here, and every knock dies fast. */
 // a burst of noise falling away exponentially through a lowpass: the body of a knock
-function knock(d, vol, cutoff, dur){
+function knock(d, vol, cutoff, dur, decay){
   if(!soundOn) return;
   const c = ctx(), t = c.currentTime + (d||0), len = dur || .03;
   const n = Math.max(1, Math.floor(c.sampleRate * len));
   const buf = c.createBuffer(1, n, c.sampleRate), x = buf.getChannelData(0);
-  for(let i=0;i<n;i++) x[i] = (Math.random()*2 - 1) * Math.exp(-i / (n * .16));
+  for(let i=0;i<n;i++) x[i] = (Math.random()*2 - 1) * Math.exp(-i / (n * (decay || .16)));
   const src = c.createBufferSource(); src.buffer = buf;
   const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff || 500; f.Q.value = .4;
   const g = c.createGain(); g.gain.value = vol;
   src.connect(f); f.connect(g); g.connect(c.destination);
   src.start(t);
 }
-/* The levels below are the mix picked on the sound board (started from "Craps table"):
-   a brighter, livelier felt than before, a faint thump under each landing, two hits per die
-   instead of three, and the dice clicking off each other more often and higher. */
-// a die landing on felt: a short knock and a faint low note as the table takes the weight
+/* The levels below are the mix picked on the sound board (started from "Soft thumps"): three
+   short shakes of the cup, each ending in the dice slamming its end, then a dull, soft spill
+   with a faint thump under each landing. No clicking of die on die, and once the dice are
+   down they settle quietly. */
+// a die landing on felt: a soft, dull knock and a faint low note as the table takes the weight
 function thud(d, vol){
   if(!soundOn) return;
   vol = vol == null ? 1 : vol;
-  knock(d, .0945 * vol, 1000 * R(.8, 1.2), .022 * R(.85, 1.15));
-  const c = ctx(), t = c.currentTime + (d||0), f = 200 * R(.9, 1.1);
+  knock(d, .035 * vol, 290 * R(.8, 1.2), .019 * R(.85, 1.15), .28);
+  const c = ctx(), t = c.currentTime + (d||0);
   const o = c.createOscillator(), g = c.createGain();
   o.type = 'sine';
-  o.frequency.setValueAtTime(f, t);
-  o.frequency.exponentialRampToValueAtTime(200 * R(.42, .52), t + .049);
+  o.frequency.setValueAtTime(190 * R(.9, 1.1), t);
+  o.frequency.exponentialRampToValueAtTime(190 * R(.42, .52), t + .035);
   g.gain.setValueAtTime(.0001, t);
-  g.gain.exponentialRampToValueAtTime(.0315 * vol, t + .004);
-  g.gain.exponentialRampToValueAtTime(.0001, t + .07);
+  g.gain.exponentialRampToValueAtTime(.025 * vol, t + .004);
+  g.gain.exponentialRampToValueAtTime(.0001, t + .05);
   o.connect(g); g.connect(c.destination);
-  o.start(t); o.stop(t + .09);
+  o.start(t); o.stop(t + .07);
 }
-// two dice knocking together: tiny, dry and high
-function tick(d, vol){ knock(d, vol == null ? .0294 : vol, 3350 * R(.8, 1.2), .007); }
-// dice rattling about in the leather cup before they come out
+// three shakes of the leather cup, 120ms each with 90ms between: the dice rattle, then slam
+// the end of the cup. The cup's animation and the throw (vRoll) are timed to these.
+const SHAKES = 3, SHAKE_LEN = .12, SHAKE_GAP = .09;
 function shakeCup(){
-  for(let i=0;i<18;i++){
-    const t = Math.random() * .34;
-    knock(t, .061, 1050 * R(.7, 1.3), .03);
-    if(Math.random() < .56) tick(t + .006, .0215);
+  for(let s=0;s<SHAKES;s++){
+    const t0 = s * (SHAKE_LEN + SHAKE_GAP), v = s % 2 ? .85 : 1;   // the back stroke is a touch softer
+    for(let i=0;i<8;i++) knock(t0 + Math.random() * SHAKE_LEN, .073 * v, 1000 * R(.7, 1.3), .03);
+    const te = t0 + SHAKE_LEN * R(.86, .94);
+    for(let k=0;k<3;k++) knock(te + R(0, .014), .085 * v, 1000 * R(.5, .8), .035, .2);
   }
 }
-// the spill: each die lands and bounces once, much softer, and now and then two of them
-// knock together on the way
+// the spill: each die lands and bounces twice more, far softer each time
 function clatter(n){
   for(let i=0;i<n;i++){
-    let t = R(0, .24) + i * .025, v = R(.75, 1);
-    for(let b=0;b<2;b++){
+    let t = R(0, .10) + i * .025, v = R(.75, 1);
+    for(let b=0;b<3;b++){
       thud(t, v);
-      if(Math.random() < .4) tick(t + R(.005, .02));
-      t += .12 * R(.7, 1.3) * (1 - b * .18);
-      v *= .23;
+      t += .135 * R(.7, 1.3) * (1 - b * .18);
+      v *= .2;
     }
   }
 }
-// one die bumping a rail or another die mid-roll, or being picked up: a small knock
-function clack(){ thud(0, .45); if(Math.random() < .2) tick(.006, .0194); }
+// a die being picked or put back: a small thump
+function clack(){ thud(0, .45); }
 
 /* ---- the crowd ---- */
 function cheer(d){
@@ -3033,8 +3033,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.26 beta';
-const BUILT   = '26:11:26-21:37:23';
+const VERSION = '0.9.27 beta';
+const BUILT   = '26:11:26-21:50:09';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4345,12 +4345,9 @@ function vLight(d, up){
   d.node.querySelectorAll('.cf').forEach(cf=>
     cf.classList.toggle('lit', !up || cf.classList.contains('f'+up)));
 }
-function vClack(){
-  const now = performance.now();
-  if(now - V.lastClack < 42) return;
-  V.lastClack = now;
-  clack();
-}
+// dice hitting the rails and each other as they settle. The sound board mix has these off,
+// so the dice go quiet once they've landed; put clack() back here to hear them again.
+function vClack(){}
 /* px positions are throwaway; what gets saved is 0–1 across the felt, so the board
    comes back the same after an undo or a rotation */
 function vNorm(d){
@@ -4642,7 +4639,7 @@ function vRoll(){
     }
     V.tick = 0;
     V.raf = requestAnimationFrame(vStep);
-  }, easy ? 40 : bpause(290));
+  }, easy ? 40 : bpause(530));   // after the third shake's slam (shakeCup)
 }
 /* Dice are square, so a round hit test was wrong in the one place it shows: two dice
    meeting corner-first passed the distance check while their corners plainly overlapped.
