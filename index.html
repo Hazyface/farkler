@@ -284,6 +284,8 @@
   /* fixed columns: every player gets the same share, so a long name can't squeeze the last one */
   #grid{table-layout:fixed}
   /* a crowded table: the short form for everyone but the player who's up (see fitColumns) */
+  /* the player's face sits small at the start of their name, so the total gets the line below */
+  thead th .nm .pe{font-size:.92em;letter-spacing:0;text-transform:none;margin-right:.12em}
   thead th .ini{display:none;font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #grid.tight th, #grid.tight td{min-width:0}
   #grid.tight thead th:not(.act) .nm, #grid.tight thead th:not(.act) .pemoji, #grid.tight thead th:not(.act) .need{display:none}
@@ -495,6 +497,11 @@
   /* three of a kind: a row of three dice, close together */
   .face.spread{gap:.1em}
   .face.spread .die{width:1em;height:1em}
+  /* the straight: all six dice, a size down so the row fits a button */
+  .face.run{gap:.05em}
+  .face.run .die{width:.8em;height:.8em}
+  /* emoji spelled out (👯 👯 👯): kept tight so it fits beside its label */
+  .face.wide .emo{font-size:.82em;word-spacing:.12em;white-space:nowrap}
 
   @media (min-width:740px){
     /* wide window: singles stand tall on the left, everything else packs beside them — no scrolling */
@@ -795,6 +802,9 @@
          border:1px solid rgba(255,255,255,.2);display:grid;place-items:center;
          -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
   .vchip:active{transform:translateY(2px)}
+  /* a house rule is something you tap in on the keypad with your own dice; the felt scores
+     what it sees, so the + lives on the keypad only */
+  #houseBtn{display:none}
 
   #rollBtn{display:none}
   .virtual #rollBtn{display:block}
@@ -2885,10 +2895,17 @@ function diceSprite(){
 // On the keypad and the setup chart, `spread` draws the dice themselves: three 4s are three
 // small 4s, not "3×" and one. Four or more of a kind keep "4×" and one die: a row of five or
 // six dice had to be drawn too small to read. The tally keeps the short form throughout.
+function faceCls(ic){
+  if(!ic) return '';
+  if(ic.run) return ' spread run';
+  if(ic.wide) return ' wide';
+  return ic.mult && ic.mult <= 3 ? ' spread' : '';
+}
 function iconHTML(ic, spread){
   if(!ic) return '<span class="emo">🎲</span>';
   if(typeof ic === 'string') return `<span class="emo">${ic}</span>`;   // games saved before the dice art
-  if(ic.emoji) return `<span class="emo">${ic.emoji}</span>`;
+  if(spread && ic.run) return ic.run.map(n => `<svg class="die"><use href="#die-${n}"/></svg>`).join('');
+  if(ic.emoji) return `<span class="emo">${spread && ic.wide ? ic.wide : ic.emoji}</span>`;
   const die = `<svg class="die"><use href="#die-${ic.die}"/></svg>`;
   if(spread && ic.mult && ic.mult <= 3) return die.repeat(ic.mult);
   const m = ic.mult ? `<span class="mult">${ic.mult}×</span>` : '';
@@ -2911,10 +2928,12 @@ const KINDS = [
   {id:'k6', lab:'6 of a kind', pts:3000, dice:6, icon:{die:'x', mult:6}}
 ];
 const SPECIALS = [
-  {id:'straight', lab:'Straight 1-6',      pts:1500, dice:6, icon:{emoji:'➡️'}},
-  {id:'pairs',    lab:'Three pairs',       pts:1500, dice:6, icon:{emoji:'👯'}},
-  {id:'triplets', lab:'Two triplets',      pts:2500, dice:6, icon:{emoji:'🎰'}},
-  {id:'fourpair', lab:'4 of a kind + pair',pts:1500, dice:6, icon:{emoji:'🃏'}}
+  // on the keypad each draws what it is (run: the six dice; wide: the emoji spelled out); the
+  // tally keeps the single emoji, where a tag has to stay small
+  {id:'straight', lab:'Straight 1-6',      pts:1500, dice:6, icon:{emoji:'➡️', run:[1,2,3,4,5,6]}},
+  {id:'pairs',    lab:'Three pairs',       pts:1500, dice:6, icon:{emoji:'👯', wide:'👯 👯 👯'}},
+  {id:'triplets', lab:'Two triplets',      pts:2500, dice:6, icon:{emoji:'🎰', wide:'🎰 🎰'}},
+  {id:'fourpair', lab:'4 of a kind + pair',pts:1500, dice:6, icon:{emoji:'🃏', wide:'👯 👯 + 👯'}}
 ];
 
 /* =======================================================================
@@ -2968,8 +2987,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.18 beta';
-const BUILT   = '26:11:26-20:07:12';
+const VERSION = '0.9.19 beta';
+const BUILT   = '26:11:26-20:09:09';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3367,7 +3386,7 @@ function buildScoreRef(){
   if(!box) return;
   box.innerHTML = '';
   const tile = (s, cls) => el('div', 'sbtn' + (cls ? ' '+cls : ''),
-    `<div class="face${s.icon && s.icon.mult && s.icon.mult <= 3 ? ' spread' : ''}">${iconHTML(s.icon, true)}</div>` +
+    `<div class="face${faceCls(s.icon)}">${iconHTML(s.icon, true)}</div>` +
     `<div class="lab">${esc(s.lab)}</div>` +
     `<div class="pts${s.pts<0?' neg':''}">${s.pts>0?'+':''}${s.pts}</div>`);
   const section = (label, list, grid, cls) => {
@@ -3385,15 +3404,11 @@ function buildScoreRef(){
   SPECIALS.forEach(s => gs.append(tile(s, 'spec')));
   houseRules.forEach(r => gs.append(
     tile({icon:{emoji:'🏠'}, lab:r.name, pts:r.pts}, 'house')));
-  // and the offer itself, so it's clear the list isn't the end of it. Nothing to press here —
-  // the real + lives on the scoring pad.
-  gs.append(el('div','sbtn cust ownrule',
-    '<div class="face">＋</div><div class="lab">Your own house rule</div>'));
   box.append(gs);
 }
 function mkBtn(s, cls, hideLab){
   const b = el('button', 'sbtn' + (cls ? ' '+cls : ''),
-    `<div class="face${s.icon && s.icon.mult && s.icon.mult <= 3 ? ' spread' : ''}">${iconHTML(s.icon, true)}</div>` +
+    `<div class="face${faceCls(s.icon)}">${iconHTML(s.icon, true)}</div>` +
     (hideLab ? '' : `<div class="lab">${esc(s.lab)}</div>`) +
     `<div class="pts${s.pts<0?' neg':''}">${s.pts>0?'+':''}${s.pts}</div>`);
   b.title = s.lab;
@@ -3493,10 +3508,9 @@ function render(){
             <span class="phead">
               <span class="pinfo">
                 <span class="ini">${p.emoji} ${esc(shortNames[i])}</span>
-                <span class="nm">${esc(p.name)}</span>
+                <span class="nm"><span class="pe">${p.emoji}</span> ${esc(p.name)}</span>
                 <span class="tot">${fmt(t)}</span>${gap}
               </span>
-              <span class="pemoji">${p.emoji}</span>
             </span>
             <span class="ptrack"><span class="pbar" style="width:${pct.toFixed(1)}%"></span></span></th>`;
   });
