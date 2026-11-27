@@ -2930,12 +2930,12 @@ const KINDS = [
   {id:'k6', lab:'6 of a kind', pts:3000, dice:6, icon:{die:'x', mult:6}}
 ];
 const SPECIALS = [
-  // on the keypad each draws what it is (run: the six dice; wide: the emoji spelled out); the
+  // on the keypad each draws what it is (run: the six dice; wide: the parts, joined by +); the
   // tally keeps the single emoji, where a tag has to stay small
   {id:'straight', lab:'Straight 1-6',      pts:1500, dice:6, icon:{emoji:'➡️', run:[1,2,3,4,5,6]}},
-  {id:'pairs',    lab:'Three pairs',       pts:1500, dice:6, icon:{emoji:'👯', wide:'👯 👯 👯'}},
-  {id:'triplets', lab:'Two triplets',      pts:2500, dice:6, icon:{emoji:'🎰', wide:'🎰 🎰'}},
-  {id:'fourpair', lab:'4 of a kind + pair',pts:1500, dice:6, icon:{emoji:'🃏', wide:'<span class="pack">👯👯</span> + 👯'}}
+  {id:'pairs',    lab:'Three pairs',       pts:1500, dice:6, icon:{emoji:'👯', wide:'👯+👯+👯'}},
+  {id:'triplets', lab:'Two triplets',      pts:2500, dice:6, icon:{emoji:'🎰', wide:'🎰+🎰'}},
+  {id:'fourpair', lab:'4 of a kind + pair',pts:1500, dice:6, icon:{emoji:'🃏', wide:'<span class="pack">👯👯</span>+👯'}}
 ];
 
 /* =======================================================================
@@ -2989,8 +2989,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.20 beta';
-const BUILT   = '26:11:26-20:11:54';
+const VERSION = '0.9.21 beta';
+const BUILT   = '26:11:26-20:13:24';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
