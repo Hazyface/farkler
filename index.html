@@ -2558,31 +2558,67 @@ function rideCheer(){
   for(let i=0;i<12;i++) noise(.3+Math.random()*.3, .04, Math.random()*.22, 900+Math.random()*1800, 'bandpass');
   [880,1175,1568].forEach((f,i)=> tone({freq:f, dur:.22, delay:i*.06, type:'triangle', vol:.13}));
 }
-/* ---- virtual dice: wood, felt and plastic ---- */
-// dice knocking around inside the cup before they come out. The cup is hard inside, so these
-// keep a little more edge than anything that lands on the baize — but only a little.
+/* ---- virtual dice: wood, felt and plastic ----
+   Dice on felt are short and dull: each landing is a soft thump that is gone in a few
+   hundredths of a second, because the cloth soaks up the ring. The only bright sound is the
+   small dry tick of one die knocking another. The old spill sat on half a second of filtered
+   noise and its hits faded slowly, which together read as a brush on a snare or dice on a
+   car bonnet: a hard, ringing surface. So no bed of noise here, and every knock dies fast. */
+// a burst of noise falling away exponentially through a lowpass: the body of a knock
+function knock(d, vol, cutoff, dur){
+  if(!soundOn) return;
+  const c = ctx(), t = c.currentTime + (d||0), len = dur || .03;
+  const n = Math.max(1, Math.floor(c.sampleRate * len));
+  const buf = c.createBuffer(1, n, c.sampleRate), x = buf.getChannelData(0);
+  for(let i=0;i<n;i++) x[i] = (Math.random()*2 - 1) * Math.exp(-i / (n * .16));
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff || 500; f.Q.value = .4;
+  const g = c.createGain(); g.gain.value = vol;
+  src.connect(f); f.connect(g); g.connect(c.destination);
+  src.start(t);
+}
+// a die landing on felt: a soft knock and the table taking the weight, a low note that drops
+// and is gone
+function thud(d, vol){
+  if(!soundOn) return;
+  vol = vol == null ? 1 : vol;
+  knock(d, .10 * vol, R(350, 600), R(.025, .04));
+  const c = ctx(), t = c.currentTime + (d||0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(R(140, 180), t);
+  o.frequency.exponentialRampToValueAtTime(R(65, 85), t + .05);
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(.08 * vol, t + .004);
+  g.gain.exponentialRampToValueAtTime(.0001, t + .07);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t + .09);
+}
+// two dice knocking together: tiny, dry, and quiet
+function tick(d, vol){ knock(d, vol == null ? .03 : vol, R(2200, 3200), .007); }
+// dice rattling about in the leather cup before they come out: knocks on leather, the odd tick
 function shakeCup(){
-  noise(.34, .05, 0, 620, 'lowpass');
-  for(let i=0;i<8;i++) noise(.04, .035, Math.random()*.34, 450+Math.random()*650, 'bandpass');
-}
-/* the spill. This was a scatter of bandpassed clicks between 1k and 3.4k, which is the sound
-   of dice landing on a table top — measured, 97% of it sat above 1kHz. Baize has no ring: it
-   swallows everything above a few hundred hertz and hands back a thud. So the impacts are
-   lowpassed down where a thump lives and laid over a low rumble instead, which puts about 90%
-   of the sound under 1kHz. Softer as well as duller — the felt is absorbing it, not reflecting
-   it — with a shade more gain to make up for the top end that is no longer there. */
-function clatter(n){
-  noise(.5, .10, 0, 300, 'lowpass');                       // the rumble the whole spill sits on
-  for(let i=0;i<n*5;i++){
-    const t = Math.pow(Math.random(), 1.6) * .8;
-    noise(.06, .06*(1-t*.7), t, 200+Math.random()*200, 'lowpass');
+  for(let i=0;i<10;i++){
+    const t = Math.random() * .34;
+    knock(t, .045, R(500, 900), .03);
+    if(Math.random() < .5) tick(t + .006, .022);
   }
-  tone({freq:R(52,74), dur:.36, type:'sine', vol:.055});   // the table taking the weight
 }
-// one die hitting a rail or another die — muffled, the way it is across felt
-function clack(){
-  noise(.05, .048, 0, 220 + Math.random()*200, 'lowpass');
+// the spill: each die lands and bounces twice more, softer each time, and now and then two of
+// them knock together on the way
+function clatter(n){
+  for(let i=0;i<n;i++){
+    let t = R(0, .16) + i * .025, v = R(.75, 1);
+    for(let b=0;b<3;b++){
+      thud(t, v);
+      if(Math.random() < .3) tick(t + R(.005, .02));
+      t += R(.08, .15) * (1 - b * .25);
+      v *= .42;
+    }
+  }
 }
+// one die bumping a rail or another die mid-roll, or being picked up: a small thump
+function clack(){ thud(0, .45); }
 
 /* ---- the crowd ---- */
 function cheer(d){
@@ -2995,8 +3031,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.24 beta';
-const BUILT   = '26:11:26-20:29:25';
+const VERSION = '0.9.25 beta';
+const BUILT   = '26:11:26-21:18:48';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
