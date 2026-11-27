@@ -2097,31 +2097,17 @@
       <ul>
         <li>Tap the 🤖 beside a name on the setup screen and the app plays that seat. It rolls on
             the felt whether or not anyone else is, since it can't pick up the dice on your table.</li>
-        <li><b>🐢 Careful</b> — picks its dice well, then quits while it's ahead, even with dice left over.</li>
-        <li><b>🤖 Steady</b> — plays it straight: it rolls whenever rolling is worth more than banking.</li>
-        <li><b>😈 Gambler</b> — leaves dice on the table for the chance of a bigger throw, rolls on two,
-            and now and then goes for it on one. It farkles nearly twice as often as the others.</li>
-        <li><b>🤪 Screwball</b> — draws a new temperament every turn and tells you what it is. Some
-            turns it's more cautious than Careful, some turns it's barely sane, and one turn in six
-            it forgets strategy and just grabs whatever scores.</li>
-        <li>All of them work out that a 1 with three 2s is worth more as <em>just the 1</em> — 100 points
-            and five dice to throw beats 300 points and two.</li>
-        <li>Three dice score seven throws in ten, so leaving three or more for the next player is a
-            gift. The 🤖 and 😈 never do it: they stand up and throw them, whatever the pot.</li>
-        <li>The 🐢 will, for a <b>big one</b>: it banks 1,000 or more with three dice left, or 2,000
-            or more with four, <b>if it's ahead of the next player</b>. Even if they ride the whole
-            pot home, they're still behind. The 🤪 does the same on a careful day, and on a
-            sensible one banks 1,500 or more with three left.</li>
-        <li>Those are for <b>two players</b>, where what you leave often comes back round: they
-            ride it, and what they bank with is yours to ride. With three players it takes half as
-            much again, and with four or more double, because a leave goes round the others and
-            doesn't come back. Every robot counts that when it decides what to leave.</li>
-        <li>The 😈 dithers on the small ones: under 500 with a die or two left it tosses a coin
-            to throw again, and again on what that leaves. Over 500 it banks like everyone else.</li>
-        <li>Nobody can ride until <em>everyone</em> is on the board, so while anybody is still
-            short of it there's nothing to protect: the 🐢 and 🤖 bank the moment they're over
-            the opening amount and leave whatever's lying there, unless they've just swept all
-            six. The 😈 holds on for a bigger handful, but banks on three or fewer.</li>
+        <li><b>🐢 Careful</b> — quits while it's ahead. Happy to bank a good pot and walk away, even
+            with dice left over.</li>
+        <li><b>🤖 Steady</b> — plays the odds: it rolls when rolling looks better than banking.</li>
+        <li><b>😈 Gambler</b> — pushes its luck on a few dice for the chance of something bigger. It
+            farkles more than the others.</li>
+        <li><b>🤪 Screwball</b> — picks a new temperament every turn and tells you which. Some turns
+            it's careful, some turns it's reckless, and some turns it just grabs whatever scores.</li>
+        <li>They all think about which dice to keep, not just the points: setting aside less can
+            leave more dice to throw.</li>
+        <li>They also think about what they leave behind for the next player to ride, who's ahead,
+            and how many people are playing.</li>
         <li>Undo during a robot's turn parks it. Tap the bar under the felt to set it going again.</li>
       </ul>
       <h3>⌨️ On a keyboard</h3>
@@ -3114,7 +3100,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.29 beta';
-const BUILT   = '26:11:26-22:25:45';
+const BUILT   = '26:11:26-22:26:07';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
