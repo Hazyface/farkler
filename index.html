@@ -294,6 +294,7 @@
   #grid.tight tr > :first-child{position:-webkit-sticky;position:sticky;left:0;z-index:3}
   #grid.tight thead tr > :first-child{z-index:4}
   #grid.tight td.farkle:has(.lost) .sk{display:none}
+  #grid.tight td{font-size:14px}
   #grid.tight .lostrow td{font-size:13px}
   #grid.tight .lostrow td small{font-size:9px}
   #grid tr > :first-child{width:34px}
@@ -2994,8 +2995,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.23 beta';
-const BUILT   = '26:11:26-20:28:18';
+const VERSION = '0.9.24 beta';
+const BUILT   = '26:11:26-20:29:25';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3373,7 +3374,7 @@ function buildPad(){
 
   const left = el('div','padleft');
   SINGLES.forEach(s => {                       // just the die and the score — no words
-    const b = el('button','sbtn huge', `<div class="face">${iconHTML(s.icon)}</div><div class="pts">+${s.pts}</div>`);
+    const b = el('button','sbtn huge', `<div class="face">${iconHTML(s.icon)}</div><div class="pts">+${fmt(s.pts)}</div>`);
     b.dataset.dice = s.dice || 0;
     b.onclick = () => keypadScore(b, s);
     left.append(b);
@@ -3420,7 +3421,7 @@ function buildScoreRef(){
   const tile = (s, cls) => el('div', 'sbtn' + (cls ? ' '+cls : ''),
     `<div class="face${faceCls(s.icon)}">${iconHTML(s.icon, true)}</div>` +
     `<div class="lab">${esc(s.lab)}</div>` +
-    `<div class="pts${s.pts<0?' neg':''}">${s.pts>0?'+':''}${s.pts}</div>`);
+    `<div class="pts${s.pts<0?' neg':''}">${s.pts>0?'+':''}${fmt(s.pts)}</div>`);
   const section = (label, list, grid, cls) => {
     box.append(el('div','seclab',label));
     const g = el('div', grid);
@@ -3442,7 +3443,7 @@ function mkBtn(s, cls, hideLab){
   const b = el('button', 'sbtn' + (cls ? ' '+cls : ''),
     `<div class="face${faceCls(s.icon)}">${iconHTML(s.icon, true)}</div>` +
     (hideLab ? '' : `<div class="lab">${esc(s.lab)}</div>`) +
-    `<div class="pts${s.pts<0?' neg':''}">${s.pts>0?'+':''}${s.pts}</div>`);
+    `<div class="pts${s.pts<0?' neg':''}">${s.pts>0?'+':''}${fmt(s.pts)}</div>`);
   b.title = s.lab;
   b.dataset.dice = s.dice || 0;
   b.onclick = () => keypadScore(b, s);
@@ -3466,7 +3467,7 @@ function renderRuleList(){
   houseRules.forEach((r,i)=>{
     const row = el('div','rulerow',
       `<span class="rn">🏠 ${esc(r.name)}${r.dice ? ` <span style="color:var(--muted);font-size:13px">${r.dice}🎲</span>` : ''}</span>` +
-      `<span class="rp">${r.pts>0?'+':''}${r.pts}</span>`);
+      `<span class="rp">${r.pts>0?'+':''}${fmt(r.pts)}</span>`);
     const del = el('button','rd','✕');
     del.title = 'Forget this rule';
     del.onclick = () => { S.tap(); houseRules.splice(i,1); saveRules(); renderRuleList(); buildPad(); buildScoreRef(); };
@@ -3556,10 +3557,10 @@ function render(){
       if(r < p.turns.length){
         const v = p.turns[r], rode = p.rode && p.rode[r] ? ' 🎠' : '';
         const lost = (p.lost && p.lost[r]) || 0;
-        const cell = v === 0 ? '<span class="sk">💀</span>' + (lost ? `<span class="lost">${lost}</span>` : '') : v;
+        const cell = v === 0 ? '<span class="sk">💀</span>' + (lost ? `<span class="lost">${fmt(lost)}</span>` : '') : fmt(v);
         h += `<td class="${v===0 ? 'farkle':''}">${cell}<small>${rode}</small></td>`;
       } else if(i===G.cur && r===curRow && !G.over){
-        h += `<td class="live${G.riding ? ' riding':''}">${G.pot || '—'}</td>`;
+        h += `<td class="live${G.riding ? ' riding':''}">${G.pot ? fmt(G.pot) : '—'}</td>`;
       } else h += '<td></td>';
     });
     h += '</tr>';
@@ -3608,7 +3609,7 @@ function render(){
   $('#who').innerHTML = `<div class="wname">${p.emoji} <b>${esc(p.name)}</b></div>` +
                         `<div class="wsub">${fmt(t)} pts${need}${dice}${rode}${held}${chase}</div>`;
 
-  $('#pot').innerHTML = `${G.pot}<small>IN THE POT</small>`;
+  $('#pot').innerHTML = `${fmt(G.pot)}<small>IN THE POT</small>`;
   $('#bankSub').textContent = bankNote(G.pot);
 
   const tape = $('#tape'); tape.innerHTML = '';
@@ -3616,7 +3617,7 @@ function render(){
   G.tape.forEach((x,i)=>{
     const tag = el('button','tag' + (x.ride ? ' rode' : ''),
       `<span class="tf">${iconHTML(x.icon || x.face)}</span>` +
-      `<span class="tp${x.pts<0?' neg':''}">${x.pts>0?'+':''}${x.pts}</span>`);
+      `<span class="tp${x.pts<0?' neg':''}">${x.pts>0?'+':''}${fmt(x.pts)}</span>`);
     // on the felt board the tally is a record, not an input — pulling a combo back out would
     // hand the dice it used back to the table. And there's no undo there either, so a misclick
     // on the felt costs you the combo: the price of dice nobody can re-roll.
@@ -3964,7 +3965,7 @@ function doBank(){
   G.table = G.letRide ? {from:G.cur, pts:banked, spent} : null;   // banking always leaves something to ride
   vClear();
   S.bank(banked, wasRiding);
-  toast(banked >= 1500 && Math.random() < .6 ? pick(SAY.big) : `+${banked} ${pick(SAY.bank)}`);
+  toast(banked >= 1500 && Math.random() < .6 ? pick(SAY.big) : `+${fmt(banked)} ${pick(SAY.bank)}`);
   let call = null;
   if(G.lastCaller === null && total(p) >= G.target){
     G.lastCaller = G.cur;                       // first one over the line — everyone else gets a turn
