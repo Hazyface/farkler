@@ -804,6 +804,9 @@
          border:1px solid rgba(255,255,255,.2);display:grid;place-items:center;
          -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
   .vchip:active{transform:translateY(2px)}
+  /* not enough dice left this roll for that combination */
+  .sbtn.nodice{opacity:.28;filter:saturate(.3)}
+  .sbtn.nodice:active{transform:none}
   /* a house rule is something you tap in on the keypad with your own dice; the felt scores
      what it sees, so the + lives on the keypad only */
   #houseBtn{display:none}
@@ -2989,8 +2992,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.21 beta';
-const BUILT   = '26:11:26-20:13:24';
+const VERSION = '0.9.22 beta';
+const BUILT   = '26:11:26-20:20:10';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3339,13 +3342,38 @@ function paintSteps(){
 }
 
 /* ---------- scoring pad ---------- */
+/* With your own dice the app can't see the table, but it can count: six dice to a roll,
+   minus what's been set aside since the last fresh six (a borrowed pot counts the dice its
+   banker had used). A combination that needs more dice than that can't have been rolled, so
+   its button greys out, and tapping it anyway says how many dice are left. */
+function diceLeft(){ return 6 - (diceUsed() % 6); }
+function fitsDice(n){ return vOn() || (n || 0) <= diceLeft(); }
+function tooFewDice(b){
+  const n = diceLeft();
+  S.nope(); if(b) bump(b);
+  toast(`ONLY ${n} ${n === 1 ? 'DIE' : 'DICE'} LEFT`);
+}
+function keypadScore(b, s){
+  if(!fitsDice(s.dice)){ tooFewDice(b); return; }
+  addScore(s.lab, s.pts, s.icon, s.id, s.dice);
+}
+function paintDiceLeft(){
+  if(!G || vOn()) return;
+  const left = diceLeft();
+  document.querySelectorAll('#pad .sbtn[data-dice]').forEach(b => {
+    const no = +b.dataset.dice > left;
+    b.classList.toggle('nodice', no);
+    b.setAttribute('aria-disabled', no ? 'true' : 'false');
+  });
+}
 function buildPad(){
   const pad = $('#pad'); pad.innerHTML = ''; pad.scrollTop = 0;
 
   const left = el('div','padleft');
   SINGLES.forEach(s => {                       // just the die and the score — no words
     const b = el('button','sbtn huge', `<div class="face">${iconHTML(s.icon)}</div><div class="pts">+${s.pts}</div>`);
-    b.onclick = () => addScore(s.lab, s.pts, s.icon, s.id, s.dice);
+    b.dataset.dice = s.dice || 0;
+    b.onclick = () => keypadScore(b, s);
     left.append(b);
   });
   pad.append(left);
@@ -3414,7 +3442,8 @@ function mkBtn(s, cls, hideLab){
     (hideLab ? '' : `<div class="lab">${esc(s.lab)}</div>`) +
     `<div class="pts${s.pts<0?' neg':''}">${s.pts>0?'+':''}${s.pts}</div>`);
   b.title = s.lab;
-  b.onclick = () => addScore(s.lab, s.pts, s.icon, s.id, s.dice);
+  b.dataset.dice = s.dice || 0;
+  b.onclick = () => keypadScore(b, s);
   return b;
 }
 /* ---------- house rules: name them once, keep them forever ---------- */
@@ -3456,11 +3485,13 @@ $('#ruleSave').onclick = () => {
   if(hit >= 0) houseRules[hit] = r; else houseRules.push(r);
   saveRules(); buildPad(); buildScoreRef();
   $('#ruleOvl').classList.remove('on');
+  if(!fitsDice(r.dice)){ tooFewDice(); return; }      // kept for later, not scored on this roll
   addScore(r.name, r.pts, {emoji:'🏠'}, 'house', r.dice);
 };
 $('#ruleOnce').onclick = () => {
   const r = ruleInput(); if(!r) return;
   $('#ruleOvl').classList.remove('on');
+  if(!fitsDice(r.dice)){ tooFewDice(); return; }
   addScore(r.name, r.pts, {emoji:'🏠'}, 'house', r.dice);
 };
 $('#ruleClose').onclick = () => { S.tap(); $('#ruleOvl').classList.remove('on'); };
@@ -3618,6 +3649,7 @@ function render(){
   // your table at all — the felt board re-decides this for itself in vChrome
   $('#bankBtn').disabled = !!curBot() || !G.pot || shortOfBoard(G.pot) || ridingUnearned();
   paintSteps();
+  paintDiceLeft();  // the keypad greys out whatever there aren't enough dice left for
   vSync();          // the felt board follows the state, however the state got there
   paintDefault();   // …and so does whatever Enter would press
   if(G.over || peeking()) drawChart();
