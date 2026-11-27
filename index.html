@@ -1712,6 +1712,15 @@
     text-transform:uppercase;letter-spacing:.12em;font-size:clamp(28px,8.4vw,54px);color:#f0d9a2;
     background:#141012;border:1px solid #cfa960;border-radius:2px;text-shadow:0 0 14px rgba(240,217,162,.45);
     box-shadow:inset 0 0 0 4px #141012, inset 0 0 0 5px #cfa960, 0 14px 36px rgba(0,0,0,.4)}
+  /* …and it comes in level: a marquee doesn't tilt */
+  html.velvet #toast.show{animation:toastLevel 1.2s ease forwards}
+  @keyframes toastLevel{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}
+    18%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}
+    30%{transform:translate(-50%,-50%) scale(1)}
+    72%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-60%) scale(.97)}
+  }
   /* gold and rose diamonds instead of emoji */
   html.velvet .confetti{font-size:0!important;width:10px;height:13px;background:var(--gilt);
     clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
@@ -2943,8 +2952,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.14 beta';
-const BUILT   = '26:11:26-17:08:53';
+const VERSION = '0.9.15 beta';
+const BUILT   = '26:11:26-17:12:49';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
