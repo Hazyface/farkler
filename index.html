@@ -777,17 +777,7 @@
      rude wobble a bad tap gets, and that rule would otherwise catch the cup here and throw
      its centring off, so this seat is claimed explicitly. */
   .cup.shake{animation:none}
-  /* three shakes, in time with shakeCup(): each one swings out, slams back at ~105ms and
-     rests through the 90ms gap. The dice come out at 530ms, right after the last slam. */
-  .cup.shake svg{animation:cupshake .6s linear}
-  @keyframes cupshake{
-    0%,35%,70%{transform:translateX(0) rotate(0)}
-    8.3%,43.3%,78.3%{transform:translateX(-7%) rotate(-13deg)}
-    17.5%,52.5%,87.5%{transform:translateX(8%) rotate(14deg)}
-    30%,65%{transform:translateX(0) rotate(0)}
-    100%{transform:translateX(0) rotate(48deg)}
-  }
-  @media (prefers-reduced-motion:reduce){ .cup.shake svg{animation:none} }
+  /* the shake itself is cupShake(), built to match however many shakes this throw gets */
 
   /* the one line of text under the board: what you've got, or what's the best on offer.
      It sits outside the felt so it can never cover a die you need to tap. */
@@ -2597,21 +2587,72 @@ function thud(d, vol){
   o.connect(g); g.connect(c.destination);
   o.start(t); o.stop(t + .07);
 }
-// three shakes of the leather cup, 120ms each with 90ms between: the dice rattle, then slam
-// the end of the cup. The cup's animation and the throw (vRoll) are timed to these.
-// What's in the cup changes it: six dice are a full rattle and a heavy slam; one die is a
-// couple of clear knocks and a single small hit, a touch brighter with nothing to muffle it.
-const SHAKES = 3, SHAKE_LEN = .12, SHAKE_GAP = .09;
-function shakeCup(n){
+/* How a throw is shaken. Everyone has a habit — one, two or three shakes, seeded from
+   their name — and every throw wanders a shake either side of it. Then the stakes add more:
+   a fat pot to lose, one or two dice left, hot dice on a live pot, a throw that could win it
+   or the last round. On a big one there's a held beat before the last shake, and it lands
+   harder. Fast robots just give it the one. vRoll times the cup and the throw to this. */
+function shakeHabit(name){
+  let h = 7;
+  for(const ch of String(name || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return 1 + h % 3;
+}
+function rollDrama(n){
+  const me = G.players[G.cur], pot = G.pot || 0;
+  let d = 0;
+  if(pot >= 300) d += Math.min(.45, pot / 2000);                  // what a farkle would cost
+  if(n <= 2 && pot > 0) d += .3;                                   // a long shot
+  if(n === 6 && pot > 0) d += .25;                                 // hot dice, all six again
+  if(me && total(me) + pot >= G.target * .85) d += .3;             // this could be the game
+  if(G.lastCaller !== null && G.cur !== G.lastCaller) d += .3;     // the last round
+  return Math.min(1, d);
+}
+function shakePlan(n){
+  const fast = curBot() && SPD().pause < 1, me = G.players[G.cur];
+  const d = fast ? 0 : rollDrama(n);
+  let k = fast ? 1 : Math.max(1, Math.min(3, shakeHabit(me && me.name) + RI(-1, 1)));
+  k = Math.min(5, k + Math.round(d * R(2, 3.5)));
+  const shakes = [];
+  let t = 0;
+  for(let s=0;s<k;s++){
+    const last = s === k - 1;
+    if(last && s > 0 && d > .35) t += R(.15, .3);                  // a held breath
+    const len = R(.11, .13), v = (s % 2 ? .85 : 1) * (last ? 1 + d * .3 : 1);
+    shakes.push({t, len, v});
+    t += len + R(.08, .10);
+  }
+  const L = shakes[k - 1];
+  return {shakes, drama:d, end:L.t + L.len, throwAt:L.t + L.len * .95};
+}
+// the cup itself, in time with the plan: each shake swings out, slams back, rests
+function cupShake(plan){
+  const svg = $('#cup svg');
+  if(!svg || !svg.animate || easy) return;
+  const D = plan.end + .08, f = [];
+  const at = (t, x, r) => f.push({offset:Math.min(1, t / D), transform:`translateX(${x.toFixed(1)}%) rotate(${r.toFixed(1)}deg)`});
+  at(0, 0, 0);
+  plan.shakes.forEach(q => {
+    at(q.t, 0, 0);
+    at(q.t + q.len * .42, -7 * q.v, -13 * q.v);
+    at(q.t + q.len * .88, 8 * q.v, 14 * q.v);
+    at(Math.min(D, q.t + q.len + .06), 0, 0);
+  });
+  at(D, 0, 48);
+  svg.animate(f, {duration:D * 1000, easing:'linear'});
+}
+// the sound of it: each shake rattles, then the dice slam the end of the cup. What's in the
+// cup changes it: six dice are a full rattle and a heavy slam; one die is a couple of clear
+// knocks and a single small hit, a touch brighter with nothing to muffle it.
+function shakeCup(n, plan){
   n = n || 6;
+  plan = plan || {shakes:[0, 1, 2].map(s => ({t:s * .21, len:.12, v:s % 2 ? .85 : 1}))};
   const rattles = Math.max(1, Math.round(8 * Math.pow(n / 6, .8)));   // 6 → 8, 3 → 5, 1 → 2
   const slams = Math.min(3, n), bright = n === 1 ? 1.2 : 1;
-  for(let s=0;s<SHAKES;s++){
-    const t0 = s * (SHAKE_LEN + SHAKE_GAP), v = s % 2 ? .85 : 1;   // the back stroke is a touch softer
-    for(let i=0;i<rattles;i++) knock(t0 + Math.random() * SHAKE_LEN, .073 * v, 1000 * bright * R(.7, 1.3), .03);
-    const te = t0 + SHAKE_LEN * R(.86, .94);
-    for(let k=0;k<slams;k++) knock(te + R(0, .014), .085 * v, 1000 * bright * R(.5, .8), .035, .2);
-  }
+  plan.shakes.forEach(q => {
+    for(let i=0;i<rattles;i++) knock(q.t + Math.random() * q.len, .073 * q.v, 1000 * bright * R(.7, 1.3), .03);
+    const te = q.t + q.len * R(.86, .94);
+    for(let k=0;k<slams;k++) knock(te + R(0, .014), .085 * q.v, 1000 * bright * R(.5, .8), .035, .2);
+  });
 }
 // the spill: each die lands and bounces twice more, far softer each time
 function clatter(n){
@@ -3038,8 +3079,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.28 beta';
-const BUILT   = '26:11:26-21:52:33';
+const VERSION = '0.9.29 beta';
+const BUILT   = '26:11:26-22:01:38';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4243,7 +4284,7 @@ function survey(vals){
 /* =======================================================================
    VIRTUAL DICE — the felt board
    ======================================================================= */
-const V = {dice:[], raf:0, lock:false, tick:0, lastClack:0, gen:0};
+const V = {dice:[], raf:0, lock:false, tick:0, lastClack:0, gen:0, cupGen:0};
 /* Undo, a new game or quitting can land mid-throw. Everything the board schedules carries a
    generation stamp, so anything that outlives its state quietly gives up. */
 function vAbort(){
@@ -4447,7 +4488,8 @@ function vChrome(){
   const dec = sel.length ? decompose(countsOf(sel.map(d=>d.v))) : {pts:0, parts:[]};
   const read = $('#vread'), roll = $('#rollBtn'), bank = $('#bankBtn'), me = G.players[G.cur];
 
-  $('#cup').classList.toggle('hide', onTable > 0 || V.lock || G.over);
+  // the cup is out on an empty table, and all through a throw it's being used for
+  $('#cup').classList.toggle('hide', onTable > 0 || (V.lock && V.cupGen !== V.gen) || G.over);
   vCup();
 
   if(curBot()){                                  // a bot's turn: the line narrates, nothing takes taps
@@ -4605,16 +4647,22 @@ function vRoll(){
 
   const gen = ++V.gen;
   V.lock = true;
-  const cup = $('#cup');
-  cup.classList.remove('hide','shake'); void cup.offsetWidth; cup.classList.add('shake');
+  V.cupGen = gen;                           // vChrome keeps the cup up while it's in use
+  const cup = $('#cup'), wasDown = cup.classList.contains('hide');
+  // whatever is still on the felt goes back into the cup first
+  const scoop = V.dice.length ? vScoop() : 0;
+  cup.classList.remove('hide','shake');
   const read = $('#vread');
   read.classList.remove('tapme','bad'); read.onclick = null; read.textContent = 'shaking…';
   vChrome();
-  shakeCup(n);
+  const plan = easy ? {shakes:[{t:0, len:.12, v:1}], end:.12, throwAt:.04} : shakePlan(n);
+  // a cup that was put away comes back, and the dice are in it, before it moves
+  const wait = easy ? 0 : bpause(Math.max(scoop, wasDown ? 280 : 0));
 
-  setTimeout(()=>{
+  const out = ()=>{
     if(gen !== V.gen) return;                     // undone, quit, or a new game started
     if(!vOn()){ vGiveUp('turn moved on mid-shake'); return; }
+    V.cupGen = 0;
     cup.classList.add('hide');
     const layer = $('#dielayer');
     layer.innerHTML = '';
@@ -4644,7 +4692,25 @@ function vRoll(){
     }
     V.tick = 0;
     V.raf = requestAnimationFrame(vStep);
-  }, easy ? 40 : bpause(530));   // after the third shake's slam (shakeCup)
+  };
+  setTimeout(()=>{
+    if(gen !== V.gen) return;
+    shakeCup(n, plan);
+    cupShake(plan);
+    setTimeout(out, easy ? 40 : bpause(plan.throwAt * 1000));   // right after the last slam
+  }, wait);
+}
+// the dice left on the felt slide back to the mouth of the cup and drop in
+function vScoop(){
+  const b = vBox(), S = vSize(), x = (b.w/2 - S/2).toFixed(1), y = (b.h*.74 - S/2).toFixed(1);
+  V.dice.forEach(d=>{
+    const nd = d.node;
+    nd.onclick = null;
+    nd.style.transition = 'transform .3s cubic-bezier(.45,0,.85,.45), opacity .3s ease-in';
+    requestAnimationFrame(()=>{ nd.style.transform = `translate(${x}px,${y}px) scale(.45)`; nd.style.opacity = '0'; });
+  });
+  V.dice = [];
+  return 320;
 }
 /* Dice are square, so a round hit test was wrong in the one place it shows: two dice
    meeting corner-first passed the distance check while their corners plainly overlapped.
