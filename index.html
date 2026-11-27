@@ -2591,7 +2591,8 @@ function thud(d, vol){
    their name — and every throw wanders a shake either side of it. Then the stakes add more:
    a fat pot to lose, one or two dice left, hot dice on a live pot, a throw that could win it
    or the last round. On a big one there's a held beat before the last shake, and it lands
-   harder. Fast robots just give it the one. vRoll times the cup and the throw to this. */
+   harder. A robot on Faster gives it the one (and on Fastest none: see vRoll). vRoll times
+   the cup and the throw to this. */
 function shakeHabit(name){
   let h = 7;
   for(const ch of String(name || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -3080,7 +3081,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.29 beta';
-const BUILT   = '26:11:26-22:01:38';
+const BUILT   = '26:11:26-22:03:51';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4647,17 +4648,28 @@ function vRoll(){
 
   const gen = ++V.gen;
   V.lock = true;
-  V.cupGen = gen;                           // vChrome keeps the cup up while it's in use
   const cup = $('#cup'), wasDown = cup.classList.contains('hide');
-  // whatever is still on the felt goes back into the cup first
-  const scoop = V.dice.length ? vScoop() : 0;
-  cup.classList.remove('hide','shake');
+  /* A robot on Fastest doesn't shake at all, and on Faster gives the cup one shake only when
+     it's already out at the start of a turn: fetching the cup back for every throw is more
+     than those speeds have time for, so the dice just go. Less motion means no cup either,
+     only the sound of a single shake. */
+  const quick = curBot() && (botSpeed === 'fasterest' || (botSpeed === 'faster' && wasDown));
   const read = $('#vread');
-  read.classList.remove('tapme','bad'); read.onclick = null; read.textContent = 'shaking…';
+  read.classList.remove('tapme','bad'); read.onclick = null;
+  let plan = null, wait = 0;
+  if(easy || quick){
+    V.cupGen = 0;
+    read.textContent = 'rolling…';
+    if(easy) plan = {shakes:[{t:0, len:.12, v:1}], end:.12, throwAt:.04};
+  } else {
+    V.cupGen = gen;                               // vChrome keeps the cup up while it's in use
+    const scoop = V.dice.length ? vScoop() : 0;   // what's still on the felt goes back in first
+    cup.classList.remove('hide','shake');
+    read.textContent = 'shaking…';
+    plan = shakePlan(n);
+    wait = Math.max(scoop, wasDown ? 280 : 0);    // a cup that was put away comes back first
+  }
   vChrome();
-  const plan = easy ? {shakes:[{t:0, len:.12, v:1}], end:.12, throwAt:.04} : shakePlan(n);
-  // a cup that was put away comes back, and the dice are in it, before it moves
-  const wait = easy ? 0 : bpause(Math.max(scoop, wasDown ? 280 : 0));
 
   const out = ()=>{
     if(gen !== V.gen) return;                     // undone, quit, or a new game started
@@ -4693,11 +4705,14 @@ function vRoll(){
     V.tick = 0;
     V.raf = requestAnimationFrame(vStep);
   };
+  if(!plan){ setTimeout(out, bpause(40)); return; }
   setTimeout(()=>{
     if(gen !== V.gen) return;
     shakeCup(n, plan);
     cupShake(plan);
-    setTimeout(out, easy ? 40 : bpause(plan.throwAt * 1000));   // right after the last slam
+    // right after the last slam. The shake keeps its own time, robot or not: scaling it to
+    // the robot's speed would throw the dice out mid-shake.
+    setTimeout(out, easy ? 40 : plan.throwAt * 1000);
   }, wait);
 }
 // the dice left on the felt slide back to the mouth of the cup and drop in
