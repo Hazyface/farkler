@@ -873,6 +873,11 @@
   .vone[hidden]{display:none}
 
   /* the menu: players don't need the address and the build stamp, so they're behind a tap */
+  .vols{display:grid;gap:6px;margin-top:16px;padding:10px 14px 12px;border:1px solid var(--line);border-radius:14px}
+  .volhead{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .vol{display:grid;grid-template-columns:4.6em minmax(0,1fr) 3.2em;align-items:center;gap:10px;font-size:16px}
+  .vol input{width:100%;margin:0;height:30px;accent-color:var(--gold)}
+  .vol b{font-weight:600;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
   .diagbtn{display:block;margin:14px auto 0;background:none;color:var(--muted);
     font-size:14px;text-decoration:underline;text-underline-offset:3px}
   #menuOvl:not(.diagopen) #diag, #menuOvl:not(.diagopen) #swReset{display:none}
@@ -2138,6 +2143,11 @@
     <button class="btn wide" id="resumeBtn" style="margin-top:10px">↩️ Back to the game</button>
     <button class="btn ghost wide" id="newGameBtn" style="margin-top:10px">🎲 New game (same players)</button>
     <button class="btn ghost wide" id="quitBtn" style="margin-top:10px">⚙️ Settings &amp; players</button>
+    <div class="vols">
+      <span class="volhead">Volume</span>
+      <label class="vol" for="volDice"><span>Dice</span><input type="range" id="volDice" min="0" max="100" step="5"><b id="volDiceV"></b></label>
+      <label class="vol" for="volFx"><span>Effects</span><input type="range" id="volFx" min="0" max="100" step="5"><b id="volFxV"></b></label>
+    </div>
     <button class="diagbtn" id="diagBtn">About this version ›</button>
     <div class="diag" id="diag"></div>
     <button class="btn ghost wide" id="swReset" style="margin-top:10px;font-size:15px">🔄 Get the latest version</button>
@@ -2282,11 +2292,27 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
    SOUND — all synthesized, nothing to download
    ======================================================================= */
 let AC = null, soundOn = true;
+/* Two volume sliders in the menu: Dice (the shake, the spill, picking dice up) and Effects
+   (everything else). Kept 0–100; the gain is that squared, so the slider moves evenly to the
+   ear instead of doing next to nothing until the last third of its travel. */
+let VOL = {dice:100, fx:100};
+function applyVolumes(c){
+  c = c || AC;
+  if(!c || !c._dice) return;
+  c._dice.gain.value = Math.pow(VOL.dice / 100, 2);
+  c._fx.gain.value   = Math.pow(VOL.fx / 100, 2);
+}
+const fxOut   = c => c._fx   || c.destination;
+const diceOut = c => c._dice || c.destination;
 function ctx(){
   if(!AC || AC.state === 'closed'){
     AC = new (window.AudioContext || window.webkitAudioContext)();
     const c = AC;
     c.onstatechange = () => vLog('sound ' + c.state);
+    // two volumes: the dice, and everything else
+    c._dice = c.createGain(); c._dice.connect(c.destination);
+    c._fx = c.createGain();   c._fx.connect(c.destination);
+    applyVolumes(c);
   }
   // 'suspended' is the standard word for asleep. Safari has a second one, 'interrupted': what
   // the iPad leaves the audio in after it sleeps or a call takes the speaker. Only checking
@@ -2323,7 +2349,7 @@ function tone(o){
   g.gain.setValueAtTime(.0001, t);
   g.gain.exponentialRampToValueAtTime(v, t + .008);
   g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  osc.connect(g); g.connect(c.destination);
+  osc.connect(g); g.connect(fxOut(c));
   osc.start(t); osc.stop(t + dur + .03);
 }
 function noise(dur, vol, delay, freq, type){
@@ -2334,7 +2360,7 @@ function noise(dur, vol, delay, freq, type){
   const src = c.createBufferSource(); src.buffer = buf;
   const f = c.createBiquadFilter(); f.type = type||'bandpass'; f.frequency.value = freq||1600; f.Q.value = 1.2;
   const g = c.createGain(); g.gain.value = vol==null?.15:vol;
-  src.connect(f); f.connect(g); g.connect(c.destination);
+  src.connect(f); f.connect(g); g.connect(fxOut(c));
   src.start(t);
 }
 
@@ -2369,7 +2395,7 @@ function fart(o){
   lfoG.gain.value = R(.15,.45);
   lfo.connect(lfoG); lfoG.connect(g.gain);
 
-  osc.connect(lp); lp.connect(g); g.connect(c.destination);
+  osc.connect(lp); lp.connect(g); g.connect(fxOut(c));
   osc.start(t0); osc.stop(t0+dur+.05);
   lfo.start(t0);  lfo.stop(t0+dur+.05);
   if(o.wet) noise(dur*.75, .07, (o.delay||0)+.02, R(500,1100), 'lowpass');
@@ -2395,7 +2421,7 @@ function groan(d){
   const vib = c.createOscillator(), vg = c.createGain();
   vib.frequency.value = R(5,9); vg.gain.value = R(4,10);
   vib.connect(vg); vg.connect(osc.frequency);
-  osc.connect(f1); f1.connect(f2); f2.connect(g); g.connect(c.destination);
+  osc.connect(f1); f1.connect(f2); f2.connect(g); g.connect(fxOut(c));
   osc.start(t); osc.stop(t+dur+.05); vib.start(t); vib.stop(t+dur+.05);
 }
 function trombone(d){
@@ -2565,7 +2591,7 @@ function knock(d, vol, cutoff, dur, decay){
   const src = c.createBufferSource(); src.buffer = buf;
   const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff || 500; f.Q.value = .4;
   const g = c.createGain(); g.gain.value = vol;
-  src.connect(f); f.connect(g); g.connect(c.destination);
+  src.connect(f); f.connect(g); g.connect(diceOut(c));
   src.start(t);
 }
 /* The levels below are the mix picked on the sound board (started from "Soft thumps"): three
@@ -2585,7 +2611,7 @@ function thud(d, vol){
   g.gain.setValueAtTime(.0001, t);
   g.gain.exponentialRampToValueAtTime(.025 * vol, t + .004);
   g.gain.exponentialRampToValueAtTime(.0001, t + .05);
-  o.connect(g); g.connect(c.destination);
+  o.connect(g); g.connect(diceOut(c));
   o.start(t); o.stop(t + .07);
 }
 /* How a throw is shaken. Everyone has a habit — one, two or three shakes, seeded from
@@ -2813,25 +2839,27 @@ const ARCADE_S = {
 };
 
 /* -- the casino salon -- */
-// a vibraphone bar: a sine with its 4th and 10th partials, and the slow tremolo of the fan
+/* a mallet on a vibraphone bar: struck, and gone in under half a second. It used to hang on
+   for a second or two with the fan's tremolo wobbling across it, and a run of those warbling
+   sines was an office phone ringing. So no tremolo, a fast fall straight after the strike, a
+   short tail, and a soft knock of the mallet itself. Callers still say how long they'd like;
+   they get under half of it. */
 function vibe(f, d, dur, vol){
   if(!soundOn) return;
   const c = ctx(), t = c.currentTime + (d||0);
-  dur = dur || 1.2; vol = vol == null ? .11 : vol;
+  dur = Math.min(.5, (dur || 1.2) * .4); vol = vol == null ? .11 : vol;
   const g = c.createGain();
   g.gain.setValueAtTime(.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + .006);
+  g.gain.exponentialRampToValueAtTime(vol, t + .004);
+  g.gain.exponentialRampToValueAtTime(vol * .3, t + .07);
   g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  const trem = c.createOscillator(), tg = c.createGain();
-  trem.frequency.value = 5.2; tg.gain.value = vol * .3;
-  trem.connect(tg); tg.connect(g.gain);
-  [[1,1],[4,.14],[10,.03]].forEach(([m, a]) => {
+  [[1,1],[4,.1],[10,.02]].forEach(([m, a]) => {
     const o = c.createOscillator(), og = c.createGain();
     o.type = 'sine'; o.frequency.value = f*m; og.gain.value = a;
     o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + .05);
   });
-  g.connect(c.destination);
-  trem.start(t); trem.stop(t + dur + .05);
+  g.connect(fxOut(c));
+  noise(.012, vol * .5, d||0, 1800, 'lowpass');                     // the mallet
 }
 function vibes(freqs, gap, d, dur, vol){ freqs.forEach((f,i)=> vibe(f, (d||0) + i*(gap||0), dur, vol)); }
 // a clay chip set down on felt: a short dry click with a little ring in it
@@ -2840,10 +2868,10 @@ function chipClick(d, vol){
   tone({freq:R(2300,3200), dur:.045, delay:d||0, type:'sine', vol:.035});
 }
 function chipStack(n, d){ for(let i=0;i<n;i++) chipClick((d||0) + i*R(.045,.07), .08 + Math.random()*.05); }
-// the cashier's bell on the counter
+// the cashier's bell on the counter: one ding, cut short so it can't ring on like a phone
 function deskBell(d, vol){
   vol = vol || 1;
-  [[2093,.15,1.5],[2093*2.76,.045,.7],[2093*5.4,.018,.35]].forEach(([f,v,dur]) => tone({freq:f, dur, delay:d||0, type:'sine', vol:v*vol}));
+  [[2093,.12,.55],[2093*2.76,.04,.3],[2093*5.4,.015,.15]].forEach(([f,v,dur]) => tone({freq:f, dur, delay:d||0, type:'sine', vol:v*vol}));
 }
 // the ball running round the wheel, slowing, and dropping into a pocket
 function roulette(d, n){
@@ -2890,11 +2918,11 @@ const CASINO_S = {
     cork();
     vibes([523,659,784,988,1175,1568], .09, .25, 1.6, .09);     // a major ninth, opened out
     chipStack(12, .9);
-    deskBell(1.6); deskBell(1.9, .7);
+    deskBell(1.6);
   },
   hot(){ for(let i=0;i<14;i++) chipClick(i*.022, .06); vibes([784,988,1175,1568], .06, .3, 1.2, .08); },   // a riffle of chips
   offer(){ vibes([784,1047], .12, 0, .9, .09); },
-  lastCall(){ deskBell(0); deskBell(.3); },
+  lastCall(){ deskBell(0); vibe(392, .2, .5, .08); },          // one ding: two was a phone
   ride(){ chipStack(4); vibes([659,784,988,1319], .07, .2, 1.1, .08); },
   farkle(wasRiding){
     pick([
@@ -3081,7 +3109,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.29 beta';
-const BUILT   = '26:11:26-22:18:13';
+const BUILT   = '26:11:26-22:21:25';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -5543,6 +5571,17 @@ $('#soundBtn').onclick = () => {
   if(soundOn) S.tap();
   LS.set("farkler.sound", soundOn ? "1":"0");
 };
+const VOLS = [['dice', 'volDice'], ['fx', 'volFx']];
+function volGet(k){ const v = parseFloat(LS.get('farkler.vol.' + k)); return isFinite(v) ? Math.max(0, Math.min(100, v)) : 100; }
+function paintVols(){ VOLS.forEach(([k, id]) => { $('#' + id).value = VOL[k]; $('#' + id + 'V').textContent = VOL[k] + '%'; }); }
+VOLS.forEach(([k, id]) => {
+  const inp = $('#' + id);
+  inp.oninput = () => {
+    VOL[k] = +inp.value; applyVolumes(); LS.set('farkler.vol.' + k, String(VOL[k]));
+    $('#' + id + 'V').textContent = VOL[k] + '%';
+  };
+  inp.onchange = () => { if(k === 'dice') clatter(3); else S.score('one'); };   // a taste of the new level
+});
 $('#rulesBtn').onclick = () => { S.tap(); $('#rulesOvl').classList.add('on'); };
 $('#closeRules').onclick = () => { S.tap(); $('#rulesOvl').classList.remove('on'); };
 $('#menuBtn').onclick = () => { S.tap(); refreshDiag(); $('#menuOvl').classList.remove('diagopen'); $('#menuOvl').classList.add('on'); };
@@ -5739,6 +5778,7 @@ function load(){
 
 /* ---------- boot ---------- */
 soundOn = LS.get("farkler.sound") !== "0";
+VOL = {dice: volGet('dice'), fx: volGet('fx')}; paintVols();
 paintSound();
 document.body.insertAdjacentHTML('afterbegin', diceSprite());
 loadRoster();
