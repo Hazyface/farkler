@@ -2933,7 +2933,7 @@ const SAVE = 'farkler.v1', ROSTER = 'farkler.roster', RULES = 'farkler.rules', V
 const SPEEDS = {
   normal:    {name:'Normal',    icon:'▶️',  tag:'watch it play',   pause:1,   phys:1},
   faster:    {name:'Faster',    icon:'⏩',  tag:'gets on with it',  pause:.42, phys:2},
-  fasterest: {name:'Fasterest', icon:'⏭️',  tag:'blink and it\u2019s over', pause:.1,  phys:6}
+  fasterest: {name:'Fastest',   icon:'⏭️',  tag:'blink and it\u2019s over', pause:.1,  phys:6}
 };
 const SPEEDK = 'farkler.botspeed';
 let botSpeed = SPEEDS[LS.get(SPEEDK)] ? LS.get(SPEEDK) : 'normal';
@@ -2952,8 +2952,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.15 beta';
-const BUILT   = '26:11:26-17:12:49';
+const VERSION = '0.9.16 beta';
+const BUILT   = '26:11:26-17:16:06';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
