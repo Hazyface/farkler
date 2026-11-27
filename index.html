@@ -2091,7 +2091,7 @@
       <ul>
         <li>Tap the 🤖 beside a name on the setup screen and the app plays that seat. It rolls on
             the felt whether or not anyone else is, since it can't pick up the dice on your table.</li>
-        <li><b>🐢 Careful</b> — picks its dice well, then quits while it's ahead. Stops on three.</li>
+        <li><b>🐢 Careful</b> — picks its dice well, then quits while it's ahead, even with dice left over.</li>
         <li><b>🤖 Steady</b> — plays it straight: it rolls whenever rolling is worth more than banking.</li>
         <li><b>😈 Gambler</b> — leaves dice on the table for the chance of a bigger throw, rolls on two,
             and now and then goes for it on one. It farkles nearly twice as often as the others.</li>
@@ -2100,11 +2100,12 @@
             it forgets strategy and just grabs whatever scores.</li>
         <li>All of them work out that a 1 with three 2s is worth more as <em>just the 1</em> — 100 points
             and five dice to throw beats 300 points and two.</li>
-        <li>Three dice score seven throws in ten, so <b>nobody hands over three or more</b> — they
-            stand up and throw them, whatever the pot, target crossed or not. What you get offered
-            comes with one or two dice behind it, not a handful.</li>
-        <li>Except the 🐢, which will sit on three if the pot is under 1,200 — and even then only
-            half the time. It quits while it's ahead; that's the whole of it.</li>
+        <li>Three dice score seven throws in ten, so leaving three or more for the next player is a
+            gift. The 🤖 and 😈 never do it: they stand up and throw them, whatever the pot.</li>
+        <li>The 🐢 will, for a <b>big one</b>: it banks 1,000 or more with three dice left, or 2,000
+            or more with four, <b>if it's ahead of the next player</b>. Even if they ride the whole
+            pot home, they're still behind. The 🤪 does the same on a careful day, and on a
+            sensible one banks 1,500 or more with three left.</li>
         <li>The 😈 dithers on the small ones: under 500 with a die or two left it tosses a coin
             to throw again, and again on what that leaves. Over 500 it banks like everyone else.</li>
         <li>Nobody can ride until <em>everyone</em> is on the board, so while anybody is still
@@ -3080,7 +3081,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.29 beta';
-const BUILT   = '26:11:26-22:08:51';
+const BUILT   = '26:11:26-22:18:13';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -5022,8 +5023,10 @@ document.addEventListener('visibilitychange', ()=>{
 /* Temperament, in plain numbers, on top of the arithmetic below.
 
    sits      the most dice it will ever sit down on and leave for the next player. Three dice
-             score seven throws in ten and nobody hands a throw that easy over with a pot
-             behind it — except the 🐢, and only under sitUnder, and only sitOdds of the time.
+             score seven throws in ten, so handing them over with a pot behind them is a gift.
+   lock      the exception, for the cautious: dice left → the pot it takes to bank anyway and
+             leave them. Only when it's ahead of the next player, so that even riding the whole
+             pot home leaves them behind; a lead plus a fortune in the book beats a 72% throw.
    push      the 😈 alone stands back up on this many dice or fewer when the pot is under
              pushUnder — pushOdds of the time, and again on whatever that leaves, chasing the
              clean sweep back to a fresh six.
@@ -5032,7 +5035,7 @@ document.addEventListener('visibilitychange', ()=>{
              it's holding at least this many dice. Six means only a clean sweep keeps it up. */
 const BOTS = {
   careful:   {name:'Careful',  icon:'🐢', tag:'quits while ahead',
-              bias:1.24, nerve:0,   tempt:1,    sits:3, sitUnder:1200, sitOdds:.5, onBoard:6},
+              bias:1.24, nerve:0,   tempt:1,    sits:2, lock:{3:1000, 4:2000}, onBoard:6},
   steady:    {name:'Steady',   icon:'🤖', tag:'plays the odds',
               bias:1.02, nerve:.06, tempt:.85,  sits:2, onBoard:6},
   gambler:   {name:'Gambler',  icon:'😈', tag:'rolls on two',
@@ -5047,7 +5050,9 @@ const BOTS = {
 const WILD = [0.72, 0.82, 0.92, 1.02, 1.14, 1.30, 1.45];
 function botMoodFor(){
   const bias = pick(WILD), greedy = Math.random() < .17;
-  return {bias, nerve:R(0,.4), tempt:R(.6,.9), greedy,
+  // on a careful day it banks a big one like the 🐢 does; on a sensible one, a bigger one
+  const lock = greedy ? null : bias >= 1.3 ? {3:1000, 4:2000} : bias >= 1.14 ? {3:1500} : null;
+  return {bias, nerve:R(0,.4), tempt:R(.6,.9), greedy, lock,
           mood: greedy      ? 'is just grabbing whatever scores 🤲'
               : bias >= 1.3 ? 'is playing it safe today 😇'
               : bias >= 1.14? 'is being sensible for once 🙂'
@@ -5245,9 +5250,10 @@ function botDecide(b, n, pot){
   // what keeps the 🐢 slower to burn a handful down than the 😈.
   if(roll) return true;
   if(!botHandsOn(pot)) return false;           // nobody to leave it to, so banking costs nothing
+  // a big pot and a lead over whoever's next: the cautious ones take it, dice and all
+  const next = G.players[(G.cur + 1) % G.players.length];
+  if(b.lock && b.lock[n] && pot >= b.lock[n] && t > total(next)) return false;
   if(n > b.sits) return true;                  // more dice than it will sit on: stand up, throw them
-  // the one handful it will sit on, it sits on for a small pot and the toss of a coin
-  if(n === b.sits && b.sitUnder) return pot >= b.sitUnder || Math.random() >= b.sitOdds;
   return botCost(n, pot, b) < GIVEAWAY * botGift(n, pot, b);
 }
 
