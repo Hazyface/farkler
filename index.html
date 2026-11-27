@@ -96,7 +96,11 @@
   .screen.on{display:flex}
 
   /* ---------------- SETUP ---------------- */
-  #setup{overflow-y:auto;padding:22px 16px 40px;align-items:center}
+  /* In a home-screen app the page runs under the status bar and the home bar, so setup starts
+     below the one and ends above the other, and keeps clear of the notch held sideways */
+  #setup{overflow-y:auto;align-items:center;
+         padding:calc(22px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+                 calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px))}
   .logo{text-align:center;margin:14px 0 4px}
   .logo h1{
     margin:0;font-family:var(--distress);font-weight:700;font-size:clamp(36px,10.5vw,74px);line-height:1.05;
@@ -2932,8 +2936,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.11 beta';
-const BUILT   = '26:11:26-17:01:35';
+const VERSION = '0.9.12 beta';
+const BUILT   = '26:11:26-17:02:27';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
