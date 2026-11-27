@@ -302,6 +302,8 @@
   tr.thisrow td.turnno{background:var(--gold);color:#14211c;font-weight:700}
   /* what a farkle cost, beside the skull, and the total of it along the foot of the sheet */
   td.farkle .lost{font-size:.62em;font-weight:700;margin-left:3px;color:var(--red);vertical-align:.15em}
+  /* what a farkle threw away is struck through, not subtracted: nobody's score goes down */
+  td.farkle .lost, .lostrow .lostamt{text-decoration:line-through;text-decoration-thickness:.09em}
   .lostrow td{border-top:2px solid rgba(239,75,75,.45);background:#231d1e;color:var(--red);font-weight:700;font-size:15px}
   .lostrow td small{display:block;font-size:10px;font-weight:600;color:var(--muted)}
   .lostrow td.turnno{background:#231d1e;font-size:14px}
@@ -2992,8 +2994,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.22 beta';
-const BUILT   = '26:11:26-20:20:10';
+const VERSION = '0.9.23 beta';
+const BUILT   = '26:11:26-20:28:18';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3554,7 +3556,7 @@ function render(){
       if(r < p.turns.length){
         const v = p.turns[r], rode = p.rode && p.rode[r] ? ' 🎠' : '';
         const lost = (p.lost && p.lost[r]) || 0;
-        const cell = v === 0 ? '<span class="sk">💀</span>' + (lost ? `<span class="lost">−${lost}</span>` : '') : v;
+        const cell = v === 0 ? '<span class="sk">💀</span>' + (lost ? `<span class="lost">${lost}</span>` : '') : v;
         h += `<td class="${v===0 ? 'farkle':''}">${cell}<small>${rode}</small></td>`;
       } else if(i===G.cur && r===curRow && !G.over){
         h += `<td class="live${G.riding ? ' riding':''}">${G.pot || '—'}</td>`;
@@ -3569,7 +3571,7 @@ function render(){
     h += '<tfoot><tr class="lostrow"><td class="turnno" title="Points farkled away">💀</td>';
     G.players.forEach((p, i) => {
       const n = p.turns.filter(v => v === 0).length;
-      h += `<td title="Points farkled away">${lostBy[i] ? '−' + fmt(lostBy[i]) : '0'}` +
+      h += `<td title="Points farkled away">${lostBy[i] ? '<span class="lostamt">' + fmt(lostBy[i]) + '</span>' : '0'}` +
            `<small>${n} farkle${n === 1 ? '' : 's'}</small></td>`;
     });
     h += '</tr></tfoot>';
