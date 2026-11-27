@@ -21,6 +21,10 @@
     try{ t = localStorage.getItem('farkler.theme') || 'felt'; m = localStorage.getItem('farkler.mode') || 'auto'; }catch(e){}
     if(!(t in FONTS)) t = 'felt';
     const dark = m === 'dark' || (m !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    // a home-screen app, however it got there: iOS only answers display-mode for apps with a
+    // web manifest, which Farkler has none of, so navigator.standalone is the one that counts
+    if(navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)
+      document.documentElement.classList.add('homeapp');
     // .felt is the dice board's own class, so the felt theme goes by feltlook on <html>
     document.documentElement.classList.add(t === 'felt' ? 'feltlook' : t, dark ? 'dark' : 'light');
     if(FONTS[t]){
@@ -67,14 +71,17 @@
      in a full-screen web app is painted white */
   html{height:100%;background:#0a1210}
   body{height:100%}
-  /* A home-screen app on an iPhone can come back from being turned sideways (or from the
-     keyboard) a status bar short: iOS reports a screen shorter than it is, the page ends early
-     and leaves an empty strip under the buttons. A home-screen app is the whole screen, so it
-     takes its height from the screen itself, and the screens size to the body, not to iOS. */
-  @media (display-mode: standalone){
-    html, body{height:100vh}
-    @supports (height:100lvh){ html, body{height:100lvh} }
-    body{position:relative}
+  /* iOS 26 draws a home-screen app from the top of the screen, under the see-through status
+     bar, but stops 100%, dvh and svh a status bar short of the bottom: the page ends early and
+     leaves an empty strip under the buttons. Only lvh still measures the whole screen, so a
+     home-screen app takes its height from that, the screens size to the body rather than to
+     what iOS reports, and the sheets that dim the screen reach the bottom too. */
+  html.homeapp, html.homeapp body{height:100vh}
+  html.homeapp body{position:relative}
+  html.homeapp .ovl{bottom:auto;height:100vh}
+  @supports (height:100lvh){
+    html.homeapp, html.homeapp body{height:100lvh}
+    html.homeapp .ovl{height:100lvh}
   }
   body{
     margin:0;
@@ -2936,8 +2943,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.12 beta';
-const BUILT   = '26:11:26-17:02:27';
+const VERSION = '0.9.13 beta';
+const BUILT   = '26:11:26-17:07:30';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -5290,6 +5297,19 @@ $('#rulesBtn').onclick = () => { S.tap(); $('#rulesOvl').classList.add('on'); };
 $('#closeRules').onclick = () => { S.tap(); $('#rulesOvl').classList.remove('on'); };
 $('#menuBtn').onclick = () => { S.tap(); refreshDiag(); $('#menuOvl').classList.remove('diagopen'); $('#menuOvl').classList.add('on'); };
 $('#diagBtn').onclick = () => { S.tap(); $('#menuOvl').classList.toggle('diagopen'); };
+// the screen, the page, and the two heights iOS can disagree about — if a strip ever shows
+// under the app again, this line says which one came up short
+function screenReport(){
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;left:-9px;top:0;width:1px;height:100vh;visibility:hidden';
+  document.body.append(probe);
+  const vh = probe.offsetHeight;
+  probe.style.height = '100lvh';
+  const lvh = probe.style.height === '100lvh' ? probe.offsetHeight : 0;   // older iOS has no lvh
+  probe.remove();
+  const app = $('#game').getBoundingClientRect().height || $('#setup').getBoundingClientRect().height;
+  return `${screen.width}×${screen.height} · page ${innerWidth}×${innerHeight} · vh ${vh} · lvh ${lvh || 'n/a'} · app ${Math.round(app)}`;
+}
 // tells you what address this copy is running from and whether it can survive the server sleeping
 function refreshDiag(){
   const secure = window.isSecureContext;
@@ -5307,6 +5327,7 @@ function refreshDiag(){
     `<div>\u00a9 2026 Aaron Tipton</div>` +
     `<div><b>Address</b> ${esc(location.href)}</div>` +
     `<div><b>Launched</b> ${standalone ? 'from the Home Screen' : 'in the browser'}</div>` +
+    `<div><b>Screen</b> ${screenReport()}</div>` +
     `<div><b>Offline copy</b> ${sw}</div>` +
     (secure ? '' : `<div class="warn">Open this as <b>http://localhost:PORT/</b> or over https — an IP address can't save an offline copy.</div>`) +
     `<div><b>Board</b> ${boardState()}</div>` +
