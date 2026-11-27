@@ -283,6 +283,17 @@
   td.turnno{background:#1a2521;color:var(--muted);font-size:14px;width:34px;min-width:34px}
   /* fixed columns: every player gets the same share, so a long name can't squeeze the last one */
   #grid{table-layout:fixed}
+  /* a crowded table: the short form for everyone but the player who's up (see fitColumns) */
+  thead th .ini{display:none;font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #grid.tight th, #grid.tight td{min-width:0}
+  #grid.tight thead th:not(.act) .nm, #grid.tight thead th:not(.act) .pemoji, #grid.tight thead th:not(.act) .need{display:none}
+  #grid.tight thead th:not(.act) .ini{display:block}
+  #grid.tight thead th:not(.act) .tot{font-size:15px}
+  #grid.tight tr > :first-child{position:-webkit-sticky;position:sticky;left:0;z-index:3}
+  #grid.tight thead tr > :first-child{z-index:4}
+  #grid.tight td.farkle:has(.lost) .sk{display:none}
+  #grid.tight .lostrow td{font-size:13px}
+  #grid.tight .lostrow td small{font-size:9px}
   #grid tr > :first-child{width:34px}
   td.live{background:rgba(255,203,71,.14);font-weight:700;color:var(--gold)}
   td.farkle{color:var(--red);font-weight:700}
@@ -950,7 +961,7 @@
     .pot small{font-size:9px}
     .vrow{margin-top:4px}
     /* the keypad: the 1 and the 5 down its left, everything else in rows that share the height */
-    #game:not(.virtual) .pad{display:grid;grid-template-columns:minmax(104px,24%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+    #game:not(.virtual):not(.over):not(.peek) .pad{display:grid;grid-template-columns:minmax(104px,24%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
       gap:7px;overflow:hidden;padding:5px 6px 4px}
     #game .padleft{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);margin:0;height:100%;gap:6px}
     #game .padleft .sbtn.huge{height:100%;overflow:hidden;padding:3px;flex-direction:column;gap:0}
@@ -1664,7 +1675,9 @@
   html.velvet .vdie.sel .ring{border-color:#f2d99a;box-shadow:0 0 18px rgba(242,217,154,.85)}
   html.velvet .vdie.botpick .ring{border-color:#ffffff;box-shadow:0 0 16px rgba(255,255,255,.8)}
   html.velvet .vchip{font-size:0;background:#1b1517;border:1px solid #cfa960;border-radius:50%;color:#f0d9a2}
-  html.velvet .vchip::before{font:600 18px/1 var(--figures)}
+  /* centred on the glyph itself, not on Bodoni's tall line: the box is trimmed to cap height
+     and baseline, so the ? sits in the middle of its chip */
+  html.velvet .vchip::before{font:600 18px/1 var(--figures);display:block;text-box:trim-both cap alphabetic}
   html.velvet #comboBtn::before{content:"?"}
   html.velvet #houseBtn::before{content:"+";font-size:22px}
   @media (min-width:740px){ html.velvet .vchip::before{font-size:22px} }
@@ -2955,8 +2968,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.17 beta';
-const BUILT   = '26:11:26-19:52:14';
+const VERSION = '0.9.18 beta';
+const BUILT   = '26:11:26-20:07:12';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3465,6 +3478,7 @@ function render(){
   const chasing = G.lastCaller !== null;                       // the last round is on
   const leadTot = chasing ? total(G.players[G.lastCaller]) : 0;
 
+  const shortNames = shortLabels(G.players.map(p => p.name));
   let h = '<thead><tr><th></th>';
   G.players.forEach((p,i)=>{
     const t = total(p);
@@ -3478,6 +3492,7 @@ function render(){
     h += `<th data-p="${i}" title="Change icon" class="${i===G.cur && !G.over ? 'act':''}">
             <span class="phead">
               <span class="pinfo">
+                <span class="ini">${p.emoji} ${esc(shortNames[i])}</span>
                 <span class="nm">${esc(p.name)}</span>
                 <span class="tot">${fmt(t)}</span>${gap}
               </span>
@@ -3492,7 +3507,7 @@ function render(){
       if(r < p.turns.length){
         const v = p.turns[r], rode = p.rode && p.rode[r] ? ' 🎠' : '';
         const lost = (p.lost && p.lost[r]) || 0;
-        const cell = v === 0 ? '💀' + (lost ? `<span class="lost">−${lost}</span>` : '') : v;
+        const cell = v === 0 ? '<span class="sk">💀</span>' + (lost ? `<span class="lost">−${lost}</span>` : '') : v;
         h += `<td class="${v===0 ? 'farkle':''}">${cell}<small>${rode}</small></td>`;
       } else if(i===G.cur && r===curRow && !G.over){
         h += `<td class="live${G.riding ? ' riding':''}">${G.pot || '—'}</td>`;
@@ -3582,6 +3597,7 @@ function render(){
   if(G.over) $('#game').classList.remove('peek');
   $('#game').classList.toggle('over', !!G.over);
   $('#sheetBtn').style.display = G.over ? 'none' : '';
+  fitColumns();          // measured now that the end-of-game or sheet view has taken its space
   // nothing bankable, not on the board yet, riding a pot you haven't scored on, or it isn't
   // your table at all — the felt board re-decides this for itself in vChrome
   $('#bankBtn').disabled = !!curBot() || !G.pot || shortOfBoard(G.pot) || ridingUnearned();
@@ -3594,6 +3610,50 @@ function render(){
 /* On a phone the running sheet is the header and three turns, whatever's in it: the turn
    being played and the two before it. Pinned to that height from the first turn, so the game
    under it never gets squeezed as the rows come in. The full sheet is one tap away. */
+/* A crowded table. Past the point where every column can show a name and a total, everyone
+   but the player who's up goes down to their face and initials, the player who's up keeps a
+   column wide enough for a name, and if that's still more than the screen the sheet scrolls
+   sideways, keeping the player who's up in view with the turn numbers pinned at the left. */
+const COL_READABLE = 76, COL_NARROW = 56, COL_UP = 124;
+// "Rollerbot 2" → "R2", "Gaius" → "G"; any still alike get their seat number
+function shortLabels(names){
+  const one = n => {
+    const w = String(n || '?').trim().split(/\s+/);
+    const a = (Array.from(w[0] || '?')[0] || '?').toUpperCase();
+    const b = w[1] ? (/^\d+$/.test(w[1]) ? w[1] : (Array.from(w[1])[0] || '').toUpperCase()) : '';
+    return a + b;
+  };
+  const out = names.map(one);
+  return out.map((s, i) => out.filter(x => x === s).length > 1 ? s + (i + 1) : s);
+}
+function fitColumns(){
+  const grid = $('#grid'), gw = document.querySelector('.gridwrap');
+  if(!G || !grid || !gw) return;
+  const n = G.players.length, first = grid.querySelector('tr > :first-child');
+  // less a pixel for the outer edge of the collapsed borders, which the table adds on top
+  const firstW = first ? Math.ceil(first.getBoundingClientRect().width) : 30, avail = gw.clientWidth - firstW - 1;
+  const tight = n > 1 && avail / n < COL_READABLE;
+  grid.classList.toggle('tight', tight);
+  const old = grid.querySelector('colgroup');
+  if(old) old.remove();
+  if(!tight){ grid.style.width = ''; gw.scrollLeft = 0; return; }
+  const up = G.over ? -1 : G.cur, rest = up >= 0 ? n - 1 : n;
+  // everyone else narrow, the player who's up takes whatever's left (never less than a name's
+  // worth): exactly the width of the screen when it fits, a sideways scroll when it can't
+  const w = Math.max(COL_NARROW, Math.floor((avail - (up >= 0 ? COL_UP : 0)) / rest));
+  const upW = up >= 0 ? Math.max(COL_UP, avail - rest * w) : 0;
+  const cg = document.createElement('colgroup');
+  cg.innerHTML = `<col style="width:${firstW}px">` +
+    G.players.map((p, i) => `<col style="width:${i === up ? upW : w}px">`).join('');
+  grid.prepend(cg);
+  grid.style.width = (firstW + upW + rest * w) + 'px';
+  const th = grid.querySelector('thead th.act');
+  if(th){
+    const l = th.offsetLeft - firstW, r = th.offsetLeft + th.offsetWidth;
+    if(l < gw.scrollLeft) gw.scrollLeft = Math.max(0, l);
+    else if(r > gw.scrollLeft + gw.clientWidth) gw.scrollLeft = r - gw.clientWidth;
+  }
+}
 function isPhone(){ return matchMedia('(max-width:500px)').matches; }
 function pinSheet(){
   const gw = document.querySelector('.gridwrap');
@@ -4721,7 +4781,7 @@ window.addEventListener('resize', ()=>{
     if(vOn() && !V.raf && !V.lock) vSync();
     else if(vOn()) vCup();                  // mid-throw: the cup still has to fit the new felt
     if(G && (G.over || peeking())) drawChart();   // the graph is measured in pixels too
-    if(G) pinSheet();                             // a phone turned on its side isn't a phone any more
+    if(G){ fitColumns(); pinSheet(); }            // a phone turned on its side isn't a phone any more
   }, 140);
 });
 
