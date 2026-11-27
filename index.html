@@ -3098,8 +3098,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.29 beta';
-const BUILT   = '26:11:26-22:40:40';
+const VERSION = '0.9.30 beta';
+const BUILT   = '26:11:27-11:03:29';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3398,7 +3398,7 @@ function startGame(list, opts){
     riding:false     // this turn was picked up from the table
   };
   $('#game').classList.remove('peek');
-  past = []; future = [];
+  past = []; future = []; botHand = false;
   vAbort();
   $('#winOvl').classList.remove('on');
   $('#callOvl').classList.remove('on');
@@ -4163,15 +4163,17 @@ function showLastCall(kind, callerIdx){
 $('#callGo').onclick = () => {
   S.tap();
   $('#callOvl').classList.remove('on');
-  botHold = false;                  // now they can come at you
+  botHold = botHand;                // now they can come at you (unless you'd paused them)
   vChrome();                        // clear the parked line off the felt before it plays
   botKick(420);
 };
 
 function nextPlayer(){
-  botStop(); botHold = false; botMood = null;
+  const hand = botHold && botHand;
+  botStop(); botHold = botHand = false; botMood = null;
   G.cur = (G.cur + 1) % G.players.length;
   if(G.lastCaller !== null && G.cur === G.lastCaller){ endGame(); return; }
+  botHold = botHand = hand && !!curBot();      // a pause by hand holds the next robot; a person's turn lets it go
   render(); save();
   $('#pad').scrollTop = 0;   // the big 1 and 5 buttons greet the next player
   setTimeout(()=> { if(G && !G.over) S.turn(); }, bpause(750));
@@ -5011,7 +5013,7 @@ function vWatchdog(){
     vSettled();
   } else { V.lock = false; vSync(); }
   // …and whoever was waiting on it. Not while last call is up: that is a real park.
-  if(curBot() && !$('#callOvl').classList.contains('on')){
+  if(curBot() && !botHand && !$('#callOvl').classList.contains('on')){
     botHold = false;
     // say so, or the bar keeps showing the parked line it was left on and the recovery
     // looks exactly like the freeze it just undid
@@ -5285,7 +5287,9 @@ function botDecide(b, n, pot){
 
 /* ---- playing it out, slowly enough to watch ---- */
 const BOT = {say:'', gen:0};
-let botHold = false, botPrimed = false, botMood = null;
+// botHand: the hold was asked for on the bar. It holds the table, not just the turn: at Fastest
+// a turn can be over before the tap lands, so the next robot up waits instead.
+let botHold = false, botHand = false, botPrimed = false, botMood = null;
 
 function botOf(i){
   const p = G && G.players[i];
@@ -5317,8 +5321,8 @@ function botWait(ms, fn){
 function botPause(on){
   if(!curBot()) return;
   S.tap();
-  if(on){ vLog('paused by hand'); botHold = true; botStop(); }
-  else { vLog('played on by hand'); botHold = false; botKick(120); }
+  if(on){ vLog('paused by hand'); botHold = botHand = true; botStop(); }
+  else { vLog('played on by hand'); botHold = botHand = false; botKick(120); }
   vChrome(); save();
 }
 function paintBotBar(){
@@ -5326,12 +5330,17 @@ function paintBotBar(){
   if(!G || !curBot()){ b.innerHTML = ''; return; }
   const name = esc(G.players[G.cur].name);
   b.classList.toggle('paused', !!botHold);
-  b.innerHTML = botHold
+  const html = botHold
     ? `<span class="bb-who">${name} is paused</span><span class="bb-go">▶ Play</span>`
     : `<span class="bb-who">🤖 ${name}’s turn</span><span class="bb-go">⏸ Pause</span>`;
+  // only when it changes: redrawn under a press, the click that follows never arrives
+  if(b._html !== html){ b._html = html; b.innerHTML = html; }
   b.setAttribute('aria-label', botHold ? `Let ${G.players[G.cur].name} play on` : `Pause ${G.players[G.cur].name}`);
 }
-$('#botBar').onclick = () => botPause(!botHold);
+// on the press, not the click: a fast robot moves on under a slow click
+let botBarAt = 0;
+$('#botBar').onpointerdown = e => { if(e.button) return; botBarAt = performance.now(); botPause(!botHold); };
+$('#botBar').onclick = () => { if(performance.now() - botBarAt > 1000) botPause(!botHold); };   // keys, VoiceOver
 function botSay(html){ BOT.say = html; if(curBot()) vChrome(); }
 function botName(){ return esc(G.players[G.cur].name); }
 function botKick(delay){
@@ -5372,7 +5381,9 @@ function botMove(b){
   if(!b || V.lock || V.raf || !V.dice.length) return;
   const vals = V.dice.map(d => d.v);
   const opts = botKeeps(countsOf(vals), vals.length);
-  if(!opts.length) return;                         // dead throw — the farkle timer owns this
+  // a dead throw. The farkle timer owns it while the board is bolted; unbolted, nobody does
+  // (a game picked back up mid-stare, a board the watchdog let go), so call it here
+  if(!opts.length){ vFarkle(); return; }
   const plan = botPlan(b, opts, G.pot);
   const idx = [], want = plan.keep.slice();
   vals.forEach((v,i) => { if(want[v] > 0){ want[v]--; idx.push(i); } });
