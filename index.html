@@ -2943,8 +2943,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.13 beta';
-const BUILT   = '26:11:26-17:07:30';
+const VERSION = '0.9.14 beta';
+const BUILT   = '26:11:26-17:08:53';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4296,6 +4296,7 @@ function vChrome(){
       read.onclick = () => botPause(false);
     } else if(BOT.say) read.innerHTML = BOT.say;
     paintBotBar();
+    $('#oneBtn').hidden = true;                  // the keep-one offer is a person's, never a robot's
     roll.disabled = bank.disabled = true;
     $('#bankSub').textContent = G.pot ? `${fmt(total(me))} → ${fmt(total(me) + G.pot)}` : '';
     return;
