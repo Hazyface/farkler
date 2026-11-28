@@ -663,6 +663,13 @@
          text-shadow:0 4px 18px rgba(0,0,0,.8), 0 0 40px rgba(0,0,0,.6)}
   #toast.show{animation:toast 1.2s ease forwards}
 
+  /* Balanced ragged lines, as a typesetter would have them: two even lines rather than one the
+     width of the app and a word left over. Short, centred or headline text is balanced; running
+     text only has its last line looked after, since balancing a paragraph just makes it narrow. */
+  #toast, h1, h2, h3, .hint, .fhint, .mode .md, .lvl .ld, .btn, .act, .ridebtn .rsub, .who .wsub,
+  .sheet > div, .stq, .stopts small, .stopts b, .stempty, .stsum, .hg .ho, .rchip, #callRule, #upd button{text-wrap:balance}
+  .rules li, .rules p, .diag{text-wrap:pretty}
+
   /* a newer copy is on the server — offered, never forced on a game in progress */
   #upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);
        z-index:55;display:none;align-items:center;gap:4px;max-width:calc(100% - 32px);
@@ -3331,8 +3338,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.41 beta';
-const BUILT   = '26:11:28-15:24:30';
+const VERSION = '0.9.42 beta';
+const BUILT   = '26:11:28-15:31:59';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4569,8 +4576,65 @@ function nextPlayer(){
   botKick(900);
 }
 function bump(node){ node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); }
+// an emoji stays on the line of the word it goes with
+const tied = s => String(s).replace(/ (?=\p{Extended_Pictographic})/gu, '\u00A0')
+                           .replace(/^(\p{Extended_Pictographic}\uFE0F?) /u, '$1\u00A0');
+// Safari before 17.5 can't balance lines, so there it's done by hand: the narrowest the text can
+// be set without taking another line is the width its lines come out even at
+const BALANCES = !!(window.CSS && CSS.supports && CSS.supports('text-wrap', 'balance'));
+function evenLines(t){
+  t.style.width = '';
+  const lh = parseFloat(getComputedStyle(t).lineHeight) || 1, lines = () => Math.round(t.offsetHeight / lh), n = lines();
+  if(n < 2) return;
+  let lo = 0, hi = t.offsetWidth;
+  while(hi - lo > 1){
+    const mid = (lo + hi) / 2;
+    t.style.width = mid + 'px';
+    if(lines() > n || t.scrollWidth > t.clientWidth + 1) lo = mid; else hi = mid;
+  }
+  t.style.width = Math.ceil(hi) + 'px';
+}
+// the width of each line a shout came out on
+function lineWidths(t){
+  const r = document.createRange(), by = [];
+  r.selectNodeContents(t);
+  [...r.getClientRects()].forEach(b => {
+    const mid = b.top + b.height / 2, L = by.find(o => Math.abs(o.mid - mid) < b.height * .4);
+    if(L){ L.l = Math.min(L.l, b.left); L.r = Math.max(L.r, b.right); } else by.push({mid, l: b.left, r: b.right});
+  });
+  return by.map(o => o.r - o.l);
+}
+/* A shout is one line, or two that match. Two short words can't make two even lines however
+   they're broken, so it takes the biggest size that comes out right rather than the one size
+   that doesn't; if none does, the evenest of them. */
+function evenToast(t){
+  t.style.fontSize = t.style.width = t.style.letterSpacing = '';
+  const cs = getComputedStyle(t), full = parseFloat(cs.fontSize), track = (parseFloat(cs.letterSpacing) || 0) / full;
+  const set = k => {
+    t.style.width = '';
+    t.style.fontSize = k === 1 ? '' : (full * k).toFixed(1) + 'px';
+    t.style.letterSpacing = k < .9 && track > .03 ? '.03em' : '';   // loose tracking goes before size does
+    if(!BALANCES) evenLines(t);
+  };
+  let best = [1, 0];
+  for(let k = 1; k > .41; k -= .04){
+    set(k);
+    const w = lineWidths(t), even = Math.min(...w) / Math.max(...w);
+    if(w.length < 2 || (w.length === 2 && even >= (k > .7 ? .6 : .45))) return;   // the smaller it's had to go, the less fussy
+    if(w.length === 2 && even > best[1]) best = [k, even];
+  }
+  set(best[0]);
+}
+// running text: the last two words keep each other company, in browsers that can't be asked to see to it
+function noWidows(e){
+  const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+  let n, last = null;
+  while(n = w.nextNode()) if(n.data.trim()) last = n;
+  if(last && e.textContent.trim().length > 40) last.data = last.data.replace(/ (\S+\s*)$/, '\u00A0$1');
+}
 function toast(msg){
-  const t = $('#toast'); t.textContent = msg;
+  const t = $('#toast'); t.textContent = tied(msg);
+  evenToast(t);
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
 }
 
@@ -6633,6 +6697,7 @@ paintSound();
 document.body.insertAdjacentHTML('afterbegin', diceSprite());
 loadRoster();
 loadRules();
+document.querySelectorAll('.hint, .fhint, .rules li, .rules p').forEach(noWidows);
 paintStatsLink();
 buildScoreRef();
 // start with the last crew if we know one, otherwise two blank seats

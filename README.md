@@ -278,6 +278,10 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   only games finished after it count for that part. It all asks on the screen itself rather than
   with the browser's confirm box, which an iPad shows as a system alert and an embedded browser
   refuses.
+- **Even lines** — the shouts are balanced the way a typesetter would: one line, or two that match,
+  at the biggest size that allows it, with the emoji kept on its word's line. Headings, buttons and
+  hints are balanced too, and no paragraph ends on a word by itself. Safari older than 17.5 can't
+  balance lines itself, so there the shouts are measured and set by hand.
 - **Corrections** — undo back past a banked turn and enter it again as something different, and
   that cell is tinted blue with its corner turned down, the way a bowling alley marks a frame
   somebody fixed. Tap it to see what it first was. Enter the same score again and there's no
