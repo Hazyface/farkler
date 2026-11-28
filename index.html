@@ -35,8 +35,12 @@
   })();
 </script>
 <style>
-  /* Android has none of the Apple/Windows fonts below, so ship one that looks the same everywhere */
-  @font-face{font-family:"Gochi Hand";src:url(GochiHand.ttf) format("truetype");font-display:swap}
+  /* The loud face: Chango, fat and goofy — Fontstage's, under the SIL Open Font License (the
+     copyright and the licence travel inside the file's own name table). It ships with the app,
+     so it looks the same on every phone and works offline. It comes in one weight, so it's
+     declared across all of them: anything asking for bold gets Chango as drawn, not a smeared
+     fake-bold on top of it. */
+  @font-face{font-family:"Chango";src:url(Chango-Regular.ttf) format("truetype");font-weight:100 900;font-display:swap}
   :root{
     --card:#1e2b26;
     --card-2:#27352f;
@@ -57,8 +61,8 @@
     /* rounded + geometric: SF Pro Rounded where it exists, Avenir Next everywhere else */
     --font:ui-rounded,"SF Pro Rounded","Avenir Next","Segoe UI Variable",system-ui,-apple-system,sans-serif;
     --display:"Futura","Avenir Next Condensed","Avenir Next",ui-rounded,system-ui,sans-serif;
-    /* rough and chalky — for the loud moments only */
-    --distress:"Chalkduster","Trattatello","Herculanum","Gochi Hand","Impact","Futura",system-ui,sans-serif;
+    /* fat and goofy — the shouts, and on the felt the buttons and big numbers too (see feltlook) */
+    --distress:"Chango","Arial Black","Segoe UI Black",system-ui,sans-serif;
   }
   /* touch-action:manipulation kills Safari's double-tap-to-zoom while leaving pinch-zoom and scrolling alone,
      so hammering the same scoring button twice never zooms the page */
@@ -1480,6 +1484,16 @@
   /* ================= FELT, LIGHT =================
      The same card table by daylight: a pale baize page, white cards, the red felt itself
      unchanged. Gold goes darker so it still reads as text on white. */
+  /* Felt: the fat face isn't only for shouting. It goes on everything you press or watch climb —
+     the big buttons, the pot, whose turn it is, the sheets' titles and the winner — while the
+     scoresheet, the keypad and the small print stay in the plain rounded face, to be read. */
+  html.feltlook .btn.go, html.feltlook .act, html.feltlook .pot, html.feltlook .who .wname,
+  html.feltlook .sheet h2, html.feltlook .recap .rwin, html.feltlook .ridebtn .rlab, html.feltlook .ridebtn .rbig,
+  html.feltlook .mode .mt, html.feltlook #hotRoll{font-family:var(--distress);letter-spacing:.02em}
+  html.feltlook .act:not(.farkle){font-size:clamp(17px,4.6vw,23px)}
+  html.feltlook .who .wname b{font-weight:inherit}
+  /* a fat face is a wide one: on a phone the title gives way to the seven icons beside it */
+  @media (max-width:430px){ html.feltlook .tb-title{font-size:14px;letter-spacing:0} }
   html.feltlook.light{
     --card:#ffffff;--card-2:#edf3ef;--card-3:#dde8e2;--line:rgba(20,45,33,.13);
     --text:#13211b;--muted:#5b6f65;--gold:#b47b00;--gold-deep:#8a5d00;
@@ -3240,8 +3254,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.36 beta';
-const BUILT   = '26:11:27-19:22:06';
+const VERSION = '0.9.37 beta';
+const BUILT   = '26:11:27-19:39:30';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}

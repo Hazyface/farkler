@@ -288,6 +288,7 @@ the turns scroll under it, the rolling player's column included.
 | `index.html` | The entire game — markup, styles, logic, dice physics, and synthesized sound |
 | `sw.js` | Service worker, for offline launches from the Home Screen |
 | `icon-180.png` | Home Screen icon |
+| `Chango-Regular.ttf` | The loud font — the logo, the shouts, and on the felt the big buttons and numbers. Chango by Fontstage, SIL Open Font License 1.1 (the notice is in the font's own name table), from [google/fonts](https://github.com/google/fonts/tree/main/ofl/chango) |
 | `.githooks/pre-commit` | Stamps the build time into `index.html` |
 
 There is deliberately no web app manifest. On iOS a manifest's `start_url` overrides the page you
