@@ -259,16 +259,18 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   the last 500), from the ☰ menu, the end-of-game banner, or under the big button on setup.
   **Records**: high score, high bank, quickest win, high farkle, longest game.
   **Players**: wins, best game, high bank, points per turn and how often they farkle, by name.
-  **Games**: newest first, each one opening to its graph. People and Rollerbots keep separate
-  books — a **👤 People / 🤖 Rollerbots** switch picks which, once a robot has finished a game.
-  The robots get their own records and a line per way of playing (Careful, Steady, Gambler,
-  Screwball); no robot ever holds a people's record, though a win against one still counts for
-  the person who won it. An undo that un-wins a game takes it back out; abandoned games never go in.
-  Table dice and app dice are kept apart — chips along the top pick **Both**, **✍️ Table** or
-  **🎲 App**, opening on whichever you're playing. **Reset…** under the list resets a part at a
-  time, for the dice the chips are showing and the side the switch is on: **just the records** (they start over from the next
+  **Games**: newest first, each one opening to its graph. Humans and bots keep separate
+  books: the top row of chips picks **👤 Humans**, **🤖 Bots** or **Both**, always opening on the
+  humans, and it's only there once a bot has finished a game. The bots get their own records and a
+  line per way of playing (Careful, Steady, Gambler, Screwball); no bot ever holds a human record,
+  though a win against one still counts for the person who won it. **Both** reads the two together,
+  humans listed first. An undo that un-wins a game takes it back out; abandoned games never go in.
+  Table dice and app dice are kept apart too: the second row picks **✍️ Table**, **🎲 App** or
+  **Both**, opening on whichever you're playing. **Reset…** under the list resets a part at a time,
+  for the side and the dice the chips are showing: **just the records** (they start over from the next
   game), **one player** (their wins and bests go back to zero), or **everything** (those games
-  are cleared from the history). The first two don't delete any games — they mark a moment, and
+  are cleared from the history, which takes both sides' stats with them, so it's only under Both
+  when there are bots in the book). The first two don't delete any games — they mark a moment, and
   only games finished after it count for that part. It all asks on the sheet itself rather than
   with the browser's confirm box, which an iPad shows as a system alert and an embedded browser
   refuses.
