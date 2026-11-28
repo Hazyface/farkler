@@ -973,6 +973,12 @@
   .stmodes b{font-weight:700;color:var(--gold);margin-left:3px}
   .statbody{max-height:58vh;overflow-y:auto;margin-top:10px;padding-right:2px}
   #statReset:empty{display:none}
+  .stask{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:var(--card-2);text-align:center;
+         box-shadow:inset 0 0 0 1.5px var(--red)}
+  .stask .stq{font-size:14px;line-height:1.4;color:var(--text)}
+  .stask .stbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+  .stask .btn{padding:9px 10px;font-size:16px}
+  .stask .btn.stdanger{background:linear-gradient(#ff6b5f,var(--red));color:#fff}
   .stsum{font-size:13px;color:var(--muted);text-align:center;margin:0 0 10px}
   .stempty{font-size:16px;color:var(--muted);text-align:center;padding:26px 10px;line-height:1.5}
   .strow{background:var(--card-2);border-radius:12px;padding:10px 12px;margin-bottom:6px}
@@ -3225,8 +3231,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.34 beta';
-const BUILT   = '26:11:27-17:47:55';
+const VERSION = '0.9.35 beta';
+const BUILT   = '26:11:27-19:04:13';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -6172,6 +6178,7 @@ function openStats(){
   paintStats();
 }
 function paintStats(){
+  closeAsks();
   [['rec', '#stRec'], ['who', '#stWho'], ['games', '#stGames']].forEach(([k, id]) => {
     $(id).classList.toggle('on', statTab === k);
     $(id).setAttribute('aria-selected', statTab === k);
@@ -6256,25 +6263,47 @@ function paintStats(){
         scrubbable(box, t => { scrubDraw(box, t); note.textContent = `Turn ${t} · ` + box._chart.note; });
       }
     };
-    row.querySelector('.stlink').onclick = () => {
-      if(!confirm('Remove this game from the history? Its scores come out of the stats too.')) return;
+    const rm = row.querySelector('.stlink');
+    rm.onclick = () => askHere(rm, 'Take this game out of the history? Its scores come out of the stats too.', 'Remove', () => {
       saveHist(loadHist().filter(x => x.id !== g.id));
       paintStats(); paintStatsLink();
-    };
+    });
     body.append(row);
   });
 }
+/* "Are you sure?", asked on the sheet itself, in place of the button that asked it. Not the
+   browser's confirm(): on an iPad that comes up as a system alert, as though the page wanted
+   permission for something, and in a sandboxed frame or an embedded browser it's refused
+   outright — it answers no without ever showing, and the button looks broken. */
+function askHere(btn, q, yes, go){
+  closeAsks();
+  const box = el('div', 'stask', `<div class="stq">${q}</div>` +
+    `<div class="stbtns"><button class="btn ghost">Cancel</button><button class="btn stdanger">${yes}</button></div>`);
+  const [no, ok] = box.querySelectorAll('button');
+  btn.style.display = 'none';
+  btn.after(box);
+  box._for = btn;
+  S.tap();
+  no.onclick = e => { e.stopPropagation(); S.tap(); closeAsks(); };
+  ok.onclick = e => { e.stopPropagation(); closeAsks(); S.undo(); go(); };
+  box.scrollIntoView({block: 'nearest'});
+  no.focus();                                   // Enter on a keyboard is the safe answer
+}
+function closeAsks(){
+  document.querySelectorAll('#statsOvl .stask').forEach(b => { if(b._for) b._for.style.display = ''; b.remove(); });
+}
 // clears what the chips are showing, and only that: the other dice's games stay
 $('#statReset').onclick = () => {
-  const all = loadHist(), n = all.filter(g => inMode(g, statMode)).length;
+  const n = loadHist().filter(g => inMode(g, statMode)).length;
   if(!n) return;
   const what = statMode === 'all' ? `all ${n} game${n === 1 ? '' : 's'}`
     : `the ${n} ${statMode === 'app' ? 'app-dice' : 'table-dice'} game${n === 1 ? '' : 's'}`;
   const keep = statMode === 'all' ? '' : ` The ${statMode === 'app' ? 'table-dice' : 'app-dice'} games stay.`;
-  if(!confirm(`Reset the stats? This clears ${what} from the history, records and all.${keep} It can't be undone.`)) return;
-  saveHist(all.filter(g => !inMode(g, statMode)));
-  statMode = 'all';
-  paintStats(); paintStatsLink();
+  askHere($('#statReset'), `Reset the stats? This clears ${what} — records, players and history.${keep} It can't be undone.`, 'Reset', () => {
+    saveHist(loadHist().filter(g => !inMode(g, statMode)));
+    statMode = 'all';
+    paintStats(); paintStatsLink();
+  });
 };
 // the setup screen offers the stats once there are some
 function paintStatsLink(){ $('#statsSetup').style.display = loadHist().length ? '' : 'none'; }

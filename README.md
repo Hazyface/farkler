@@ -258,7 +258,8 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   undo that un-wins a game takes it back out; abandoned games never go in.
   Table dice and app dice are kept apart — chips along the top pick **Both**, **✍️ Table** or
   **🎲 App**, opening on whichever you're playing — and **Reset** under the list clears just
-  the games those chips are showing.
+  the games those chips are showing. It asks first, on the sheet itself rather than with the
+  browser's confirm box, which an iPad shows as a system alert and an embedded browser refuses.
 - **Corrections** — undo back past a banked turn and enter it again as something different, and
   that cell is tinted blue with its corner turned down, the way a bowling alley marks a frame
   somebody fixed. Tap it to see what it first was. Enter the same score again and there's no
