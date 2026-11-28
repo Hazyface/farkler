@@ -244,17 +244,14 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
 - **How it played out** — under the final scoresheet, the whole game as one graph: a line per
   player climbing turn by turn, the target as a dashed finish line, hollow dots where somebody
   farkled, and a count of how many times the lead actually changed hands.
-  Drag along it and a bar follows your finger: a dot on each line where it stood, everyone's
-  score at that turn riding the bar beside their dot (the end-of-line totals pick up and come
-  along), and that turn's row lit up on the sheet. Tap a row and the bar
-  jumps there; ← and → walk it on a keyboard. The graph gets most of the screen and the sheet
-  scrolls in a strip above it — side by side when the screen is on its side.
-  The line standing at the right is the end of the timeline, and it never moves: drag it left and
-  the game rewinds, to turn 10 and the graph is the one you'd have seen after the 10th, filling the
-  same room; drag it right and the turns come back. It settles on a whole turn, tapping a row past
-  it brings it back out that far, and two taps bring back the whole game. On a finished game the
-  winner's crown is by their score at the end of their line, and a pinch of confetti goes up from
-  it every three to six seconds.
+  The line standing at the right is the end of the timeline, and it never moves: drag it left (from
+  anywhere on the graph) and the game rewinds. Go back to turn 10 and the graph is the one you'd have
+  seen after the 10th, filling the same room, everyone's score then beside the line and that turn's
+  row lit up on the sheet; drag right and the turns come back. It settles on a whole turn. Tap a row
+  to go straight there, or ← and → on a keyboard; two taps, or the lit row again, bring back the whole
+  game. The graph gets most of the screen and the sheet scrolls in a strip above it — side by side
+  when the screen is on its side. On a finished game the winner's crown is by their score at the end
+  of their line, and a pinch of confetti goes up from it every three to six seconds.
 - **The highs, mid-game** — the same view opened during a game (the chart button in the top bar)
   has a row across the top for these dice: **high score**, **high bank**, **high farkle** (the most
   thrown away in one go) and the highest **farkle rate** at the table. Each shows the record with
@@ -266,7 +263,7 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   **Records**: high score, high bank, quickest win, high farkle, longest game.
   **Players**: wins, best game, high bank, points per turn and how often they farkle, by name.
   **Games**: newest first; tap one and it opens full screen in the view a finished game gets, the
-  winner, the sheet and the graph with its bar, and a 🗑️ to take it out of the history. The stats
+  winner, the sheet and the graph with its line, and a 🗑️ to take it out of the history. The stats
   are a screen of their own rather than a box over the game, and whatever's being played stays
   exactly where it was: a throw in the air lands first, and no robot moves until you're back.
   Humans and bots keep separate
