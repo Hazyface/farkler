@@ -259,7 +259,11 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   the last 500), from the ☰ menu, the end-of-game banner, or under the big button on setup.
   **Records**: high score, high bank, quickest win, high farkle, longest game.
   **Players**: wins, best game, high bank, points per turn and how often they farkle, by name.
-  **Games**: newest first, each one opening to its graph. Humans and bots keep separate
+  **Games**: newest first; tap one and it opens full screen in the view a finished game gets, the
+  winner, the sheet and the graph with its bar, and a 🗑️ to take it out of the history. The stats
+  are a screen of their own rather than a box over the game, and whatever's being played stays
+  exactly where it was: a throw in the air lands first, and no robot moves until you're back.
+  Humans and bots keep separate
   books: the top row of chips picks **👤 Humans**, **🤖 Bots** or **Both**, always opening on the
   humans, and it's only there once a bot has finished a game. The bots get their own records and a
   line per way of playing (Careful, Steady, Gambler, Screwball); no bot ever holds a human record,
@@ -271,7 +275,7 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   game), **one player** (their wins and bests go back to zero), or **everything** (those games
   are cleared from the history, which takes both sides' stats with them, so it's only under Both
   when there are bots in the book). The first two don't delete any games — they mark a moment, and
-  only games finished after it count for that part. It all asks on the sheet itself rather than
+  only games finished after it count for that part. It all asks on the screen itself rather than
   with the browser's confirm box, which an iPad shows as a system alert and an embedded browser
   refuses.
 - **Corrections** — undo back past a banked turn and enter it again as something different, and
