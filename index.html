@@ -3200,8 +3200,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.32 beta';
-const BUILT   = '26:11:27-17:35:29';
+const VERSION = '0.9.33 beta';
+const BUILT   = '26:11:27-17:39:45';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4070,12 +4070,14 @@ function paintChart(box, g){
     const floor = k === ends.length-1 ? padT + h : ends[k+1].y - gap;
     ends[k].y = Math.max(padT + 6, Math.min(ends[k].y, floor));
   }
+  s += '<g class="cends">';
   ends.forEach(e => {
     const c = inkFor(e.p.color), lx = padL + w + 7;
     s += `<line x1="${e.x.toFixed(1)}" y1="${Y(e.t).toFixed(1)}" x2="${lx-3}" y2="${e.y.toFixed(1)}" stroke="${c}" stroke-width="1" opacity=".45"/>`
        + `<text x="${lx}" y="${e.y.toFixed(1)}" font-size="13" dominant-baseline="middle">${e.p.emoji}</text>`
        + `<text x="${lx+19}" y="${e.y.toFixed(1)}" fill="${c}" font-size="12" font-weight="700" dominant-baseline="middle">${fmt(e.t)}</text>`;
   });
+  s += '</g>';
 
   // the scrub bar's layer goes on top of everything, filled in by scrubDraw
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${s}<g class="scrub"></g></svg>`;
@@ -4092,7 +4094,7 @@ function paintChart(box, g){
   }
   const note = `${turns} turn${turns===1?'':'s'} · ${changes} lead change${changes===1?'':'s'}` +
     (bigs ? ` · ${bigs} big roll${bigs===1?'':'s'}` : '');
-  return box._chart = {g, runs, turns, padL, padT, w, h, X, Y, note};
+  return box._chart = {g, runs, turns, W, padL, padT, w, h, X, Y, note};
 }
 
 function drawChart(){
@@ -4123,19 +4125,47 @@ function scrubDraw(box, t){
       if(at >= r.length) return;                // hasn't had that turn yet
       s += `<circle class="scrubdot" cx="${x.toFixed(1)}" cy="${c.Y(r[at]).toFixed(1)}" r="5.5" fill="${inkFor(c.g.players[i].color)}" stroke="#1e2b26" stroke-width="2"/>`;
     });
+    s += scrubTags(c, at, x);
   }
+  // the finishing totals stand down while the scores are riding the bar
+  const ends = box.querySelector('g.cends');
+  if(ends) ends.style.display = on ? 'none' : '';
   // the handle sits on the turn numbers: dim until it's been picked up, so it says "drag me"
   const lab = `◂ ${at} ▸`, pw = lab.length * 6 + 8, px = Math.max(c.padL, Math.min(c.padL + c.w - pw, x - pw/2));
   s += `<rect class="scrubpill" x="${px.toFixed(1)}" y="${c.padT + c.h + 2}" width="${pw}" height="15" rx="7.5" fill="#ffcb47" opacity="${on ? 1 : .55}"/>`
      + `<text x="${(px + pw/2).toFixed(1)}" y="${c.padT + c.h + 10}" fill="#14211c" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="middle">${lab}</text>`;
   layer.innerHTML = s;
 }
-// everyone's running total at turn t, in seat order like the sheet's columns
-function scrubLine(c, t){
-  return c.g.players.map((p, i) => {
-    const r = c.runs[i];
-    return `${p.emoji}\u2009${fmt(r[Math.min(t, r.length - 1)])}`;
-  }).join('  ');
+/* Everyone's score at that turn, riding the bar beside their dot: the same tags that sit at
+   the end of the lines with the final totals, picked up and carried along. Off the right of the
+   bar while there's room, flipped to its left near the end, and nudged apart up and down so no
+   two sit on each other — the same way the end tags are. Somebody who never got that turn (the
+   last round can end before it comes back round to them) shows what they finished on, faded. */
+function scrubTags(c, at, x){
+  const tags = c.g.players.map((p, i) => {
+    const r = c.runs[i], v = r[Math.min(at, r.length - 1)];
+    return {p, v, dot: c.Y(v), y: c.Y(v), late: at >= r.length, tw: 30 + fmt(v).length * 7.2};
+  }).sort((a, b) => a.y - b.y);
+  const gap = 20, lo = c.padT + 9, hi = c.padT + c.h - 9;
+  tags.forEach((e, k) => { if(k) e.y = Math.max(e.y, tags[k-1].y + gap); });
+  for(let k = tags.length - 1; k >= 0; k--){
+    const floor = k === tags.length - 1 ? hi : tags[k+1].y - gap;
+    tags[k].y = Math.max(lo, Math.min(tags[k].y, floor));
+  }
+  const wide = Math.max(...tags.map(e => e.tw));
+  const right = x + 12 + wide <= c.W - 2;
+  let s = '';
+  tags.forEach(e => {
+    const ink = inkFor(e.p.color), tx = right ? x + 12 : x - 12 - e.tw, ty = e.y - 9;
+    const edge = right ? tx : tx + e.tw;
+    s += `<g${e.late ? ' opacity=".55"' : ''}>`
+       + `<line x1="${x.toFixed(1)}" y1="${e.dot.toFixed(1)}" x2="${edge.toFixed(1)}" y2="${e.y.toFixed(1)}" stroke="${ink}" stroke-width="1" opacity=".6"/>`
+       + `<rect class="bigtag" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${e.tw.toFixed(1)}" height="18" rx="6" fill="rgba(6,14,11,.88)" stroke="${ink}" stroke-width="1"/>`
+       + `<text x="${(tx + 5).toFixed(1)}" y="${(e.y + .5).toFixed(1)}" font-size="12" dominant-baseline="middle">${e.p.emoji}</text>`
+       + `<text class="bigtxt" x="${(tx + 23).toFixed(1)}" y="${(e.y + .5).toFixed(1)}" fill="${ink}" font-size="12" font-weight="700" dominant-baseline="middle">${fmt(e.v)}</text>`
+       + '</g>';
+  });
+  return s;
 }
 // the live graph's bar: the line, the note, and the row on the sheet
 function scrubTo(t){
@@ -4144,7 +4174,7 @@ function scrubTo(t){
   scrubT = t;
   scrubDraw(box, t);
   $('#charttitle').textContent = t ? `📈 Turn ${t}` : G.over ? '📈 How it played out' : '📈 How it\'s going';
-  $('#chartnote').textContent = t ? scrubLine(c, t) : c.note;
+  $('#chartnote').textContent = c.note;
   document.querySelectorAll('#grid tbody tr.scrub').forEach(r => r.classList.remove('scrub'));
   const row = t ? document.querySelectorAll('#grid tbody tr')[t - 1] : null;
   if(!row) return;
@@ -6198,7 +6228,7 @@ function paintStats(){
       scrubDraw(box, 0);
       if(!box._scrubs){
         box._scrubs = true;
-        scrubbable(box, t => { scrubDraw(box, t); note.textContent = `Turn ${t}:  ` + scrubLine(box._chart, t); });
+        scrubbable(box, t => { scrubDraw(box, t); note.textContent = `Turn ${t} · ` + box._chart.note; });
       }
     };
     row.querySelector('.stlink').onclick = () => {

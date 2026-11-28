@@ -240,7 +240,8 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   player climbing turn by turn, the target as a dashed finish line, hollow dots where somebody
   farkled, and a count of how many times the lead actually changed hands.
   Drag along it and a bar follows your finger: a dot on each line where it stood, everyone's
-  running total over the graph, and that turn's row lit up on the sheet. Tap a row and the bar
+  score at that turn riding the bar beside their dot (the end-of-line totals pick up and come
+  along), and that turn's row lit up on the sheet. Tap a row and the bar
   jumps there; ← and → walk it on a keyboard. The graph gets most of the screen and the sheet
   scrolls in a strip above it — side by side when the screen is on its side.
 - **Stats & high scores** — every finished game is kept on the device (about a kilobyte each,
