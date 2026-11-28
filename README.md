@@ -278,6 +278,12 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   only games finished after it count for that part. It all asks on the screen itself rather than
   with the browser's confirm box, which an iPad shows as a system alert and an embedded browser
   refuses.
+- **Showing off a throw** — a person's throw with anything better than loose 1s and 5s in it is
+  ringed as it lands, with the same ring a picked die wears: a straight runs 1 to 6, pairs and
+  triplets light a set at a time, and of a kind flashes, once more for every die over two. Nothing
+  moves and nothing waits for it; touching a die ends it. The two buttons under the felt span it,
+  the points over what they're for, and the offer lights up for the same throws: a little, then
+  solid from 1,000, then brighter from 1,500.
 - **Even lines** — the shouts are balanced the way a typesetter would: one line, or two that match,
   at the biggest size that allows it, with the emoji kept on its word's line. Headings, buttons and
   hints are balanced too, and no paragraph ends on a word by itself. Safari older than 17.5 can't

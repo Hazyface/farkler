@@ -866,8 +866,10 @@
               pointer-events:none;transform:translateZ(calc(var(--h) * -1));
               transition:border-color .12s, box-shadow .12s}
   .vdie.sel .ring{border-color:var(--gold);box-shadow:0 0 22px rgba(255,203,71,.9)}
-  /* the dice say nothing about themselves — six plain white dice, you pick. The only
-     ring that ever shows is the gold one on what you've chosen, and the red refusal. */
+  /* Six plain white dice, you pick. The same ring shows off a good throw as it lands, then goes:
+     after that the only ones are on what you've chosen, and the red refusal. */
+  .vdie .fxring{position:absolute;inset:-27%;border-radius:50%;border:3px solid var(--gold);box-shadow:0 0 22px rgba(255,203,71,.9);
+                opacity:0;pointer-events:none;transform:translateZ(calc(var(--h) * -1))}
   .vdie.nope .ring{border-color:#ff5a4a;box-shadow:0 0 16px rgba(255,80,60,.8)}
   .vdie.fly{transition:transform .5s cubic-bezier(.35,0,.85,.4), opacity .5s ease}
 
@@ -971,17 +973,68 @@
     background:rgba(140,190,255,.16);border:1px solid rgba(140,190,255,.55)}
   .botbar.paused .bb-go{background:#8fd0ff;color:#04222f;border-color:#8fd0ff}
 
-  /* keep just one: a second pill beside the ✨ offer */
-  .vrow{flex:0 0 auto;align-self:center;display:flex;gap:6px;margin-top:7px;max-width:100%;min-width:0}
-  /* fixed heights, whatever the typeface: a line that grew when the offer came up would
-     shrink the felt under dice already lying against its edge */
-  .vread, .vone{height:34px;line-height:20px}
-  .vread b{line-height:1}
-  @media (min-width:740px){ .vread, .vone{height:40px;line-height:22px} }
-  .vrow > .vread{margin-top:0;min-width:0;flex:0 1 auto}
-  .vone{flex:0 0 auto;background:var(--card-2);border:1px solid rgba(255,203,71,.65);border-radius:99px;
-    padding:6px 13px;font:600 15px/1.3 var(--font);color:var(--gold);white-space:nowrap;
-    box-shadow:0 2px 0 var(--drop);transition:transform .06s, box-shadow .06s}
+  /* The two buttons under the felt, the width of it: the offer, and keeping just the one beside it.
+     Fixed heights, whatever the typeface and whatever they say: a line that grew when the offer
+     came up would shrink the felt under dice already lying against its edge. */
+  .vrow{flex:0 0 auto;align-self:stretch;display:flex;gap:8px;margin-top:9px;max-width:100%;min-width:0;--vh:64px}
+  .vrow > .vread{flex:1 1 0;min-width:0;margin-top:0;align-self:auto;max-width:none;height:var(--vh);padding:0 14px;border-width:2px;
+    border-radius:18px;text-align:center;font-size:16px;line-height:calc(var(--vh) - 4px);box-shadow:0 4px 0 var(--drop);position:relative}
+  .vrow > .vread b{line-height:1}
+  .vrow > .vread.two{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.1}
+  .vrow > .vread.two b{font-family:var(--distress);font-weight:400;font-size:26px;letter-spacing:.02em}
+  .vrow > .vread.two span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;color:var(--text)}
+  .vrow > .vread.tapme:active{transform:translateY(3px);box-shadow:0 1px 0 var(--drop)}
+  .vone{flex:0 0 auto;height:var(--vh);min-width:104px;padding:0 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    background:var(--card-2);border:1px solid rgba(255,203,71,.65);border-radius:18px;
+    font:600 17px/1.1 var(--font);color:var(--gold);white-space:nowrap;
+    box-shadow:0 4px 0 var(--drop);transition:transform .06s, box-shadow .06s}
+  .vone b{font-weight:700;color:var(--green)}
+  /* lit: each theme says in what */
+  .vrow{--lit:#ffcb47;--lit-ink:#14211c;--lit-wash:rgba(255,203,71,.2);--lit-glow:rgba(255,203,71,.5)}
+  html.feltlook.light .vrow{--lit:#f6b931;--lit-ink:#2a1c00;--lit-wash:rgba(246,185,49,.25);--lit-glow:rgba(214,150,0,.45)}
+  html.ledger .vrow{--lit:#fbe86a;--lit-ink:#1c2541;--lit-wash:rgba(251,232,106,.4);--lit-glow:rgba(217,194,58,.6)}
+  html.ledger.dark .vrow{--lit:#f3d64a;--lit-ink:#1c2016;--lit-wash:rgba(243,214,74,.18);--lit-glow:rgba(243,214,74,.45)}
+  html.velvet .vrow{--lit:#f2d99a;--lit-ink:#2a1a20;--lit-wash:rgba(242,217,154,.28);--lit-glow:rgba(207,169,96,.55)}
+  .vrow > .vread.two[data-lit]{border-color:var(--lit)}
+  .vrow > .vread.two[data-lit="1"]{background:linear-gradient(var(--lit-wash),var(--lit-wash)),var(--card-2);box-shadow:0 4px 0 var(--drop),0 0 16px var(--lit-glow)}
+  .vrow > .vread.two[data-lit="2"], .vrow > .vread.two[data-lit="3"]{background:var(--lit);color:var(--lit-ink);box-shadow:0 4px 0 var(--drop),0 0 20px var(--lit-glow)}
+  .vrow > .vread.two[data-lit="3"]{box-shadow:0 4px 0 var(--drop),0 0 34px var(--lit-glow),0 0 10px var(--lit-glow)}
+  .vrow > .vread.two[data-lit="2"] b, .vrow > .vread.two[data-lit="2"] span,
+  .vrow > .vread.two[data-lit="3"] b, .vrow > .vread.two[data-lit="3"] span{color:var(--lit-ink)}
+  .vrow > .vread.two[data-lit="1"] b{color:var(--lit)}
+  html.feltlook.light .vrow > .vread.two[data-lit="1"] b{color:#7a4f00}
+  html.ledger .vrow > .vread.two[data-lit="1"], html.velvet .vrow > .vread.two[data-lit="1"]{background:var(--lit-wash)}
+  html.ledger .vrow > .vread.two[data-lit="1"] b, html.ledger .vrow > .vread.two[data-lit="1"] span{color:var(--ink)}
+  html.velvet .vrow > .vread.two[data-lit="1"] b, html.velvet .vrow > .vread.two[data-lit="1"] span{color:var(--plum)}
+  html.ledger .vrow > .vread, html.ledger .vone{border-radius:5px}
+  html.velvet .vrow > .vread, html.velvet .vone{border-radius:3px}
+  html.ledger .vrow > .vread.two b, html.velvet .vrow > .vread.two b{font-family:var(--figures);font-weight:700}
+  html.velvet .vrow > .vread.two.tapme:not([data-lit]) span{color:var(--btn-ink)}
+  html.ledger .vrow > .vread.two.tapme:not([data-lit]) span{color:var(--ink)}
+  html.ledger .vrow > .vread.two.tapme:not([data-lit]){background:var(--sheet)}
+  @media (min-width:740px){
+    .vrow{--vh:74px}
+    .vrow > .vread{font-size:21px;border-radius:20px}
+    .vrow > .vread.two b{font-size:32px}
+    .vrow > .vread.two span{font-size:19px}
+    .vone{min-width:150px;font-size:20px;border-radius:20px}
+  }
+  /* the smallest phones: the felt needs it more */
+  @media (max-width:500px) and (max-height:700px){
+    .vrow{--vh:52px;margin-top:6px}
+    .vrow > .vread.two{gap:2px}
+    .vrow > .vread.two b{font-size:21px}
+    .vrow > .vread.two span{font-size:14.5px}
+    .vone{min-width:92px;font-size:15px;gap:2px}
+  }
+  @media (max-height:500px){
+    .vrow{--vh:50px;margin-top:5px}
+    .vrow > .vread{font-size:16px;border-radius:14px}
+    .vrow > .vread.two{gap:1px}
+    .vrow > .vread.two b{font-size:21px}
+    .vrow > .vread.two span{font-size:14px}
+    .vone{min-width:92px;font-size:15px;border-radius:14px;gap:1px}
+  }
   .vone:active{transform:translateY(2px);box-shadow:0 0 0 var(--drop)}
   .vone[hidden]{display:none}
 
@@ -1102,8 +1155,6 @@
   @media (min-width:740px){
     .who .wsub{font-size:16px}
     .tape:empty::after{font-size:16px}
-    .vread{font-size:18px;padding:8px 18px}
-    .vone{font-size:18px;padding:8px 16px}
     .vchips{gap:8px}
     .vchip{width:44px;height:44px;font-size:20px;border-radius:13px}
     thead th .nm{font-size:17px}
@@ -1173,7 +1224,6 @@
     .who .wsub{font-size:12px}
     .pot{font-size:26px}
     .pot small{font-size:9px}
-    .vrow{margin-top:4px}
     /* the keypad: the 1 and the 5 down its left, everything else in rows that share the height */
     #game:not(.virtual):not(.over):not(.peek) .pad{display:grid;grid-template-columns:minmax(104px,24%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
       gap:7px;overflow:hidden;padding:5px 6px 4px}
@@ -1206,6 +1256,7 @@
      you most want to read is the one that scrolls away. */
   button.act, .btn, .ridebtn{position:relative}
   body.kbd .vread.dflt::before{content:"⏎ ";font-weight:700;opacity:.75}
+  body.kbd .vrow > .vread.two.dflt::before{content:"⏎";position:absolute;left:12px;top:50%;transform:translateY(-50%)}
   :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   /* a die shows focus with its own ring rather than a box drawn round a rotating cube */
   .vdie:focus-visible{outline:none}
@@ -1434,7 +1485,7 @@
       linear-gradient(225deg, var(--leather) 0 27px, #6c4224 27px 29px, transparent 29px) top right / 46px 46px no-repeat,
       linear-gradient(45deg,  var(--leather) 0 27px, #6c4224 27px 29px, transparent 29px) bottom left / 46px 46px no-repeat,
       linear-gradient(315deg, var(--leather) 0 27px, #6c4224 27px 29px, transparent 29px) bottom right / 46px 46px no-repeat}
-  html.ledger .vdie.sel .ring{border-color:var(--hi);box-shadow:0 0 16px rgba(251,232,106,.75)}
+  html.ledger .vdie.sel .ring, html.ledger .vdie .fxring{border-color:var(--hi);box-shadow:0 0 16px rgba(251,232,106,.75)}
   html.ledger .vdie.botpick .ring{border-color:#a9bcff;box-shadow:0 0 16px rgba(169,188,255,.8)}
   html.ledger .vchip{font-size:0;background:rgba(10,14,28,.35);border:1px solid rgba(255,255,255,.4);border-radius:4px;color:#f3f1e8}
   html.ledger .vchip::before{font:800 20px/1 var(--display)}
@@ -1638,7 +1689,7 @@
   html.ledger.dark .switch{background:#34433a}
   html.ledger.dark .botturn .vread,
   html.ledger.dark #game.botturn:not(.over) .actions:not(.endactions):not(.peekactions) > .botbar{background:#1c2540}
-  html.ledger.dark .vdie.sel .ring{border-color:#f3d64a;box-shadow:0 0 16px rgba(243,214,74,.6)}
+  html.ledger.dark .vdie.sel .ring, html.ledger.dark .vdie .fxring{border-color:#f3d64a;box-shadow:0 0 16px rgba(243,214,74,.6)}
   html.ledger.dark #toast{background:rgba(25,34,29,.95);
     box-shadow:inset 0 0 0 .05em rgba(25,34,29,.95), inset 0 0 0 .09em currentColor, 0 10px 30px rgba(0,0,0,.5)}
   html.ledger.dark .ovl{background:rgba(0,0,0,.6)}
@@ -1897,7 +1948,7 @@
       radial-gradient(circle at 100% 0, #000 0 48px, transparent 49px) right top/52px 52px no-repeat,
       radial-gradient(circle at 0 100%, #000 0 48px, transparent 49px) left bottom/52px 52px no-repeat,
       radial-gradient(circle at 100% 100%, #000 0 48px, transparent 49px) right bottom/52px 52px no-repeat}
-  html.velvet .vdie.sel .ring{border-color:#f2d99a;box-shadow:0 0 18px rgba(242,217,154,.85)}
+  html.velvet .vdie.sel .ring, html.velvet .vdie .fxring{border-color:#f2d99a;box-shadow:0 0 18px rgba(242,217,154,.85)}
   html.velvet .vdie.botpick .ring{border-color:#ffffff;box-shadow:0 0 16px rgba(255,255,255,.8)}
   html.velvet .vchip{font-size:0;background:#1b1517;border:1px solid #cfa960;border-radius:50%;color:#f0d9a2}
   /* centred on the glyph itself, not on Bodoni's tall line: the box is trimmed to cap height
@@ -2274,8 +2325,9 @@
       </ul>
       <h3>🎲 Virtual dice</h3>
       <ul>
-        <li>Shake the cup to spill six onto the felt. Six plain white dice — they tell you nothing
-            about which of them are worth anything, so read your own roll.</li>
+        <li>Shake the cup to spill six onto the felt. Anything better than loose 1s and 5s flashes a
+            gold ring as it lands: a straight runs 1 to 6, pairs go one after another. The rest is
+            yours to read.</li>
         <li>Tap the ones you're keeping and they wear a gold ring — the bar underneath adds them up
             as you go, and it won't let you set aside a die that doesn't score.</li>
         <li>Stuck? With nothing picked up, the bar names the biggest thing on the table and what
@@ -3338,8 +3390,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.42 beta';
-const BUILT   = '26:11:28-15:31:59';
+const VERSION = '0.9.43 beta';
+const BUILT   = '26:11:28-15:43:12';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4778,6 +4830,7 @@ const V = {dice:[], raf:0, lock:false, tick:0, lastClack:0, gen:0, cupGen:0};
 /* Undo, a new game or quitting can land mid-throw. Everything the board schedules carries a
    generation stamp, so anything that outlives its state quietly gives up. */
 function vAbort(){
+  fxStop();
   V.gen++;
   V.lock = false;
   botStop();
@@ -4929,6 +4982,7 @@ function vSync(){
   // handing the table back to a person in a real-dice game: clear the felt behind the bot
   if(!vOn()){ $('#dielayer').innerHTML = ''; V.dice = []; return; }
   const vr = G.vr || (vClear(), G.vr);
+  fxStop();
   const layer = $('#dielayer');
   layer.innerHTML = '';
   V.dice = vr.vals.map((v,i)=>{
@@ -4952,7 +5006,7 @@ function vSync(){
   vPaint();
   vChrome();
 }
-/* What a handful is, in the fewest words the bar can hold — it can't wrap, and "Single 1 +
+/* What a handful is, in the fewest words the bar can hold — it doesn't wrap, and "Single 1 +
    Single 1 + Single 5" is more than it can take alongside a three of a kind. Repeats get
    counted rather than listed, and loose 1s and 5s get the short name: on a table with the
    dice sitting right there, "a 1" is as clear as "Single 1" and a third of the width. */
@@ -4971,6 +5025,20 @@ function comboText(parts){
     return (o.n > 1 ? o.n + '× ' : '') + o.lab;
   }).join(' + ');
 }
+function vReadPlain(){
+  const read = $('#vread');
+  read.classList.remove('tapme', 'bad', 'two');
+  read.removeAttribute('data-lit');
+}
+// What a handful's worth, the points over the name of it. Anything better than loose 1s and 5s
+// lights the bar up: a little, then solid from 1,000, then brighter from 1,500.
+function vOffer(dec, take){
+  const read = $('#vread');
+  const what = comboText(dec.parts);
+  read.innerHTML = `<b>+${fmt(dec.pts)}</b><span>${take && what.length < 20 ? 'Take ' : ''}${esc(what)}</span>`;
+  read.classList.add('two');
+  if(dec.parts.some(p => p.id !== 'one' && p.id !== 'five')) read.dataset.lit = dec.pts >= 1500 ? 3 : dec.pts >= 1000 ? 2 : 1;
+}
 /* the readout, the cup and the two buttons all say the same thing */
 function vChrome(){
   if(!vOn()) return;
@@ -4983,7 +5051,7 @@ function vChrome(){
   vCup();
 
   if(curBot()){                                  // a bot's turn: the line narrates, nothing takes taps
-    read.classList.remove('tapme','bad');
+    vReadPlain();
     read.onclick = null;
     if(botHold){
       read.innerHTML = `⏸ <b>${esc(me.name)}</b> is paused — tap to play on`;
@@ -4998,7 +5066,7 @@ function vChrome(){
   }
 
   if(!V.lock){                                   // mid-throw the animation owns the line
-    read.classList.remove('tapme','bad');
+    vReadPlain();
     read.onclick = null;
     if(!onTable){
       read.innerHTML = G.pot ? `👆 shake the cup — <b>${fmt(G.pot)}</b> in the pot`
@@ -5011,9 +5079,7 @@ function vChrome(){
       const idx = (G.vr.best || []).filter(i => V.dice[i]);
       const best = idx.length ? decompose(countsOf(idx.map(i => V.dice[i].v))) : null;
       if(best){
-        // the bar can't wrap and naming the combo costs room, so the offer gets said once,
-        // up front, instead of "best here is … — tap to take it" wrapped around it
-        read.innerHTML = `✨ ${oneAvail() >= 0 ? '' : 'tap for '}<b>+${fmt(best.pts)}</b> · ${esc(comboText(best.parts))}`;
+        vOffer(best, true);
         read.classList.add('tapme');
         read.onclick = vTakeBest;
       } else read.textContent = 'tap the dice you\'re keeping';
@@ -5021,7 +5087,7 @@ function vChrome(){
       read.textContent = '✕ those don\'t all score — drop one';
       read.classList.add('bad');
     } else {
-      read.innerHTML = `<b>+${fmt(dec.pts)}</b> · ${esc(comboText(dec.parts))}`;
+      vOffer(dec, false);
     }
   }
 
@@ -5043,6 +5109,10 @@ function vChrome(){
   bank.disabled = V.lock || G.over || !pot || (sel.length > 0 && !dec) || unearned || short;
   $('#bankSub').textContent = bankNote(pot);
   vOne();
+  // three kinds of thing in one handful is more than a phone's bar can say at full size
+  const said = read.querySelector('span');
+  if(said && read.classList.contains('two'))
+    for(let f = parseFloat(getComputedStyle(said).fontSize); f > 11 && said.scrollWidth > said.clientWidth; f -= .5) said.style.fontSize = f + 'px';
   paintDefault();
 }
 // you can't bank your way onto the board with less than the opening minimum. Pressing the
@@ -5058,6 +5128,7 @@ function bankNote(pot){
   return pot ? `${fmt(t)} → ${fmt(t + pot)}` : '';
 }
 function vTap(i){
+  fxStop();
   if(V.lock || V.raf || !G || G.over || curBot()) return;
   const d = V.dice[i];
   if(!d) return;
@@ -5078,6 +5149,7 @@ function vTap(i){
   vPaint(); vChrome(); save();
 }
 function vTakeBest(){
+  fxStop();
   const idx = (G.vr && G.vr.best) || [];
   if(!idx.length || V.lock || V.raf) return;
   S.tap();
@@ -5112,9 +5184,10 @@ function vOne(){
   const show = vOn() && G && !G.over && !curBot() && !V.lock && !V.raf && V.dice.length > 0
     && !V.dice.some(d => d.sel) && i >= 0;
   b.hidden = !show;
-  if(show) b.textContent = `☝️ just a ${V.dice[i].v}`;
+  if(show) b.innerHTML = `just a ${V.dice[i].v}<b>+${V.dice[i].v === 1 ? 100 : 50}</b>`;
 }
 function vTakeOne(){
+  fxStop();
   const i = oneIdx();
   if(i < 0 || V.lock || V.raf || curBot()) return;
   S.tap();
@@ -5125,6 +5198,7 @@ function vTakeOne(){
 $('#oneBtn').onclick = vTakeOne;
 /* ---- the throw ---- */
 function vRoll(){
+  fxStop();
   if(!vOn() || V.raf || V.lock || G.over) return;
   const n = 6 - (diceUsed() % 6);
   if(n <= 0) return;
@@ -5144,7 +5218,7 @@ function vRoll(){
      only the sound of a single shake. */
   const quick = curBot() && (botSpeed === 'fasterest' || (botSpeed === 'faster' && wasDown));
   const read = $('#vread');
-  read.classList.remove('tapme','bad'); read.onclick = null;
+  vReadPlain(); read.onclick = null;
   let plan = null, wait = 0;
   if(easy || quick){
     V.cupGen = 0;
@@ -5203,6 +5277,63 @@ function vRoll(){
     // the robot's speed would throw the dice out mid-shake.
     setTimeout(out, easy ? 40 : plan.throwAt * 1000);
   }, wait);
+}
+/* ---- showing off a good throw ----
+   A person's throw with anything better than loose 1s and 5s in it gets ringed as it lands: a
+   straight one die at a time, 1 to 6; pairs and triplets a set at a time; of a kind flashed, once
+   more for every die over two. Only the rings do anything. The dice don't move, nothing waits for
+   it, and the moment they're touched it's over. A robot's throw has its own rings to show. */
+const FX = {timers:[], on:[], gen:0};
+function fxStop(){
+  FX.gen++;
+  FX.timers.splice(0).forEach(clearTimeout);
+  FX.on.splice(0).forEach(a => a.cancel());
+  document.querySelectorAll('.fxring').forEach(n => n.remove());
+}
+// the combinations in the best of what's on the felt, and which dice are in each
+function fxRead(){
+  const idx = (G && G.vr && G.vr.best || []).filter(i => V.dice[i]);
+  const dec = idx.length ? decompose(countsOf(idx.map(i => V.dice[i].v))) : null;
+  const left = idx.slice(), take = v => left.splice(left.findIndex(i => V.dice[i].v === v), 1)[0];
+  return (dec ? dec.parts : []).filter(p => p.id !== 'one' && p.id !== 'five')
+    .map(p => ({id: p.id, faces: [...new Set(p.dice)].sort((a, b) => a - b), dice: p.dice.map(take)}));
+}
+function fxRing(set, at, dur){
+  const gen = FX.gen;
+  FX.timers.push(setTimeout(() => {
+    if(gen !== FX.gen) return;
+    set.forEach(i => {
+      const d = V.dice[i];
+      if(!d || !d.node || !d.node.animate) return;
+      const r = el('span', 'fxring');
+      d.node.append(r);
+      const a = r.animate([{opacity:0}, {opacity:1, offset:.16}, {opacity:1, offset:.55}, {opacity:0}], {duration:dur, easing:'linear'});
+      a.onfinish = () => r.remove();
+      FX.on.push(a);
+    });
+  }, at));
+}
+function fxPlay(){
+  fxStop();
+  const parts = fxRead();
+  // asked for less motion: one ring round the lot, and that's all
+  if(easy){ if(parts.length) fxRing(parts.flatMap(p => p.dice), 60, 1100); return; }
+  let t = 60;
+  parts.forEach(p => {
+    const by = v => p.dice.filter(i => V.dice[i].v === v);
+    if(p.id === 'straight'){
+      p.faces.forEach((v, k) => fxRing(by(v), t + k * 125, 300));
+      t += 125 * 6 + 160; fxRing(p.dice, t, 560); t += 560;
+    } else if(p.id === 'pairs' || p.id === 'triplets' || p.id === 'fourpair'){
+      const sets = p.faces.map(by).sort((a, b) => b.length - a.length), gap = p.id === 'pairs' ? 290 : 340;
+      sets.forEach((set, k) => fxRing(set, t + k * gap, gap + 60));
+      t += gap * sets.length + 130; fxRing(p.dice, t, 560); t += 560;
+    } else {
+      const n = p.dice.length, gap = n >= 5 ? 210 : 250;
+      for(let k = 0; k < n - 1; k++) fxRing(p.dice, t + k * gap, k === n - 2 ? 520 : gap - 20);
+      t += gap * (n - 1) + 300;
+    }
+  });
 }
 // the dice left on the felt slide back to the mouth of the cup and drop in
 function vScoop(){
@@ -5357,7 +5488,7 @@ function vSettled(){
   if(!best.pts){
     const gen = ++V.gen, read = $('#vread');
     V.lock = true;
-    read.classList.remove('tapme','bad'); read.onclick = null;
+    vReadPlain(); read.onclick = null;
     read.innerHTML = curBot() ? `<b>${esc(G.players[G.cur].name)}</b> is looking…` : '…';
     // a bot doesn't need as long to be sure, but it still gets a beat to look
     setTimeout(()=>{
@@ -5371,7 +5502,7 @@ function vSettled(){
   if(best.pts >= 1000) sparkle(.12);
   V.lock = false;
   vChrome();
-  if(curBot()) botAfterRoll();
+  if(curBot()) botAfterRoll(); else fxPlay();
 }
 function vFarkle(){
   const gen = ++V.gen;
@@ -5379,7 +5510,7 @@ function vFarkle(){
   const surf = $('#surface');
   surf.classList.remove('farkled'); void surf.offsetWidth; surf.classList.add('farkled');
   const read = $('#vread');
-  read.classList.remove('tapme'); read.classList.add('bad'); read.onclick = null;
+  vReadPlain(); read.classList.add('bad'); read.onclick = null;
   read.textContent = '💀 nothing scores';
   if(curBot()) BOT.say = '💀 nothing scores';
   vChrome();
@@ -5393,6 +5524,7 @@ function vFarkle(){
 }
 /* set the chosen dice aside: they lift off the felt and land in the tally above */
 function vCommit(){
+  fxStop();
   const sel = V.dice.filter(d => d.sel);
   if(!sel.length) return true;
   const dec = decompose(countsOf(sel.map(d => d.v)));
