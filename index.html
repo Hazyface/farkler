@@ -3413,7 +3413,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.43 beta';
-const BUILT   = '26:11:28-16:44:47';
+const BUILT   = '26:11:28-16:47:11';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4378,11 +4378,12 @@ function scrubDraw(box, t){
       if(at >= r.length) return;                // hasn't had that turn yet
       s += `<circle class="scrubdot" cx="${x.toFixed(1)}" cy="${c.Y(r[at]).toFixed(1)}" r="5.5" fill="${inkFor(c.g.players[i].color)}" stroke="#1e2b26" stroke-width="2"/>`;
     });
-    s += scrubTags(c, at, x);
+    if(t < c.turns) s += scrubTags(c, at, x);
   }
-  // the finishing totals stand down while the scores are riding the bar
+  // the finishing totals stand down while the scores are riding the bar, and come back when it's
+  // all the way over: the room on the right is theirs
   const ends = box.querySelector('g.cends');
-  if(ends) ends.style.display = on ? 'none' : '';
+  if(ends) ends.style.display = on && t < c.turns ? 'none' : '';
   // the handle sits on the turn numbers: dim until it's been picked up, so it says "drag me"
   const lab = !on && c.canCrop ? '◂ ▸' : `◂ ${at} ▸`, pw = lab.length * 6 + 8, px = Math.max(c.padL, Math.min(c.padL + c.w - pw - (c.canCrop ? 23 : 0), x - pw/2));
   s += `<rect class="scrubpill" x="${px.toFixed(1)}" y="${c.padT + c.h + 2}" width="${pw}" height="15" rx="7.5" fill="#ffcb47" opacity="${on ? 1 : .55}"/>`
@@ -4390,9 +4391,10 @@ function scrubDraw(box, t){
   layer.innerHTML = s;
 }
 /* Everyone's score at that turn, riding the bar beside their dot: the same tags that sit at
-   the end of the lines with the final totals, picked up and carried along. Off the right of the
-   bar while there's room, flipped to its left near the end, and nudged apart up and down so no
-   two sit on each other — the same way the end tags are. Somebody who never got that turn (the
+   the end of the lines with the final totals, picked up and carried along. Always off the right of
+   the bar: near the end they close up to it and move into the room kept there for the totals, and
+   at the last turn they are the totals. Nudged apart up and down so no two sit on each other, the
+   same way the end tags are. Somebody who never got that turn (the
    last round can end before it comes back round to them) shows what they finished on, faded. */
 function scrubTags(c, at, x){
   const tags = c.g.players.map((p, i) => {
@@ -4406,13 +4408,12 @@ function scrubTags(c, at, x){
     tags[k].y = Math.max(lo, Math.min(tags[k].y, floor));
   }
   const wide = Math.max(...tags.map(e => e.tw));
-  const right = x + 12 + wide <= c.W - 2;
+  const tx = Math.min(x + 12, c.W - wide - 1);
   let s = '';
   tags.forEach(e => {
-    const ink = inkFor(e.p.color), tx = right ? x + 12 : x - 12 - e.tw, ty = e.y - 9;
-    const edge = right ? tx : tx + e.tw;
+    const ink = inkFor(e.p.color), ty = e.y - 9;
     s += `<g${e.late ? ' opacity=".55"' : ''}>`
-       + `<line x1="${x.toFixed(1)}" y1="${e.dot.toFixed(1)}" x2="${edge.toFixed(1)}" y2="${e.y.toFixed(1)}" stroke="${ink}" stroke-width="1" opacity=".6"/>`
+       + `<line x1="${x.toFixed(1)}" y1="${e.dot.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${e.y.toFixed(1)}" stroke="${ink}" stroke-width="1" opacity=".6"/>`
        + `<rect class="bigtag" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${e.tw.toFixed(1)}" height="18" rx="6" fill="rgba(6,14,11,.88)" stroke="${ink}" stroke-width="1"/>`
        + `<text x="${(tx + 5).toFixed(1)}" y="${(e.y + .5).toFixed(1)}" font-size="12" dominant-baseline="middle">${e.p.emoji}</text>`
        + `<text class="bigtxt" x="${(tx + 23).toFixed(1)}" y="${(e.y + .5).toFixed(1)}" fill="${ink}" font-size="12" font-weight="700" dominant-baseline="middle">${fmt(e.v)}</text>`
@@ -4541,8 +4542,8 @@ croppable(PANES.review);
 
 /* ---------- the winner's little celebrations ----------
    While a finished game's graph is being looked at, a pinch of confetti goes up from the winner's
-   score every three to six seconds. Not while the game's rewound or the turn bar's out (the final
-   scores aren't showing then), not behind a pop-up, and not for anyone who's asked for less motion. */
+   score every three to six seconds. Not while the game's rewound or the turn bar's part way along
+   (the final scores aren't showing then), not behind a pop-up, and not for anyone who's asked for less motion. */
 function pop(p){
   const box = $(p.box), c = box._chart, at = c && c.crown;
   if(!at || !box.animate) return;
@@ -4566,7 +4567,7 @@ function pop(p){
 }
 const popping = p => {
   const c = $(p.box)._chart;
-  return !!(p.g() && p.g().over && c && c.crown && !p.scrub && $(p.root).classList.contains('on'));
+  return !!(p.g() && p.g().over && c && c.crown && (!p.scrub || p.scrub === c.turns) && $(p.root).classList.contains('on'));
 };
 (function popLoop(){
   setTimeout(() => {
