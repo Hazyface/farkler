@@ -610,8 +610,37 @@
   /* the graph gets the room and the sheet scrolls in a strip above it: a four-turn game
      still only takes what it needs, and a forty-turn one doesn't push the graph off the
      bottom. Drag along the graph and the strip brings the turn you're on into view. */
-  .over .gridwrap{flex:0 1 auto;max-height:30vh}
+  .over .gridwrap{flex:0 1 auto;max-height:26vh}
   .over .chartwrap{display:flex;flex:1 1 auto;min-height:150px;max-height:none}
+  /* the winner's banner over the finished sheet */
+  .recap{display:none;flex:0 0 auto;padding:8px 10px 9px;text-align:center;border-bottom:1px solid var(--line);
+         background:linear-gradient(rgba(255,203,71,.2),rgba(255,203,71,.04))}
+  .over .recap{display:block}
+  .recap .rwin{display:flex;align-items:baseline;justify-content:center;gap:8px;font-family:var(--display);font-weight:700;
+               font-size:clamp(20px,5.4vw,27px);letter-spacing:.03em;line-height:1.15;color:var(--gold)}
+  .recap .rname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .recap .rpts{color:var(--text);flex:0 0 auto}
+  .recap .rcrown{display:inline-block;flex:0 0 auto;transform-origin:50% 90%;animation:crown 1.4s ease-in-out infinite}
+  .recap .rchips{display:flex;justify-content:center;gap:6px;margin-top:7px}
+  .rchip{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:4px 10px 5px;border-radius:12px;
+         background:var(--card-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line);line-height:1.2}
+  .rchip small{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+  .rchip b{font-size:16px;white-space:nowrap}
+  .rchip b i{font-style:normal;font-size:.9em}
+  .rchip.new{box-shadow:inset 0 0 0 1.5px var(--gold);background:linear-gradient(rgba(255,203,71,.22),rgba(255,203,71,.08))}
+  .rchip.new small{color:var(--gold)}
+  .rchip.new::after{content:"NEW";position:absolute;top:-7px;right:-5px;padding:1px 5px;border-radius:99px;
+                    background:var(--gold);color:#14211c;font-size:9px;font-weight:800;letter-spacing:.06em;line-height:1.3}
+  button.rchip{cursor:pointer;font:inherit;transition:transform .06s}
+  button.rchip b{color:var(--gold)}
+  button.rchip:active{transform:translateY(2px)}
+  /* the moment it's won: the banner drops in and the new records flash */
+  .recap.cheer{animation:recapIn .6s cubic-bezier(.2,1.5,.4,1) both}
+  .recap.cheer .rchip.new{animation:newRec 1s ease-in-out .5s 3}
+  @keyframes crown{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg) translateY(-2px)}}
+  @keyframes recapIn{from{transform:translateY(-30px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+  @keyframes newRec{50%{transform:scale(1.1);box-shadow:inset 0 0 0 1.5px var(--gold),0 0 18px rgba(255,203,71,.7)}}
+  html.ledger .recap .rcrown, html.velvet .recap .rcrown{display:none}
   .act.again{background:linear-gradient(#4ee08d,#159154);color:#082214}
   .act.newcrew{background:linear-gradient(#7fc7ff,#2b6fc4);color:#04222f}
   .shake{animation:shake .4s}
@@ -695,7 +724,7 @@
   /* …and give it all back at the end. These have to sit after the .virtual rules above,
      which are as specific as the .over ones and would otherwise win on source order. */
   .over .felt{display:none}
-  .over .gridwrap{max-height:30vh}
+  .over .gridwrap{max-height:26vh}
   /* the sheet and the graph mid-game: the view the end of a game gets, with a way back */
   .peekactions{display:none}
   .peek .pad,.peek .felt,.peek .tape,.peek .banner,.peek .actions:not(.peekactions){display:none}
@@ -709,9 +738,17 @@
   @media (orientation:landscape) and (min-width:700px){
     #game.screen.on.over, #game.screen.on.peek{
       display:grid;grid-template-columns:minmax(260px,38%) minmax(0,1fr);
-      grid-template-rows:auto minmax(0,1fr) auto;
-      grid-template-areas:"top chart" "grid chart" "act chart"}
+      grid-template-rows:auto auto minmax(0,1fr) auto;
+      grid-template-areas:"top chart" "recap chart" "grid chart" "act chart"}
     #game.over .topbar, #game.peek .topbar{grid-area:top}
+    #game.over .recap{grid-area:recap;border-right:1px solid var(--line)}
+    /* a third of the screen wide: the banner in smaller type, so the winner's name still fits */
+    #game.over .recap{padding:6px 8px 7px}
+    #game.over .recap .rwin{font-size:clamp(16px,2.3vw,26px);gap:6px}
+    #game.over .recap .rchips{gap:5px;margin-top:6px}
+    #game.over .rchip{padding:3px 7px 4px}
+    #game.over .rchip small{font-size:9px;letter-spacing:.05em}
+    #game.over .rchip b{font-size:clamp(13px,1.6vw,16px)}
     #game.over .gridwrap, #game.peek .gridwrap{grid-area:grid;max-height:none;min-height:0;
       border-right:1px solid var(--line);border-bottom:0}
     #game.over .chartwrap, #game.peek .chartwrap{grid-area:chart;min-height:0;max-height:none;border-top:0}
@@ -963,8 +1000,6 @@
   .hg .hnote{font-size:12px;color:var(--muted);margin-top:4px;min-height:1.4em}
   .stlink{display:block;margin:8px auto 0;background:none;color:var(--muted);font-size:13px;
           text-decoration:underline;text-underline-offset:3px}
-  #winRec{margin-top:10px;font-size:15px;font-weight:600;color:var(--gold);line-height:1.5}
-  #winRec:empty{display:none}
 
   /* iPad held sideways with the app's dice: the sheet down the left, the felt gets the rest */
   @media (min-width:900px) and (orientation:landscape){
@@ -1162,7 +1197,7 @@
   html.ledger .btn.go{background:var(--redink);color:var(--sheet);font-family:var(--display);font-weight:800;
     letter-spacing:.16em;font-size:28px;padding:15px 18px 13px}
   /* the ones that carry their own colours inline */
-  html.ledger #againBtn, html.ledger #hotRoll{background:var(--redink)!important;color:var(--sheet)!important;
+  html.ledger #hotRoll{background:var(--redink)!important;color:var(--sheet)!important;
     font-family:var(--display)!important;font-weight:800;letter-spacing:.14em!important;font-size:22px}
   html.ledger #callGo{background:var(--ink)!important;color:var(--sheet)!important;
     font-family:var(--display);font-weight:800;letter-spacing:.14em;font-size:22px}
@@ -1615,7 +1650,7 @@
   html.velvet .btn.ghost:disabled{transform:none}
   html.velvet .btn.go{background:var(--btn);color:var(--btn-ink);font-weight:700;letter-spacing:.3em;font-size:19px;
     padding:19px 18px 17px;outline:1px solid var(--gilt);outline-offset:-6px;box-shadow:0 10px 24px rgba(27,21,23,.18)}
-  html.velvet #againBtn, html.velvet #hotRoll, html.velvet #callGo{background:var(--btn)!important;color:var(--btn-ink)!important;
+  html.velvet #hotRoll, html.velvet #callGo{background:var(--btn)!important;color:var(--btn-ink)!important;
     font-family:var(--font)!important;letter-spacing:.22em!important;font-weight:700;outline:1px solid var(--gilt);outline-offset:-5px}
 
   html.velvet #setup h3{font-family:var(--font);font-weight:600;text-transform:uppercase;letter-spacing:.16em;font-size:12px;color:var(--mauve)}
@@ -2001,6 +2036,9 @@
     </button>
   </div>
 
+  <!-- the end of a game: who won, the scores to beat, and the way into the stats -->
+  <div class="recap" id="recap"></div>
+
   <div class="gridwrap"><table id="grid"></table></div>
 
   <!-- the whole game as one picture, under the final sheet -->
@@ -2108,19 +2146,6 @@
 
 <div id="toast"></div>
 <div id="upd"><button id="updGo">🆕 <span id="updTxt"></span></button><button id="updX" aria-label="Not now">✕</button></div>
-
-<!-- ============ WIN ============ -->
-<div class="ovl" id="winOvl">
-  <div class="sheet">
-    <div class="crown">👑</div>
-    <h2 id="winName"></h2>
-    <div style="font-size:17px;color:var(--muted)" id="winSub"></div>
-    <div id="winRec"></div>
-    <div class="standings" id="standings"></div>
-    <button class="btn wide" id="againBtn" style="background:linear-gradient(#ff6b5f,var(--red));color:#fff;font-family:var(--display);letter-spacing:.05em">PLAY AGAIN 🎲</button>
-    <button class="btn ghost wide" id="closeWin" style="margin-top:10px">📋 See the final scoresheet</button>
-  </div>
-</div>
 
 <!-- ============ RULES ============ -->
 <div class="ovl" id="rulesOvl">
@@ -3200,8 +3225,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.33 beta';
-const BUILT   = '26:11:27-17:39:45';
+const VERSION = '0.9.34 beta';
+const BUILT   = '26:11:27-17:47:55';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3503,10 +3528,10 @@ function startGame(list, opts){
   $('#game').classList.remove('peek');
   past = []; future = []; botHand = false; scrubT = 0;
   vAbort();
-  $('#winOvl').classList.remove('on');
   $('#callOvl').classList.remove('on');
   $('#rideOvl').classList.remove('on');
   $('#hotOvl').classList.remove('on');
+  $('#recap').classList.remove('cheer');
   show('game');
   buildPad();
   render();
@@ -3541,7 +3566,6 @@ function applyState(json){
   $('#rideOvl').classList.remove('on');
   $('#hotOvl').classList.remove('on');
   render(); save();
-  $('#winOvl').classList.toggle('on', !!G.over);
   paintSteps();
 }
 function paintSteps(){
@@ -3866,6 +3890,7 @@ function render(){
 
   if(G.over) $('#game').classList.remove('peek');
   $('#game').classList.toggle('over', !!G.over);
+  paintRecap();
   $('#sheetBtn').style.display = G.over ? 'none' : '';
   fitColumns();          // measured now that the end-of-game or sheet view has taken its space
   // nothing bankable, not on the board yet, riding a pot you haven't scored on, or it isn't
@@ -4468,21 +4493,14 @@ function endGame(){
   G.over = true;
   $('#callOvl').classList.remove('on');
   remember(G.players);
-  $('#winRec').innerHTML = newRecords(G);       // read before this game goes in the book
   logGame();
-  const ranked = G.players.map((p,i)=>({p, t:total(p), i})).sort((a,b)=> b.t - a.t);
-  const w = ranked[0];
-  $('#winName').textContent = `${w.p.emoji} ${w.p.name} wins!`;
-  $('#winSub').textContent = `${fmt(w.t)} points — everyone else can eat it 🍑`;
-  const st = $('#standings'); st.innerHTML = '';
-  ranked.forEach((r,idx)=>{
-    st.append(el('div','stand' + (idx===0 ? ' first':''),
-      `<span>${idx+1}. ${r.p.emoji} ${esc(r.p.name)}</span><span>${fmt(r.t)}</span>`));
-  });
-  $('#winOvl').classList.add('on');
+  // No pop-up in the way: straight to the sheet and the graph, with the winner up top
+  // getting the fanfare — the crown, the confetti, and the scores to beat.
   S.win();
   confetti();
   render(); save();
+  const r = $('#recap');
+  r.classList.remove('cheer'); void r.offsetWidth; r.classList.add('cheer');
 }
 function confetti(){
   const bits = ['🎲','🎉','⭐️','💰','🎊','👑','💩','🍑','💨'];
@@ -5695,7 +5713,6 @@ const OVLS = [
   ['hotOvl',   '#hotRoll',     '#hotRoll'],
   ['callOvl',  '#callGo',      '#callGo'],
   ['statsOvl', '#closeStats',  '#closeStats'],
-  ['winOvl',   '#againBtn',    '#closeWin'],
   ['rulesOvl', '#closeRules',  '#closeRules'],
   ['menuOvl',  '#resumeBtn',   '#resumeBtn']
 ];
@@ -5965,7 +5982,7 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) check
 setInterval(() => { if(!document.hidden) checkForUpdate(true); }, 15 * 60e3);
 $('#resumeBtn').onclick = () => { S.tap(); $('#menuOvl').classList.remove('on'); };
 $('#newGameBtn').onclick = () => {
-  $('#menuOvl').classList.remove('on'); $('#winOvl').classList.remove('on');
+  $('#menuOvl').classList.remove('on');
   // The same crew again, at the dice the picker is showing. If that's the table now, a seat
   // a Rollerbot was holding goes back to a person properly — name and face and all, not just
   // a robot left sitting there with nobody driving it.
@@ -5978,7 +5995,7 @@ $('#newGameBtn').onclick = () => {
    game", so there's a way back until you actually start a new one. */
 function openSetup(){
   S.tap();
-  $('#menuOvl').classList.remove('on'); $('#winOvl').classList.remove('on');
+  $('#menuOvl').classList.remove('on');
   if(G){
     remember(G.players);
     lineup = G.players.map(p=>({name:p.name, emoji:p.emoji, color:p.color, bot:p.bot||null}));
@@ -5997,7 +6014,6 @@ function paintResume(){
 $('#quitBtn').onclick  = openSetup;
 $('#setupBtn').onclick = openSetup;
 $('#backToGame').onclick = () => { S.tap(); show('game'); render(); };
-$('#againBtn').onclick = $('#newGameBtn').onclick;
 /* ---------- the scoresheet and the graph, any time ----------
    The view the end of a game gets, mid-game. A robot whose turn it is waits while you look. */
 let peekParked = false;
@@ -6017,7 +6033,6 @@ function setPeek(on){
 }
 $('#sheetBtn').onclick = () => setPeek(!peeking());
 $('#peekBack').onclick = () => setPeek(false);
-$('#closeWin').onclick = () => { S.tap(); $('#winOvl').classList.remove('on'); drawChart(); };
 // the two ways out of a finished game, from the bar under the final scoresheet
 $('#againSame').onclick = $('#newGameBtn').onclick;
 $('#againNew').onclick  = $('#quitBtn').onclick;
@@ -6068,23 +6083,22 @@ function logGame(){
 }
 
 /* ---------- stats ----------
-   People are told apart by name, as the bench does it; the robots by how they play, since
-   "Rollerbot 2" is whichever one happened to sit down second. Unnamed seats ("Player 3") still
-   set records but don't get a line of their own. */
+   People only. A Rollerbot's games still count for the people it played — a win against one
+   is a win — but it never holds a record or gets a line of its own. People are told apart by
+   name, as the bench does it; unnamed seats ("Player 3") can set records but don't get a line. */
 function statKey(p){
-  if(p.bot) return 'bot:' + p.bot;
+  if(p.bot) return null;
   const n = (p.name || '').trim();
   return !n || isDefaultName(n) ? null : 'p:' + n.toLowerCase();
 }
-function statName(p){
-  return p.bot && BOTS[p.bot] ? `${BOTS[p.bot].icon} ${BOTS[p.bot].name} Rollerbot` : `${p.emoji} ${p.name}`;
-}
+const statName = p => `${p.emoji} ${p.name}`;
 function statsOf(h){
   const who = {}, rec = {};
   const best = (k, v, o) => { if(v > 0 && (!rec[k] || v > rec[k].v)) rec[k] = Object.assign({v}, o); };
   h.forEach(g => {
     const tots = g.players.map(total), multi = g.players.length > 1;
     g.players.forEach((p, i) => {
+      if(p.bot) return;
       const tag = {p, at: g.at, target: g.target};
       best('game', tots[i], tag);
       p.turns.forEach(v => best('turn', v, tag));
@@ -6102,10 +6116,10 @@ function statsOf(h){
       s.farkles += p.turns.filter(v => v === 0).length;
     });
     if(!multi) return;
-    // fewest turns to a win, and the longest game anyone sat through
-    const wt = g.players[g.win].turns.length, len = Math.max(...g.players.map(p => p.turns.length));
-    if(wt && (!rec.quick || wt < rec.quick.v)) rec.quick = {v: wt, p: g.players[g.win], at: g.at, target: g.target};
-    if(!rec.long || len > rec.long.v) rec.long = {v: len, p: g.players[g.win], at: g.at, target: g.target};
+    // fewest turns to a win (a person's), and the longest game anyone sat through
+    const wp = g.players[g.win], wt = wp.turns.length, len = Math.max(...g.players.map(p => p.turns.length));
+    if(!wp.bot && wt && (!rec.quick || wt < rec.quick.v)) rec.quick = {v: wt, p: wp, at: g.at, target: g.target};
+    if(!rec.long || len > rec.long.v) rec.long = {v: len, p: wp, at: g.at, target: g.target, faces: g.players.map(p => p.emoji).join(' ')};
   });
   const players = Object.values(who).sort((a, b) => b.wins - a.wins || b.games - a.games || b.best - a.best);
   return {players, rec};
@@ -6116,22 +6130,33 @@ function whenText(at){
   if(d.getFullYear() !== now.getFullYear()) o.year = 'numeric';
   return d.toLocaleDateString(undefined, o);
 }
-// what this game just did to the record book — said on the win sheet, if anything
-function newRecords(g){
-  const before = loadHist().filter(x => x.id !== g.id);
-  if(!before.length) return '';
-  const r = statsOf(before).rec, out = [];
-  let top = null, turn = null, roll = null;
-  g.players.forEach(p => {
+/* The top of a finished game. The winner, with a crown that won't sit still; then the high
+   score and the high roll for these dice — this game's if it beat the book, flagged NEW, the
+   book's if not, so you can see what there was to beat — and the way into the stats. People
+   only: a Rollerbot can win the game, but it can't hold the high score. */
+function paintRecap(){
+  const box = $('#recap');
+  if(!G || !G.over){ box.innerHTML = ''; return; }
+  const w = G.players[winnerOf(G)];
+  const before = loadHist().filter(x => x.id !== G.id && inMode(x, G.virtual ? 'app' : 'table'));
+  const book = statsOf(before).rec;
+  let top = null, roll = null;
+  G.players.forEach(p => {
+    if(p.bot) return;
     const t = total(p);
     if(!top || t > top.v) top = {v: t, p};
-    p.turns.forEach(v => { if(!turn || v > turn.v) turn = {v, p}; });
     (p.big || []).forEach(b => { if(b && (!roll || b.pts > roll.v)) roll = {v: b.pts, p, lab: b.lab}; });
   });
-  if(top && top.v > (r.game ? r.game.v : 0)) out.push(`🏆 New high score — ${esc(top.p.emoji + ' ' + top.p.name)}, ${fmt(top.v)}`);
-  if(turn && turn.v > (r.turn ? r.turn.v : 0)) out.push(`🔥 Best turn ever — ${esc(turn.p.emoji + ' ' + turn.p.name)}, ${fmt(turn.v)}`);
-  if(roll && roll.v > (r.roll ? r.roll.v : 0)) out.push(`💥 Biggest roll ever — ${esc(roll.lab)}, ${fmt(roll.v)}`);
-  return out.join('<br>');
+  // the first game in the book beats nothing, so it isn't "new"
+  const best = (mine, old) => mine && mine.v > 0 && (!old || mine.v > old.v) ? Object.assign({fresh: before.length > 0}, mine) : old;
+  const hs = best(top, book.game), hr = best(roll, book.roll);
+  const chip = (icon, label, x, what) => x ? `<span class="rchip${x.fresh ? ' new' : ''}" title="${esc(`${label}: ${what ? what + ', ' : ''}${fmt(x.v)} — ${x.p.name}`)}">` +
+      `<small>${icon} ${label}</small><b>${fmt(x.v)} <i>${x.p.emoji}</i></b></span>` : '';
+  box.innerHTML = `<div class="rwin"><span class="rcrown">👑</span><span class="rname">${esc(w.emoji + ' ' + w.name)} wins!</span>` +
+      `<span class="rpts">${fmt(total(w))}</span></div>` +
+    `<div class="rchips">${chip('🏆', 'High score', hs)}${chip('💥', 'High roll', hr, hr && hr.lab)}` +
+      `<button class="rchip rstat" id="recapStats"><small>📊 Stats</small><b>See all ›</b></button></div>`;
+  $('#recapStats').onclick = openStats;
 }
 
 let statTab = 'rec', statMode = 'all';
@@ -6175,21 +6200,21 @@ function paintStats(){
   const since = `${h.length} ${kind}game${h.length === 1 ? '' : 's'} since ${whenText(h[0].at)}`;
   if(statTab === 'rec'){
     const r = st.rec;
-    const row = (icon, label, x, val, sub, pre) => x ? `<div class="strow rec"><span class="ri">${icon}</span>
+    const row = (icon, label, x, val, sub, who) => x ? `<div class="strow rec"><span class="ri">${icon}</span>
         <span class="rl">${label}</span><span class="rv">${val}${sub ? `<small>${sub}</small>` : ''}</span>
-        <span class="rw">${pre || ''}${esc(statName(x.p))} <small>· ${whenText(x.at)}</small></span></div>` : '';
+        <span class="rw">${who || esc(statName(x.p))} <small>· ${whenText(x.at)}</small></span></div>` : '';
     body.innerHTML = `<div class="stsum">${since}</div>` +
-      row('🏆', 'Highest score', r.game, r.game && fmt(r.game.v), r.game && `playing to ${fmt(r.game.target)}`) +
+      row('🏆', 'High score', r.game, r.game && fmt(r.game.v), r.game && `playing to ${fmt(r.game.target)}`) +
       row('🔥', 'Best turn', r.turn, r.turn && fmt(r.turn.v)) +
-      row('💥', 'Biggest roll', r.roll, r.roll && fmt(r.roll.v), r.roll && esc(r.roll.lab)) +
+      row('💥', 'High roll', r.roll, r.roll && fmt(r.roll.v), r.roll && esc(r.roll.lab)) +
       row('⚡️', 'Quickest win', r.quick, r.quick && `${r.quick.v} turns`, r.quick && `to ${fmt(r.quick.target)}`) +
       row('💀', 'Worst farkle', r.lost, r.lost && fmt(r.lost.v), 'thrown away') +
-      // the longest game isn't anybody's record, so the name on it is who won it
-      row('🐌', 'Longest game', r.long, r.long && `${r.long.v} turns`, r.long && `to ${fmt(r.long.target)}`, '👑 ');
+      // the longest game isn't anybody's record, so it's the faces round that table
+      row('🐌', 'Longest game', r.long, r.long && `${r.long.v} turns`, r.long && `to ${fmt(r.long.target)}`, r.long && r.long.faces);
     return;
   }
   if(statTab === 'who'){
-    if(!st.players.length){ body.innerHTML = '<div class="stempty">Only unnamed players so far. Give them names on the setup screen and they get stats of their own.</div>'; return; }
+    if(!st.players.length){ body.innerHTML = '<div class="stempty">No named players yet. Rollerbots and unnamed seats don\'t get stats — give people names on the setup screen and they get a line of their own.</div>'; return; }
     body.innerHTML = `<div class="stsum">${since}</div>` + st.players.map(s => {
       const pct = s.games ? Math.round(s.wins / s.games * 100) + '%' : '—';
       const wl = s.games ? `${s.wins} win${s.wins === 1 ? '' : 's'} of ${s.games} · ${pct}` : `${s.played} solo`;
@@ -6275,8 +6300,7 @@ function load(){
     G = g; past = []; future = [];
     if(G.over) logGame();     // finished before there was a history to put it in
     show('game'); buildPad(); render();
-    if(G.over) $('#winOvl').classList.add('on');
-    else { setTimeout(maybeOfferRide, 400); botKick(900); }   // resumed mid-offer, or mid-robot
+    if(!G.over){ setTimeout(maybeOfferRide, 400); botKick(900); }   // resumed mid-offer, or mid-robot
     return true;
   }catch(e){ return false; }
 }
@@ -6303,8 +6327,8 @@ vLog('started \u2014 ' + VERSION);
 const THEMEK = 'farkler.theme', MODEK = 'farkler.mode';
 const THEME_FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@9,400..800&family=Josefin+Sans:wght@300..700&family=Poiret+One&display=swap'};
 const THEME_META = {felt:['#e8efea','#0a1210'], ledger:['#eef2e6','#121915'], velvet:['#f8eef1','#1c1118']};
-const THEME_STRIP = 'button.act, .btn, .vread, .vone, #toast, .opt label, #setup h3, .card h2, .sheet h2:not(#winName), ' +
-                    '.rules h3, #charttitle, .logo p, .who .wsub, .ridebtn .rlab, .lvl .li, .stand > span:last-child';
+const THEME_STRIP = 'button.act, .btn, .vread, .vone, #toast, .opt label, #setup h3, .card h2, .sheet h2, ' +
+                    '.rules h3, #charttitle, .logo p, .who .wsub, .ridebtn .rlab, .lvl .li, .stand > span:last-child, .rchip small';
 const THEME_EMO = /[ \u00A0]*(?:\p{Extended_Pictographic}|[\uFE0F\u200D\u20E3])+[ \u00A0]*/gu;
 const themeKept = new Map();
 let theme = 'felt', lookMode = 'auto';

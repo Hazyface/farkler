@@ -236,6 +236,11 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
 - **Finishing** — first past the target starts the last lap. Everyone else gets one turn to take
   the lead, and each column shows exactly what they need. Take the lead and the lap resets around
   you. A full lap with nobody passing the leader ends it.
+- **The win** — no pop-up in the way: a finished game goes straight to its sheet and graph, with
+  the winner's banner across the top — a crown that won't sit still, the confetti, and two chips
+  for these dice' **high score** and **high roll** (the biggest single scoring roll, from 1,000
+  up). If this game beat the book the chip is this game's, badged NEW and flashing; if not, it's
+  the record that was there to beat. A **📊 Stats** button beside them opens the stats.
 - **How it played out** — under the final scoresheet, the whole game as one graph: a line per
   player climbing turn by turn, the target as a dashed finish line, hollow dots where somebody
   farkled, and a count of how many times the lead actually changed hands.
@@ -245,11 +250,12 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   jumps there; ← and → walk it on a keyboard. The graph gets most of the screen and the sheet
   scrolls in a strip above it — side by side when the screen is on its side.
 - **Stats & high scores** — every finished game is kept on the device (about a kilobyte each,
-  the last 500), from the ☰ menu or under the big button on setup. **Records**: highest score,
-  best turn, biggest roll, quickest win, worst farkle, longest game. **Players**: wins, best game,
-  best turn, points per turn and how often they farkle — people by name, Rollerbots by how they
-  play. **Games**: newest first, each one opening to its graph. Set a record and the win sheet
-  says so. An undo that un-wins a game takes it back out; abandoned games never go in.
+  the last 500), from the ☰ menu, the end-of-game banner, or under the big button on setup.
+  **Records**: high score, best turn, high roll, quickest win, worst farkle, longest game.
+  **Players**: wins, best game, best turn, points per turn and how often they farkle, by name.
+  **Games**: newest first, each one opening to its graph. People only — a Rollerbot never holds a
+  record or gets a line, though a win against one still counts for the person who won it. An
+  undo that un-wins a game takes it back out; abandoned games never go in.
   Table dice and app dice are kept apart — chips along the top pick **Both**, **✍️ Table** or
   **🎲 App**, opening on whichever you're playing — and **Reset** under the list clears just
   the games those chips are showing.
