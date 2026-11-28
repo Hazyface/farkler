@@ -247,7 +247,7 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   The line standing at the right is the end of the timeline, and it never moves: drag it left (from
   anywhere on the graph) and the game rewinds. Go back to turn 10 and the graph is the one you'd have
   seen after the 10th, filling the same room, everyone's score then beside the line and that turn's
-  row lit up on the sheet; drag right and the turns come back. It settles on a whole turn. Tap a row
+  row lit up on the sheet; drag right and the turns come back. It jumps a whole turn at a time. Tap a row
   to go straight there, or ← and → on a keyboard; two taps, or the lit row again, bring back the whole
   game. The graph gets most of the screen and the sheet scrolls in a strip above it — side by side
   when the screen is on its side. On a finished game the winner's crown is by their score at the end

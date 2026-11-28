@@ -3409,7 +3409,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.43 beta';
-const BUILT   = '26:11:28-16:50:01';
+const BUILT   = '26:11:28-16:53:31';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4196,7 +4196,7 @@ function paintChart(box, g, upTo){
   if(W < 40 || H < 40) return null;            // not on screen yet — render() comes back around
 
   const whole = g.players.map(runningTotals), all = Math.max(1, ...whole.map(r => r.length - 1));
-  const N = upTo ? Math.max(1, Math.min(all, upTo)) : all, turns = Math.floor(N + 1e-6), part = N - turns < 1e-6 ? 0 : N - turns;
+  const turns = upTo ? Math.max(1, Math.min(all, upTo)) : all;
   const runs = whole.map(r => r.slice(0, turns + 1));
 
   // the right margin holds the finishing totals, so it's as wide as the longest one
@@ -4205,15 +4205,10 @@ function paintChart(box, g, upTo){
   const w = W - padL - padR, h = H - padT - padB;
   // Early in a game the lines are a few hundred points tall, and scaled to the target they'd
   // lie flat along the floor. Until someone's most of the way there, scale to the scores.
-  const scale = n => {
-    const best = Math.max(1, ...whole.map(r => r[Math.min(n, r.length-1)]));
-    const reach = ((g.over && n >= all) || best >= g.target * .6) ? Math.max(best, g.target) : best * 1.15;
-    const step = niceStep(reach / 4);
-    return {step, top: Math.ceil(reach / step) * step};
-  };
-  const now = scale(turns), next = part ? scale(turns + 1) : now;      // mid-drag it eases from one turn's scale to the next
-  const step = part < .5 ? now.step : next.step, top = now.top + (next.top - now.top) * part;
-  const X = t => padL + (t / N) * w;
+  const best = Math.max(1, ...runs.map(r => r[r.length-1]));
+  const reach = ((g.over && turns >= all) || best >= g.target * .6) ? Math.max(best, g.target) : best * 1.15;
+  const step = niceStep(reach / 4), top = Math.ceil(reach / step) * step;
+  const X = t => padL + (t / turns) * w;
   const Y = v => padT + h - (v / top) * h;
 
   let s = '';
@@ -4225,7 +4220,7 @@ function paintChart(box, g, upTo){
   }
   // one tick per turn while they still fit, then every other, every fifth, and so on —
   // and the last turn always gets its number, even if it lands off the counting
-  const every = Math.ceil(N / Math.max(2, Math.floor(w / 26)));
+  const every = Math.ceil(turns / Math.max(2, Math.floor(w / 26)));
   const ticks = [];
   for(let t = every; t <= turns; t += every) ticks.push(t);
   if(ticks[ticks.length-1] !== turns){
@@ -4251,8 +4246,7 @@ function paintChart(box, g, upTo){
   const order = g.players.map((p,i)=>i).sort((a,b)=> runs[a][runs[a].length-1] - runs[b][runs[b].length-1]);
   order.forEach(i => {
     const p = g.players[i], r = runs[i], c = inkFor(p.color);
-    const pts = r.map((v,t)=> `${X(t).toFixed(1)},${Y(v).toFixed(1)}`)
-      .concat(part && whole[i].length > turns + 1 ? [`${X(N).toFixed(1)},${Y(r[turns] + (whole[i][turns+1] - r[turns]) * part).toFixed(1)}`] : []).join(' ');
+    const pts = r.map((v,t)=> `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
     // a dark under-stroke so two lines crossing still read as two lines
     s += `<polyline class="cunder" points="${pts}" fill="none" stroke="rgba(6,14,11,.75)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`
        + `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -4298,12 +4292,11 @@ function paintChart(box, g, upTo){
 
   // name tags off the end of each line, nudged apart so nobody's total sits on anyone else's
   const ends = g.players.map((p,i)=>{
-    const r = runs[i], on = part && whole[i].length > turns + 1, t = r[r.length-1];
-    const at = Y(on ? t + (whole[i][turns+1] - t) * part : t);
-    return {p, i, y: at, at, x: X(on ? N : r.length-1), t};
+    const r = runs[i], t = r[r.length-1], at = Y(t);
+    return {p, i, y: at, at, x: X(r.length-1), t};
   }).sort((a,b)=> a.y - b.y);
   // a finished game, all of it on show: the winner's tag wears the crown, and leaves it headroom
-  const champ = g.over && N >= all ? winnerOf(g) : -1;
+  const champ = g.over && turns >= all ? winnerOf(g) : -1;
   ends.forEach(e => { e.y = Math.max(e.y, padT + (e.i === champ ? 19 : 6)); });
   const gap = 19;
   ends.forEach((e,k)=>{ if(k) e.y = Math.max(e.y, ends[k-1].y + gap); });      // spread down…
@@ -4313,7 +4306,7 @@ function paintChart(box, g, upTo){
   }
   const canCrop = !!box._pane && all >= 2;
   if(canCrop) s += `<rect class="cropband" x="${padL+w-9}" y="${padT}" width="18" height="${h}" rx="3" fill="#ffcb47" opacity="0"/>`
-                 + `<line class="cropline" x1="${padL+w}" y1="${padT}" x2="${padL+w}" y2="${padT+h}" stroke="#ffcb47" stroke-width="1.5" opacity="${N < all ? 1 : .55}"/>`;
+                 + `<line class="cropline" x1="${padL+w}" y1="${padT}" x2="${padL+w}" y2="${padT+h}" stroke="#ffcb47" stroke-width="1.5" opacity="${turns < all ? 1 : .55}"/>`;
   let crown = null;
   s += '<g class="cends">';
   ends.forEach(e => {
@@ -4342,7 +4335,7 @@ function paintChart(box, g, upTo){
   }
   const note = `${turns} turn${turns===1?'':'s'} · ${changes} lead change${changes===1?'':'s'}` +
     (bigs ? ` · ${bigs} big roll${bigs===1?'':'s'}` : '');
-  return box._chart = {g, runs, turns, W, padL, padT, w, h, X, Y, note, N, all, canCrop, crown};
+  return box._chart = {g, runs, turns, W, padL, padT, w, h, X, Y, note, all, canCrop, crown};
 }
 
 function drawChart(p = PANES.game){
@@ -4357,12 +4350,12 @@ function drawChart(p = PANES.game){
    A line stands at the right-hand end of the graph and never moves. Drag it left and the game
    rewinds: take it from turn 20 back to turn 10 and the graph is the one you'd have seen after the
    10th, filling the same room, with everyone's score then beside the line and that turn's row lit on
-   the sheet. Drag it right and the turns come back. It settles on a whole turn when it's let go, two
-   taps bring back the whole game, and the drag works from anywhere on the graph, not just the line. */
+   the sheet. Drag it right and the turns come back. It jumps from turn to turn, two taps bring back
+   the whole game, and the drag works from anywhere on the graph, not just the line. */
 function cropPlace(p){
   const box = $(p.box), c = box._chart, bar = p.bar;
   if(!bar || !c) return;
-  const held = bar.classList.contains('held'), back = c.N < c.all;
+  const held = bar.classList.contains('held'), back = c.turns < c.all;
   bar.hidden = !c.canCrop;
   bar.style.left = (box.offsetLeft + c.padL + c.w - 23) + 'px';
   bar.style.top = (box.offsetTop + c.padT) + 'px';
@@ -4389,8 +4382,8 @@ function cropTo(p, n){
   const box = $(p.box);
   if(!box._chart) return;
   const all = box._chart.all;
-  n = Math.max(1, Math.min(all, n));
-  p.upTo = n > all - 1e-6 ? 0 : n;
+  n = Math.round(Math.max(1, Math.min(all, n)));
+  p.upTo = n < all ? n : 0;
   if(paintChart(box, p.g(), p.upTo)) cropPlace(p);
 }
 // ← and →: a turn back, a turn on
@@ -4402,8 +4395,7 @@ function croppable(p){
   box.parentNode.append(bar);
   box.classList.add('rewinds');
   p.bar = bar;
-  let from = null, want = 0, due = false, tap = 0;
-  const draw = () => { due = false; if(from) cropTo(p, want); };
+  let from = null, tap = 0;
   const down = e => {
     const c = box._chart;
     if(!c || !c.canCrop || from) return;
@@ -4412,7 +4404,7 @@ function croppable(p){
     // left, taken by the line, it's the turn under the finger on the graph as it was when it was picked
     // up; taken further in, the room there is to the left of the finger is still most of the game
     const lx = e.clientX - box.getBoundingClientRect().left - c.padL;
-    from = {id:e.pointerId, x:e.clientX, n:c.N, left:Math.max(c.w * .5, Math.min(c.w, e.currentTarget === bar ? c.w : lx)), moved:false};
+    from = {id:e.pointerId, x:e.clientX, n:c.turns, left:Math.max(c.w * .5, Math.min(c.w, e.currentTarget === bar ? c.w : lx)), moved:false};
     bar.classList.add('held'); cropPlace(p);
   };
   const move = e => {
@@ -4420,19 +4412,17 @@ function croppable(p){
     const c = box._chart, d = e.clientX - from.x;
     if(Math.abs(d) > 3) from.moved = true;
     // right, what's left of the game in what's left of the screen
-    want = d <= 0 ? from.n * (1 + d / from.left) : from.n + (c.all - from.n) * Math.min(1, d / Math.max(50, Math.min(160, innerWidth - from.x - 10)));
-    if(from.moved && !due){ due = true; requestAnimationFrame(draw); }
+    const want = d <= 0 ? from.n * (1 + d / from.left) : from.n + (c.all - from.n) * Math.min(1, d / Math.max(50, Math.min(160, innerWidth - from.x - 10)));
+    // it goes a whole turn at a time: nothing moves until the finger's nearer the next one
+    const n = Math.round(Math.max(1, Math.min(c.all, want)));
+    if(from.moved && n !== c.turns) cropTo(p, n);
   };
   const up = e => {
     if(!from || e.pointerId !== from.id) return;
     const f = from;
-    from = null; due = false;
-    bar.classList.remove('held');
-    if(f.moved) cropTo(p, Math.round(Math.max(1, want)));
-    else {
-      cropPlace(p);
-      if(e.type === 'pointerup'){ if(e.timeStamp - tap < 380){ cropTo(p, 1e6); tap = 0; } else tap = e.timeStamp; }
-    }
+    from = null;
+    bar.classList.remove('held'); cropPlace(p);
+    if(!f.moved && e.type === 'pointerup'){ if(e.timeStamp - tap < 380){ cropTo(p, 1e6); tap = 0; } else tap = e.timeStamp; }
   };
   [bar, box].forEach(n => {
     n.addEventListener('pointerdown', down);
