@@ -974,7 +974,16 @@
   .statbody{max-height:58vh;overflow-y:auto;margin-top:10px;padding-right:2px}
   #statReset:empty{display:none}
   .stask{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:var(--card-2);text-align:center;
-         box-shadow:inset 0 0 0 1.5px var(--red)}
+         box-shadow:inset 0 0 0 1.5px var(--line);cursor:default}
+  .stask.warn{box-shadow:inset 0 0 0 1.5px var(--red)}
+  .stopts{display:grid;gap:6px;margin-top:9px}
+  .stopts button{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:11px;background:var(--card);
+                 color:var(--text);box-shadow:inset 0 0 0 1px var(--line);font:inherit}
+  .stopts button:active{transform:translateY(1px)}
+  .stopts b{display:block;font-size:15px}
+  .stopts small{display:block;font-size:12px;line-height:1.35;color:var(--muted);margin-top:1px}
+  .stopts button.danger b{color:var(--red)}
+  .stask .btn.stcancel{width:100%;margin-top:8px}
   .stask .stq{font-size:14px;line-height:1.4;color:var(--text)}
   .stask .stbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
   .stask .btn{padding:9px 10px;font-size:16px}
@@ -3231,8 +3240,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.35 beta';
-const BUILT   = '26:11:27-19:04:13';
+const VERSION = '0.9.36 beta';
+const BUILT   = '26:11:27-19:21:15';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -6098,19 +6107,41 @@ function statKey(p){
   return !n || isDefaultName(n) ? null : 'p:' + n.toLowerCase();
 }
 const statName = p => `${p.emoji} ${p.name}`;
+/* Resetting part of the stats doesn't throw games away: it marks a moment, and from then on
+   only games finished after it count for that part. The records can start over on their own,
+   or one person's line can — on each kind of dice separately. The games stay in the list, so
+   nothing the history shows has to be lost to start a record afresh.
+   {rec: {table: when, app: when}, who: {"p:sam": {table: when, app: when}}} */
+const ZERO = 'farkler.statzero';
+function loadZero(){
+  try{ const z = JSON.parse(LS.get(ZERO)); return z && typeof z === 'object' ? z : {}; }catch(e){ return {}; }
+}
+const modeOf = g => g.virtual ? 'app' : 'table';
+const modesIn = m => m === 'all' ? ['table', 'app'] : [m];
+// `key` is 'rec' for the records, or a person's statKey
+function zeroStats(key, mode){
+  const z = loadZero(), now = Date.now();
+  const slot = key === 'rec' ? (z.rec || (z.rec = {})) : ((z.who || (z.who = {}))[key] || (z.who[key] = {}));
+  modesIn(mode).forEach(m => { slot[m] = now; });
+  LS.set(ZERO, JSON.stringify(z));
+}
 function statsOf(h){
-  const who = {}, rec = {};
+  const who = {}, rec = {}, z = loadZero();
   const best = (k, v, o) => { if(v > 0 && (!rec[k] || v > rec[k].v)) rec[k] = Object.assign({v}, o); };
   h.forEach(g => {
-    const tots = g.players.map(total), multi = g.players.length > 1;
+    const tots = g.players.map(total), multi = g.players.length > 1, m = modeOf(g);
+    const fresh = !(z.rec && g.at <= z.rec[m]);                       // counts for the records
+    const out = k => !!(k && z.who && z.who[k] && g.at <= z.who[k][m]);  // this person was reset since
     g.players.forEach((p, i) => {
       if(p.bot) return;
-      const tag = {p, at: g.at, target: g.target};
-      best('game', tots[i], tag);
-      p.turns.forEach(v => best('turn', v, tag));
-      (p.lost || []).forEach(v => best('lost', v || 0, tag));
-      (p.big || []).forEach(b => { if(b) best('roll', b.pts, Object.assign({lab: b.lab}, tag)); });
-      const k = statKey(p);
+      const k = statKey(p), tag = {p, at: g.at, target: g.target};
+      if(out(k)) return;
+      if(fresh){
+        best('game', tots[i], tag);
+        p.turns.forEach(v => best('turn', v, tag));
+        (p.lost || []).forEach(v => best('lost', v || 0, tag));
+        (p.big || []).forEach(b => { if(b) best('roll', b.pts, Object.assign({lab: b.lab}, tag)); });
+      }
       if(!k) return;
       const s = who[k] || (who[k] = {played:0, games:0, wins:0, best:0, bestTurn:0, turns:0, pts:0, farkles:0});
       s.p = p;                                    // the newest game's name and face
@@ -6121,10 +6152,10 @@ function statsOf(h){
       s.turns += p.turns.length; s.pts += tots[i];
       s.farkles += p.turns.filter(v => v === 0).length;
     });
-    if(!multi) return;
+    if(!multi || !fresh) return;
     // fewest turns to a win (a person's), and the longest game anyone sat through
     const wp = g.players[g.win], wt = wp.turns.length, len = Math.max(...g.players.map(p => p.turns.length));
-    if(!wp.bot && wt && (!rec.quick || wt < rec.quick.v)) rec.quick = {v: wt, p: wp, at: g.at, target: g.target};
+    if(!wp.bot && !out(statKey(wp)) && wt && (!rec.quick || wt < rec.quick.v)) rec.quick = {v: wt, p: wp, at: g.at, target: g.target};
     if(!rec.long || len > rec.long.v) rec.long = {v: len, p: wp, at: g.at, target: g.target, faces: g.players.map(p => p.emoji).join(' ')};
   });
   const players = Object.values(who).sort((a, b) => b.wins - a.wins || b.games - a.games || b.best - a.best);
@@ -6198,7 +6229,7 @@ function paintStats(){
   });
   modes.style.display = all.length ? '' : 'none';
   const kind = statMode === 'app' ? 'app-dice ' : statMode === 'table' ? 'table-dice ' : '';
-  $('#statReset').textContent = h.length ? `Reset ${statMode === 'all' ? 'all stats' : 'the ' + kind + 'stats'}…` : '';
+  $('#statReset').textContent = h.length ? `Reset ${kind}stats…` : '';
   if(!h.length){
     body.innerHTML = '<div class="stempty">Nothing here yet.<br>Play a game through to the end and it goes in the book.</div>';
     return;
@@ -6210,7 +6241,14 @@ function paintStats(){
     const row = (icon, label, x, val, sub, who) => x ? `<div class="strow rec"><span class="ri">${icon}</span>
         <span class="rl">${label}</span><span class="rv">${val}${sub ? `<small>${sub}</small>` : ''}</span>
         <span class="rw">${who || esc(statName(x.p))} <small>· ${whenText(x.at)}</small></span></div>` : '';
-    body.innerHTML = `<div class="stsum">${since}</div>` +
+    // when the records were last started over, if they have been for every kind on show
+    const z = loadZero(), marks = modesIn(statMode).map(m => z.rec && z.rec[m]);
+    const fresh = marks.every(Boolean) ? ` · records since ${whenText(Math.min(...marks))}` : '';
+    if(!Object.keys(r).length){
+      body.innerHTML = `<div class="stsum">${since}${fresh}</div><div class="stempty">No records yet since the reset.<br>Finish a game and the first ones go in.</div>`;
+      return;
+    }
+    body.innerHTML = `<div class="stsum">${since}${fresh}</div>` +
       row('🏆', 'High score', r.game, r.game && fmt(r.game.v), r.game && `playing to ${fmt(r.game.target)}`) +
       row('🔥', 'Best turn', r.turn, r.turn && fmt(r.turn.v)) +
       row('💥', 'High roll', r.roll, r.roll && fmt(r.roll.v), r.roll && esc(r.roll.lab)) +
@@ -6221,7 +6259,7 @@ function paintStats(){
     return;
   }
   if(statTab === 'who'){
-    if(!st.players.length){ body.innerHTML = '<div class="stempty">No named players yet. Rollerbots and unnamed seats don\'t get stats — give people names on the setup screen and they get a line of their own.</div>'; return; }
+    if(!st.players.length){ body.innerHTML = '<div class="stempty">No player stats here yet. Rollerbots and unnamed seats don\'t get any, and anyone whose stats were reset starts again from their next game.</div>'; return; }
     body.innerHTML = `<div class="stsum">${since}</div>` + st.players.map(s => {
       const pct = s.games ? Math.round(s.wins / s.games * 100) + '%' : '—';
       const wl = s.games ? `${s.wins} win${s.wins === 1 ? '' : 's'} of ${s.games} · ${pct}` : `${s.played} solo`;
@@ -6264,10 +6302,10 @@ function paintStats(){
       }
     };
     const rm = row.querySelector('.stlink');
-    rm.onclick = () => askHere(rm, 'Take this game out of the history? Its scores come out of the stats too.', 'Remove', () => {
+    rm.onclick = () => askHere(rm, box => askYesNo(box, 'Take this game out of the history? Its scores come out of the stats too.', 'Remove', () => {
       saveHist(loadHist().filter(x => x.id !== g.id));
       paintStats(); paintStatsLink();
-    });
+    }));
     body.append(row);
   });
 }
@@ -6275,35 +6313,66 @@ function paintStats(){
    browser's confirm(): on an iPad that comes up as a system alert, as though the page wanted
    permission for something, and in a sandboxed frame or an embedded browser it's refused
    outright — it answers no without ever showing, and the button looks broken. */
-function askHere(btn, q, yes, go){
+function askHere(btn, fill){
   closeAsks();
-  const box = el('div', 'stask', `<div class="stq">${q}</div>` +
-    `<div class="stbtns"><button class="btn ghost">Cancel</button><button class="btn stdanger">${yes}</button></div>`);
-  const [no, ok] = box.querySelectorAll('button');
+  const box = el('div', 'stask');
   btn.style.display = 'none';
   btn.after(box);
   box._for = btn;
+  box.onclick = e => e.stopPropagation();       // a game row under it shouldn't fold up
   S.tap();
-  no.onclick = e => { e.stopPropagation(); S.tap(); closeAsks(); };
-  ok.onclick = e => { e.stopPropagation(); closeAsks(); S.undo(); go(); };
+  fill(box);
+}
+// the last step of any of them: the question, Cancel, and the button that does it
+function askYesNo(box, q, yes, go){
+  box.classList.add('warn');
+  box.innerHTML = `<div class="stq">${q}</div>` +
+    `<div class="stbtns"><button class="btn ghost">Cancel</button><button class="btn stdanger">${yes}</button></div>`;
+  const [no, ok] = box.querySelectorAll('button');
+  no.onclick = () => { S.tap(); closeAsks(); };
+  ok.onclick = () => { closeAsks(); S.undo(); go(); };
   box.scrollIntoView({block: 'nearest'});
   no.focus();                                   // Enter on a keyboard is the safe answer
+}
+// a list of choices, each a heading and a line under it, then Cancel
+function askPick(box, q, opts){
+  box.classList.remove('warn');
+  box.innerHTML = `<div class="stq">${q}</div><div class="stopts"></div><button class="btn ghost stcancel">Cancel</button>`;
+  const list = box.querySelector('.stopts');
+  opts.forEach(o => {
+    const b = el('button', o.danger ? 'danger' : '', `<b>${o.head}</b>${o.sub ? `<small>${o.sub}</small>` : ''}`);
+    b.onclick = () => { S.tap(); o.go(); };
+    list.append(b);
+  });
+  box.querySelector('.stcancel').onclick = () => { S.tap(); closeAsks(); };
+  box.scrollIntoView({block: 'nearest'});
 }
 function closeAsks(){
   document.querySelectorAll('#statsOvl .stask').forEach(b => { if(b._for) b._for.style.display = ''; b.remove(); });
 }
-// clears what the chips are showing, and only that: the other dice's games stay
+/* Reset, a part at a time: the records, one person, or everything. Always for the dice the
+   chips are showing — the other kind's stats aren't touched. */
 $('#statReset').onclick = () => {
-  const n = loadHist().filter(g => inMode(g, statMode)).length;
+  const h = loadHist().filter(g => inMode(g, statMode)), n = h.length;
   if(!n) return;
-  const what = statMode === 'all' ? `all ${n} game${n === 1 ? '' : 's'}`
-    : `the ${n} ${statMode === 'app' ? 'app-dice' : 'table-dice'} game${n === 1 ? '' : 's'}`;
-  const keep = statMode === 'all' ? '' : ` The ${statMode === 'app' ? 'table-dice' : 'app-dice'} games stay.`;
-  askHere($('#statReset'), `Reset the stats? This clears ${what} — records, players and history.${keep} It can't be undone.`, 'Reset', () => {
-    saveHist(loadHist().filter(g => !inMode(g, statMode)));
-    statMode = 'all';
-    paintStats(); paintStatsLink();
-  });
+  const mode = statMode, kind = mode === 'app' ? 'app-dice ' : mode === 'table' ? 'table-dice ' : '';
+  const other = mode === 'all' ? '' : ` The ${mode === 'app' ? 'table-dice' : 'app-dice'} stats aren't touched.`;
+  const people = statsOf(h).players;
+  askHere($('#statReset'), box => askPick(box, `Reset which ${kind}stats?`, [
+    {head: '🏆 Just the records', sub: 'High score, best turn, high roll and the rest start over. Players and games stay.',
+     go: () => askYesNo(box, `Start the ${kind}records over? From the next game on, the first scores to beat anything set them again. Every game stays in the list.${other}`,
+                        'Reset records', () => { zeroStats('rec', mode); paintStats(); })},
+    people.length && {head: '👤 One player', sub: 'Their wins and bests go back to zero. Everyone else, and the games, stay.',
+     go: () => askPick(box, 'Whose stats start over?', people.map(s => ({
+       head: esc(statName(s.p)),
+       sub: `${s.games ? `${s.wins} win${s.wins === 1 ? '' : 's'} of ${s.games}` : `${s.played} solo`} · best ${fmt(s.best)}`,
+       go: () => askYesNo(box, `Start ${esc(s.p.name)}'s ${kind}stats over? Their wins, bests and any records they hold go back to zero. The games stay in the list.${other}`,
+                          'Reset', () => { zeroStats(statKey(s.p), mode); paintStats(); })
+     })))},
+    {head: '🗑️ Everything', danger: true, sub: `Clears ${mode === 'all' ? 'all ' : 'the '}${n} ${kind}game${n === 1 ? '' : 's'} from the history — records, players and all.`,
+     go: () => askYesNo(box, `Clear ${mode === 'all' ? 'all ' : 'the '}${n} ${kind}game${n === 1 ? '' : 's'}? Records, players and history all go.${other} It can't be undone.`,
+                        'Clear them', () => { saveHist(loadHist().filter(g => !inMode(g, mode))); statMode = 'all'; paintStats(); paintStatsLink(); })}
+  ].filter(Boolean)));
 };
 // the setup screen offers the stats once there are some
 function paintStatsLink(){ $('#statsSetup').style.display = loadHist().length ? '' : 'none'; }

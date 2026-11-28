@@ -257,9 +257,13 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   record or gets a line, though a win against one still counts for the person who won it. An
   undo that un-wins a game takes it back out; abandoned games never go in.
   Table dice and app dice are kept apart — chips along the top pick **Both**, **✍️ Table** or
-  **🎲 App**, opening on whichever you're playing — and **Reset** under the list clears just
-  the games those chips are showing. It asks first, on the sheet itself rather than with the
-  browser's confirm box, which an iPad shows as a system alert and an embedded browser refuses.
+  **🎲 App**, opening on whichever you're playing. **Reset…** under the list resets a part at a
+  time, for the dice the chips are showing: **just the records** (they start over from the next
+  game), **one player** (their wins and bests go back to zero), or **everything** (those games
+  are cleared from the history). The first two don't delete any games — they mark a moment, and
+  only games finished after it count for that part. It all asks on the sheet itself rather than
+  with the browser's confirm box, which an iPad shows as a system alert and an embedded browser
+  refuses.
 - **Corrections** — undo back past a banked turn and enter it again as something different, and
   that cell is tinted blue with its corner turned down, the way a bowling alley marks a frame
   somebody fixed. Tap it to see what it first was. Enter the same score again and there's no
