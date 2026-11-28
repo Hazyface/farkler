@@ -619,7 +619,14 @@
   /* the winner's banner over the finished sheet */
   .recap{display:none;flex:0 0 auto;padding:8px 10px 9px;text-align:center;border-bottom:1px solid var(--line);
          background:linear-gradient(rgba(255,203,71,.2),rgba(255,203,71,.04))}
-  .over .recap{display:block}
+  .over .recap, .peek .recap{display:block}
+  .recap .rhighs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:760px;margin:0 auto}
+  .rhighs .rchip{padding:4px 3px 5px}
+  .rhighs .rchip small{font-size:9px;letter-spacing:.03em}
+  .rhighs .rchip small i{font-style:normal}
+  .rhighs .rchip b{font-size:clamp(13px,3.7vw,17px);font-variant-numeric:tabular-nums}
+  .rhighs .rchip em{font-style:normal;font-size:10px;color:var(--muted);white-space:nowrap}
+  @media (max-width:500px){ .rhighs .rchip small i{display:none} }
   .recap .rwin{display:flex;align-items:baseline;justify-content:center;gap:8px;font-family:var(--display);font-weight:700;
                font-size:clamp(20px,5.4vw,27px);letter-spacing:.03em;line-height:1.15;color:var(--gold)}
   .recap .rname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -739,13 +746,17 @@
   /* Sideways, a strip of sheet over the graph leaves the graph a letterbox. So they go side by
      side the way the game itself does: the sheet down the left with the buttons under it,
      the graph the full height of the right. */
-  @media (orientation:landscape) and (min-width:700px){
+  @media (orientation:landscape) and (min-width:560px){
     #game.screen.on.over, #game.screen.on.peek{
       display:grid;grid-template-columns:minmax(260px,38%) minmax(0,1fr);
       grid-template-rows:auto auto minmax(0,1fr) auto;
       grid-template-areas:"top chart" "recap chart" "grid chart" "act chart"}
     #game.over .topbar, #game.peek .topbar{grid-area:top}
     #game.over .recap{grid-area:recap;border-right:1px solid var(--line)}
+    /* mid-game the row of highs goes over the graph, level with the bar, so the sheet keeps its height */
+    #game.screen.on.peek{grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top recap" "grid chart" "act chart"}
+    #game.peek .recap{grid-area:recap;padding:5px 10px 6px}
+    #game.peek .rhighs .rchip b{font-size:15px}
     /* a third of the screen wide: the banner in smaller type, so the winner's name still fits */
     #game.over .recap{padding:6px 8px 7px}
     #game.over .recap .rwin{font-size:clamp(16px,2.3vw,26px);gap:6px}
@@ -759,6 +770,15 @@
     #game.over .endactions, #game.peek .peekactions{grid-area:act;max-width:none;margin:0;
       border-right:1px solid var(--line)}
     #game.over .endactions .act, #game.peek .peekactions .act{font-size:clamp(14px,1.8vw,21px);padding:11px 8px}
+  }
+  /* A tablet on its side has the height to give the bar the whole width, and the bar needs it:
+     its icons are finger-sized there, and in the sheet's column the ☰ fell off the end. The
+     smallest phones get the same: their column is too narrow for the icons at any size. */
+  @media (orientation:landscape) and (min-width:700px) and (min-height:501px),
+         (orientation:landscape) and (min-width:560px) and (max-width:699px){
+    #game.screen.on.over{grid-template-areas:"top top" "recap chart" "grid chart" "act chart"}
+    #game.screen.on.peek{grid-template-rows:auto auto minmax(0,1fr) auto;
+      grid-template-areas:"top top" "grid recap" "grid chart" "act chart"}
   }
   .act.back{background:linear-gradient(#8fd0ff,#2a71c8);color:#04222f}
 
@@ -3255,8 +3275,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.38 beta';
-const BUILT   = '26:11:27-20:12:59';
+const VERSION = '0.9.39 beta';
+const BUILT   = '26:11:28-15:13:25';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3833,12 +3853,14 @@ function render(){
   h += '</tbody>';
   // along the foot: everything each player has farkled away, once anybody has lost anything
   const lostBy = G.players.map(p => (p.lost || []).reduce((a, b) => a + (b || 0), 0));
-  if(lostBy.some(x => x > 0)){
+  // (or, in the full sheet, once anybody has farkled at all: with your own dice a farkle often
+  // comes before anything's been tapped in, and costs nothing that shows)
+  if(lostBy.some(x => x > 0) || ((G.over || peeking()) && G.players.some(p => p.turns.includes(0)))){
     h += '<tfoot><tr class="lostrow"><td class="turnno" title="Points farkled away">💀</td>';
     G.players.forEach((p, i) => {
       const n = p.turns.filter(v => v === 0).length;
       h += `<td title="Points farkled away">${lostBy[i] ? '<span class="lostamt">' + fmt(lostBy[i]) + '</span>' : '0'}` +
-           `<small>${n} farkle${n === 1 ? '' : 's'}</small></td>`;
+           `<small>${n} farkle${n === 1 ? '' : 's'}${p.turns.length ? ` · ${Math.round(n / p.turns.length * 100)}%` : ''}</small></td>`;
     });
     h += '</tr></tfoot>';
   }
@@ -6109,6 +6131,7 @@ function logGame(){
   };
   if(i >= 0) h[i] = rec; else h.push(rec);
   saveHist(h);
+  G.logged = true; save();        // so a relaunch doesn't put back a game that's since been cleared
   paintStatsLink();
 }
 
@@ -6193,8 +6216,41 @@ function whenText(at){
    if it beat the book, flagged NEW, the book's if not, so you can see what there was to beat —
    and the way into the stats. People only: a Rollerbot can win the game, but it can't hold
    the high score. */
+/* Mid-game, the same place holds a row of highs for these dice: the book's, with what this game
+   has managed so far under it — or, once this game has beaten the book, this game's, badged NEW,
+   with the old one under it. The last is the highest farkle rate going. People's highs, unless
+   it's all robots at the table. */
+function paintHighs(box){
+  const side = G.players.some(p => !p.bot) ? 'people' : 'bots';
+  const before = sideGames(loadHist().filter(x => x.id !== G.id && inMode(x, modeOf(G))), side);
+  const book = statsOf(before, side).rec;
+  const here = {};
+  const up = (k, v, p) => { if(v > 0 && (!here[k] || v > here[k].v)) here[k] = {v, p}; };
+  let rate = null;
+  G.players.filter(p => onSide(p, side)).forEach(p => {
+    up('game', total(p), p);
+    p.turns.forEach(v => up('turn', v, p));
+    (p.lost || []).forEach(v => up('lost', v || 0, p));
+    const n = p.turns.length, f = p.turns.filter(v => v === 0).length;
+    if(n && (!rate || f / n > rate.f / rate.n)) rate = {f, n, p};
+  });
+  const cell = (icon, label, val, sub, fresh, say) => `<span class="rchip${fresh ? ' new' : ''}" title="${esc(say || label)}">` +
+    `<small><i>${icon} </i>${label}</small><b>${val}</b><em>${sub}</em></span>`;
+  const high = (icon, label, k) => {
+    const now = here[k], old = book[k], beat = !!(now && (!old || now.v > old.v)), x = beat ? now : old;
+    if(!x) return cell(icon, label, '—', 'none yet');
+    const tag = y => `${fmt(y.v)} ${y.p.emoji}`;
+    const sub = beat ? (old ? `was ${tag(old)}` : 'this game') : now ? `now ${tag(now)}` : whenText(old.at);
+    return cell(icon, label, tag(x), sub, beat && before.length > 0, `${label}: ${fmt(x.v)} — ${x.p.name}`);
+  };
+  box.innerHTML = '<div class="rhighs">' + high('🏆', 'High score', 'game') + high('🏦', 'High bank', 'turn') + high('💀', 'High farkle', 'lost') +
+    (rate ? cell('🎲', 'Farkle rate', `${Math.round(rate.f / rate.n * 100)}% ${rate.p.emoji}`, `${rate.f} of ${rate.n} turns`, false,
+                 `Highest farkle rate this game: ${rate.p.name}`)
+          : cell('🎲', 'Farkle rate', '—', 'none yet')) + '</div>';
+}
 function paintRecap(){
   const box = $('#recap');
+  if(G && !G.over && peeking()){ box.classList.remove('cheer'); paintHighs(box); return; }
   if(!G || !G.over){ box.innerHTML = ''; return; }
   const w = G.players[winnerOf(G)];
   const before = loadHist().filter(x => x.id !== G.id && inMode(x, G.virtual ? 'app' : 'table'));
@@ -6287,7 +6343,7 @@ function paintStats(){
       row('🏆', 'High score', r.game, r.game && fmt(r.game.v), r.game && `playing to ${fmt(r.game.target)}`) +
       row('🏦', 'High bank', r.turn, r.turn && fmt(r.turn.v), 'in one turn') +
       row('⚡️', 'Quickest win', r.quick, r.quick && `${r.quick.v} turns`, r.quick && `to ${fmt(r.quick.target)}`) +
-      row('💀', 'Worst farkle', r.lost, r.lost && fmt(r.lost.v), 'thrown away') +
+      row('💀', 'High farkle', r.lost, r.lost && fmt(r.lost.v), 'thrown away') +
       // the longest game isn't anybody's record, so it's the faces round that table
       row('🐌', 'Longest game', r.long, r.long && `${r.long.v} turns`, r.long && `to ${fmt(r.long.target)}`, r.long && r.long.faces);
     return;
@@ -6393,8 +6449,9 @@ $('#statReset').onclick = () => {
   if(!n) return;
   const mode = statMode, side = statSide, bots = side === 'bots';
   const kind = mode === 'app' ? 'app-dice ' : mode === 'table' ? 'table-dice ' : '';
-  const other = (mode === 'all' ? '' : ` The ${mode === 'app' ? 'table-dice' : 'app-dice'} stats aren't touched.`) +
-                (bots ? ' The people\'s stats aren\'t touched.' : ' The Rollerbots\' stats aren\'t touched.');
+  const otherDice = mode === 'all' ? '' : ` The ${mode === 'app' ? 'table-dice' : 'app-dice'} stats aren't touched.`;
+  const robots = sideGames(h, 'bots').length;
+  const other = otherDice + (bots ? ' The people\'s stats aren\'t touched.' : robots ? ' The Rollerbots\' stats aren\'t touched.' : '');
   const people = statsOf(h, side).players;
   askHere($('#statReset'), box => askPick(box, `Reset which ${kind}${bots ? 'Rollerbot ' : ''}stats?`, [
     {head: bots ? '🏆 Just the Rollerbots\' records' : '🏆 Just the records', sub: 'High score, high bank and the rest start over. Players and games stay.',
@@ -6408,8 +6465,8 @@ $('#statReset').onclick = () => {
                           'Reset', () => { zeroStats(statKey(s.p), mode); paintStats(); })
      })))},
     // the games are shared, so only the people's side can clear them
-    !bots && {head: '🗑️ Everything', danger: true, sub: `Clears ${mode === 'all' ? 'all ' : 'the '}${n} ${kind}game${n === 1 ? '' : 's'} from the history — records, players and all.`,
-     go: () => askYesNo(box, `Clear ${mode === 'all' ? 'all ' : 'the '}${n} ${kind}game${n === 1 ? '' : 's'}? Records, players and history all go.${other} It can't be undone.`,
+    !bots && {head: '🗑️ Everything', danger: true, sub: `Clears ${mode === 'all' ? 'all ' : 'the '}${n} ${kind}game${n === 1 ? '' : 's'} from the history — records, players and all${robots ? ', the Rollerbots\' too' : ''}.`,
+     go: () => askYesNo(box, `Clear ${mode === 'all' ? 'all ' : 'the '}${n} ${kind}game${n === 1 ? '' : 's'}? Records, players and history all go${robots ? ', the Rollerbots\' included' : ''}.${otherDice} It can't be undone.`,
                         'Clear them', () => { saveHist(loadHist().filter(g => !inMode(g, mode))); statMode = 'all'; paintStats(); paintStatsLink(); })}
   ].filter(Boolean)));
 };
@@ -6435,7 +6492,7 @@ function load(){
     if(!g.virtual) g.players.forEach(p => { p.bot = null; });
     if(!g.vr) g.vr = {vals:[], sel:[], pos:[], best:[], bestPts:0, live:[]};
     G = g; past = []; future = [];
-    if(G.over) logGame();     // finished before there was a history to put it in
+    if(G.over && !G.logged) logGame();     // finished before there was a history to put it in
     show('game'); buildPad(); render();
     if(!G.over){ setTimeout(maybeOfferRide, 400); botKick(900); }   // resumed mid-offer, or mid-robot
     return true;

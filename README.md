@@ -249,9 +249,15 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   along), and that turn's row lit up on the sheet. Tap a row and the bar
   jumps there; ← and → walk it on a keyboard. The graph gets most of the screen and the sheet
   scrolls in a strip above it — side by side when the screen is on its side.
+- **The highs, mid-game** — the same view opened during a game (the chart button in the top bar)
+  has a row across the top for these dice: **high score**, **high bank**, **high farkle** (the most
+  thrown away in one go) and the highest **farkle rate** at the table. Each shows the record with
+  this game's best under it; beat the record and it turns into yours, badged NEW, with the old one
+  under it. Everyone's own farkle rate is along the foot of the sheet. People's highs only, unless
+  it's all Rollerbots at the table.
 - **Stats & high scores** — every finished game is kept on the device (about a kilobyte each,
   the last 500), from the ☰ menu, the end-of-game banner, or under the big button on setup.
-  **Records**: high score, high bank, quickest win, worst farkle, longest game.
+  **Records**: high score, high bank, quickest win, high farkle, longest game.
   **Players**: wins, best game, high bank, points per turn and how often they farkle, by name.
   **Games**: newest first, each one opening to its graph. People and Rollerbots keep separate
   books — a **👤 People / 🤖 Rollerbots** switch picks which, once a robot has finished a game.
