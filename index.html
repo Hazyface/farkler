@@ -299,6 +299,18 @@
   #grid.tight .lostrow td small{font-size:9px}
   #grid tr > :first-child{width:34px}
   td.live{background:rgba(255,203,71,.14);font-weight:700;color:var(--gold)}
+  /* a turn re-entered after an undo as something different: tinted, with a corner turned
+     down, the way a bowling alley marks a frame somebody corrected */
+  #grid td.fixed{--fix:var(--blue);--fixwash:rgba(79,179,232,.22);cursor:help;color:var(--fix);font-weight:700;
+    background-image:linear-gradient(225deg,var(--fix) 10px,transparent 10px),linear-gradient(var(--fixwash),var(--fixwash))}
+  #grid td.fixed.farkle{color:var(--red)}
+  /* the wash in the theme's own blue where the browser can mix one (older iPads get the felt's) */
+  @supports (color:color-mix(in srgb,red,blue)){
+    #grid td.fixed{--fixwash:color-mix(in srgb,var(--fix) 24%,transparent)}
+  }
+  #grid tbody tr.scrub td.fixed{
+    background-image:linear-gradient(225deg,var(--fix) 10px,transparent 10px),
+                     linear-gradient(rgba(255,203,71,.2),rgba(255,203,71,.2)),linear-gradient(var(--fixwash),var(--fixwash))}
   td.farkle{color:var(--red);font-weight:700}
   tr.thisrow td.turnno{background:var(--gold);color:#14211c;font-weight:700}
   /* what a farkle cost, beside the skull, and the total of it along the foot of the sheet */
@@ -915,15 +927,23 @@
   .statsheet{max-width:520px;text-align:left}
   .statsheet h2{text-align:center}
   .stattabs{margin-top:8px}
-  .statbody{max-height:62vh;overflow-y:auto;margin-top:12px;padding-right:2px}
+  /* which dice: the app's dice are fair, the table's are whatever got typed in — kept apart */
+  .stmodes{display:flex;justify-content:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .stmodes button{padding:6px 12px;border-radius:99px;background:none;color:var(--muted);font-size:14px;font-weight:600;
+                  box-shadow:inset 0 0 0 1.5px var(--line)}
+  .stmodes button.on{background:var(--card-2);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--gold)}
+  .stmodes button:disabled{opacity:.4}
+  .stmodes b{font-weight:700;color:var(--gold);margin-left:3px}
+  .statbody{max-height:58vh;overflow-y:auto;margin-top:10px;padding-right:2px}
+  #statReset:empty{display:none}
   .stsum{font-size:13px;color:var(--muted);text-align:center;margin:0 0 10px}
   .stempty{font-size:16px;color:var(--muted);text-align:center;padding:26px 10px;line-height:1.5}
   .strow{background:var(--card-2);border-radius:12px;padding:10px 12px;margin-bottom:6px}
   .rec{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;column-gap:10px}
   .rec .ri{font-size:22px;grid-row:span 2;text-align:center}
   .rec .rl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-  .rec .rw{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .rec .rl small{font-size:inherit;font-weight:500;letter-spacing:.04em}
+  .rec .rw{font-size:15px;line-height:1.3}
+  .rec .rw small{color:var(--muted);font-size:12px;white-space:nowrap}
   .rec .rv{grid-row:1 / span 2;grid-column:3;font-size:20px;font-weight:700;color:var(--gold);text-align:right;white-space:nowrap}
   .rec .rv small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
   .pst .ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
@@ -2219,8 +2239,10 @@
     <div class="modeseg stattabs" role="tablist" aria-label="Stats">
       <button id="stRec" role="tab">🏆 Records</button><button id="stWho" role="tab">👥 Players</button><button id="stGames" role="tab">📜 Games</button>
     </div>
+    <div class="stmodes" id="statModes"></div>
     <div class="statbody" id="statBody"></div>
-    <button class="btn wide" id="closeStats" style="margin-top:14px">Done 👍</button>
+    <button class="stlink" id="statReset"></button>
+    <button class="btn wide" id="closeStats" style="margin-top:12px">Done 👍</button>
   </div>
 </div>
 
@@ -3178,8 +3200,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.31 beta';
-const BUILT   = '26:11:27-17:27:55';
+const VERSION = '0.9.32 beta';
+const BUILT   = '26:11:27-17:35:29';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3744,7 +3766,10 @@ function render(){
         const v = p.turns[r], rode = p.rode && p.rode[r] ? ' 🎠' : '';
         const lost = (p.lost && p.lost[r]) || 0;
         const cell = v === 0 ? '<span class="sk">💀</span>' + (lost ? `<span class="lost">${fmt(lost)}</span>` : '') : fmt(v);
-        h += `<td class="${v===0 ? 'farkle':''}">${cell}<small>${rode}</small></td>`;
+        const first = p.fixed ? p.fixed[r] : null, fixed = first != null;
+        h += `<td class="${v===0 ? 'farkle':''}${fixed ? ' fixed' : ''}"` +
+             (fixed ? ` data-was="${first}" title="Changed after an undo — first entered as ${first ? fmt(first) : 'a farkle'}"` : '') +
+             `>${cell}<small>${rode}</small></td>`;
       } else if(i===G.cur && r===curRow && !G.over){
         h += `<td class="live${G.riding ? ' riding':''}">${G.pot ? fmt(G.pot) : '—'}</td>`;
       } else h += '<td></td>';
@@ -3765,6 +3790,11 @@ function render(){
   }
   const grid = $('#grid');
   grid.innerHTML = h;
+  // a tap on a corrected cell says what it was before
+  grid.querySelectorAll('td.fixed').forEach(td => td.addEventListener('click', () => {
+    const w = +td.dataset.was;
+    toast(w ? `✏️ was ${fmt(w)}` : '✏️ was a farkle');
+  }));
   if(G.over || peeking())
     grid.querySelectorAll('tbody tr').forEach((tr, r) => {
       tr.onclick = () => { const c = $('#chartbox')._chart; if(c && r < c.turns) scrubTo(scrubT === r + 1 ? 0 : r + 1); };
@@ -4163,6 +4193,10 @@ function noteTurn(p, lost){
   };
   rec('lost', lost);
   rec('big', top && top.pts >= BIG_ROLL ? {lab: top.lab, pts: top.pts} : null);
+  // re-entered after an undo as something other than it first was: a corrected frame
+  const i = G.players.indexOf(p), k = p.turns.length - 1;
+  const first = G.was && G.was[i] ? G.was[i][k] : null;
+  rec('fixed', first != null && first !== p.turns[k] ? first : null);
 }
 function doFarkle(){
   if(G.over) return;
@@ -4363,11 +4397,33 @@ function toast(msg){
 $('#undoBtn').onclick = () => {
   if(noHistory()){ S.nope(); return; }
   if(!past.length){ S.nope(); return; }
+  const left = G;
   future.push(JSON.stringify(G));
   botHold = true;
   applyState(past.pop());
+  G.was = firstEntered(left, G);
+  save();
   S.undo();
 };
+/* Corrections, the way a bowling alley shows a frame somebody fixed. Every undo carries
+   forward what each turn was first entered as — the first word wins, however many times it's
+   been undone and re-entered since. When a turn goes back on the sheet, noteTurn compares it
+   with that: different, and the cell is marked as changed; the same, and it's as if nothing
+   happened. It lives in the game itself, so a redo or a reload keeps it, and an undo past
+   the corrected turn takes the mark away with the turn. */
+function firstEntered(left, back){
+  const was = [];
+  left.players.forEach((p, i) => {
+    const a = was[i] = [];
+    const known = k => [left.was && left.was[i] && left.was[i][k], back.was && back.was[i] && back.was[i][k],
+                        p.fixed && p.fixed[k]].find(v => v != null);
+    p.turns.forEach((v, k) => { const o = known(k); a[k] = o != null ? o : v; });
+    // turns the left state never had, but an earlier undo remembered
+    const more = Math.max((left.was && left.was[i] || []).length, (back.was && back.was[i] || []).length);
+    for(let k = p.turns.length; k < more; k++){ const o = known(k); a[k] = o != null ? o : null; }
+  });
+  return was;
+}
 $('#redoBtn').onclick = () => {
   if(noHistory()){ S.nope(); return; }
   if(!future.length){ S.nope(); return; }
@@ -5973,7 +6029,8 @@ function logGame(){
     id: G.id, at: i >= 0 ? h[i].at : Date.now(), started: G.started || null,
     target: G.target, virtual: !!G.virtual, win: winnerOf(G),
     players: G.players.map(p => ({name: p.name, emoji: p.emoji, color: p.color, bot: p.bot || null,
-                                  turns: p.turns.slice(), lost: (p.lost || []).slice(), big: (p.big || []).slice()}))
+                                  turns: p.turns.slice(), lost: (p.lost || []).slice(), big: (p.big || []).slice(),
+                                  fixed: (p.fixed || []).slice()}))
   };
   if(i >= 0) h[i] = rec; else h.push(rec);
   saveHist(h);
@@ -6047,10 +6104,15 @@ function newRecords(g){
   return out.join('<br>');
 }
 
-let statTab = 'rec';
+let statTab = 'rec', statMode = 'all';
+const STAT_MODES = [['all', 'Both'], ['table', '✍️ Table'], ['app', '🎲 App']];
+const inMode = (g, m) => m === 'all' || (m === 'app') === !!g.virtual;
 function openStats(){
   S.tap();
   $('#menuOvl').classList.remove('on');
+  // open on the dice you're playing with, when there are games of both kinds to tell apart
+  const h = loadHist(), here = (G ? G.virtual : vdice) ? 'app' : 'table';
+  statMode = h.some(g => inMode(g, 'table')) && h.some(g => inMode(g, 'app')) ? here : 'all';
   $('#statsOvl').classList.add('on');        // on screen first: the graphs in it are measured
   paintStats();
 }
@@ -6059,19 +6121,33 @@ function paintStats(){
     $(id).classList.toggle('on', statTab === k);
     $(id).setAttribute('aria-selected', statTab === k);
   });
-  const h = loadHist(), body = $('#statBody');
+  const all = loadHist(), body = $('#statBody');
+  const h = all.filter(g => inMode(g, statMode));
   body.scrollTop = 0;
+  // the dice chips, each with its count; one with nothing in it can't be picked
+  const modes = $('#statModes');
+  modes.innerHTML = '';
+  STAT_MODES.forEach(([m, lab]) => {
+    const n = all.filter(g => inMode(g, m)).length;
+    const b = el('button', statMode === m ? 'on' : '', `${lab}<b>${n}</b>`);
+    b.disabled = !n && m !== 'all';
+    b.onclick = () => { S.tap(); statMode = m; paintStats(); };
+    modes.append(b);
+  });
+  modes.style.display = all.length ? '' : 'none';
+  const kind = statMode === 'app' ? 'app-dice ' : statMode === 'table' ? 'table-dice ' : '';
+  $('#statReset').textContent = h.length ? `Reset ${statMode === 'all' ? 'all stats' : 'the ' + kind + 'stats'}…` : '';
   if(!h.length){
     body.innerHTML = '<div class="stempty">Nothing here yet.<br>Play a game through to the end and it goes in the book.</div>';
     return;
   }
   const st = statsOf(h);
-  const since = `${h.length} game${h.length === 1 ? '' : 's'} since ${whenText(h[0].at)}`;
+  const since = `${h.length} ${kind}game${h.length === 1 ? '' : 's'} since ${whenText(h[0].at)}`;
   if(statTab === 'rec'){
     const r = st.rec;
     const row = (icon, label, x, val, sub, pre) => x ? `<div class="strow rec"><span class="ri">${icon}</span>
-        <span class="rl">${label} <small>· ${whenText(x.at)}</small></span><span class="rv">${val}${sub ? `<small>${sub}</small>` : ''}</span>
-        <span class="rw">${pre || ''}${esc(statName(x.p))}</span></div>` : '';
+        <span class="rl">${label}</span><span class="rv">${val}${sub ? `<small>${sub}</small>` : ''}</span>
+        <span class="rw">${pre || ''}${esc(statName(x.p))} <small>· ${whenText(x.at)}</small></span></div>` : '';
     body.innerHTML = `<div class="stsum">${since}</div>` +
       row('🏆', 'Highest score', r.game, r.game && fmt(r.game.v), r.game && `playing to ${fmt(r.game.target)}`) +
       row('🔥', 'Best turn', r.turn, r.turn && fmt(r.turn.v)) +
@@ -6102,9 +6178,10 @@ function paintStats(){
     const others = g.players.map((p, i) => ({p, t: tots[i], i})).filter(x => x.i !== g.win)
       .sort((a, b) => b.t - a.t).map(x => `${x.p.emoji} ${fmt(x.t)}`).join(' · ');
     const turns = Math.max(...g.players.map(p => p.turns.length));
+    const fixes = g.players.reduce((n, p) => n + (p.fixed || []).filter(v => v != null).length, 0);
     const d = new Date(g.at);
     const row = el('div', 'strow hg', `<div class="hh"><span>${whenText(g.at)}, ${d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}</span>
-        <span>${turns} turns · to ${fmt(g.target)} · ${g.virtual ? '🎲 app' : '✍️ table'}</span></div>
+        <span>${turns} turns · to ${fmt(g.target)} · ${g.virtual ? '🎲 app' : '✍️ table'}${fixes ? ` · ✏️ ${fixes} changed` : ''}</span></div>
       <div class="hw">👑 ${esc(w.emoji + ' ' + w.name)} <b>${fmt(tots[g.win])}</b></div>
       ${others ? `<div class="ho">${others}</div>` : ''}
       <div class="hmore"><div class="chartbox"></div><div class="hnote"></div>
@@ -6131,13 +6208,19 @@ function paintStats(){
     };
     body.append(row);
   });
-  const clr = el('button', 'stlink', 'Clear the whole history');
-  clr.onclick = () => {
-    if(!confirm(`Clear all ${h.length} game${h.length === 1 ? '' : 's'} from the history? This can't be undone.`)) return;
-    LS.del(HIST); paintStats(); paintStatsLink();
-  };
-  body.append(clr);
 }
+// clears what the chips are showing, and only that: the other dice's games stay
+$('#statReset').onclick = () => {
+  const all = loadHist(), n = all.filter(g => inMode(g, statMode)).length;
+  if(!n) return;
+  const what = statMode === 'all' ? `all ${n} game${n === 1 ? '' : 's'}`
+    : `the ${n} ${statMode === 'app' ? 'app-dice' : 'table-dice'} game${n === 1 ? '' : 's'}`;
+  const keep = statMode === 'all' ? '' : ` The ${statMode === 'app' ? 'table-dice' : 'app-dice'} games stay.`;
+  if(!confirm(`Reset the stats? This clears ${what} from the history, records and all.${keep} It can't be undone.`)) return;
+  saveHist(all.filter(g => !inMode(g, statMode)));
+  statMode = 'all';
+  paintStats(); paintStatsLink();
+};
 // the setup screen offers the stats once there are some
 function paintStatsLink(){ $('#statsSetup').style.display = loadHist().length ? '' : 'none'; }
 $('#statsBtn').onclick = openStats;
