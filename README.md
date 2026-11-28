@@ -251,7 +251,8 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   to go straight there, or ← and → on a keyboard; two taps, or the lit row again, bring back the whole
   game. The graph gets most of the screen and the sheet scrolls in a strip above it — side by side
   when the screen is on its side. On a finished game the winner's crown is by their score at the end
-  of their line, and a pinch of confetti goes up from it every three to six seconds.
+  of their line and again at the top of their column, and a pinch of confetti goes up from each every
+  three to six seconds.
 - **The highs, mid-game** — the same view opened during a game (the chart button in the top bar)
   has a row across the top for these dice: **high score**, **high bank**, **high farkle** (the most
   thrown away in one go) and the highest **farkle rate** at the table. Each shows the record with

@@ -292,6 +292,7 @@
   thead th .nm .pe{font-size:.92em;letter-spacing:0;text-transform:none;margin-right:.12em}
   thead th .ini{display:none;font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #grid.tight th, #grid.tight td, #rgrid.tight th, #rgrid.tight td{min-width:0}
+  #grid.tight thead th:not(.act), #rgrid.tight thead th:not(.act){padding-left:3px;padding-right:3px}
   #grid.tight thead th:not(.act) .nm, #grid.tight thead th:not(.act) .pemoji, #grid.tight thead th:not(.act) .need, #rgrid.tight thead th:not(.act) .nm, #rgrid.tight thead th:not(.act) .pemoji, #rgrid.tight thead th:not(.act) .need{display:none}
   #grid.tight thead th:not(.act) .ini, #rgrid.tight thead th:not(.act) .ini{display:block}
   #grid.tight thead th:not(.act) .tot, #rgrid.tight thead th:not(.act) .tot{font-size:15px}
@@ -602,8 +603,14 @@
   /* the winner's crown, by their score, and the confetti that goes up from it */
   .chartbox .ccrown{transform-box:fill-box;transform-origin:50% 90%;animation:crown 1.4s ease-in-out infinite}
   .pops{position:absolute;width:0;height:0;pointer-events:none;z-index:3}
+  .pops.col{position:fixed}
   .pops i{position:absolute;left:-3px;top:-4px;width:5px;height:8px;border-radius:1px}
-  @media (prefers-reduced-motion:reduce){ .chartbox .ccrown{animation:none} }
+  /* and at the top of their column, by the same score there; where that's a squeeze it goes up in the corner */
+  .wcrown{display:inline-block;margin-left:.22em;line-height:1;letter-spacing:0;text-shadow:none;transform-origin:50% 90%;animation:crown 1.4s ease-in-out infinite}
+  thead th.win .tot{white-space:nowrap}
+  thead th.win.hat .wcrown{position:absolute;top:-3px;right:0;margin:0;font-size:12px}
+  thead th.win.hat .nm, thead th.win.hat .ini{padding-right:15px}
+  @media (prefers-reduced-motion:reduce){ .chartbox .ccrown, .wcrown{animation:none} }
   /* the line at the end of the timeline. The line's in the graph; this is what you take hold of, a
      finger wide, and it carries the turn number */
   .chartwrap{position:relative}
@@ -3409,7 +3416,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.43 beta';
-const BUILT   = '26:11:28-16:53:31';
+const BUILT   = '26:11:28-16:56:43';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3955,7 +3962,7 @@ function sheetHTML(g, full){
   const chasing = g.lastCaller !== null;                       // the last round is on
   const leadTot = chasing ? total(g.players[g.lastCaller]) : 0;
 
-  const shortNames = shortLabels(g.players.map(p => p.name));
+  const shortNames = shortLabels(g.players.map(p => p.name)), champ = g.over ? winnerOf(g) : -1;
   let h = '<thead><tr><th></th>';
   g.players.forEach((p,i)=>{
     const t = total(p);
@@ -3966,12 +3973,12 @@ function sheetHTML(g, full){
         ? '<span class="need lead">👑 leading</span>'
         : `<span class="need">needs ${fmt(leadTot + 50 - t)}</span>`;
     }
-    h += `<th data-p="${i}" ${g === G ? 'title="Change icon"' : ''} class="${i===g.cur && !g.over ? 'act':''}">
+    h += `<th data-p="${i}" ${g === G ? 'title="Change icon"' : ''} class="${i===g.cur && !g.over ? 'act' : i === champ ? 'win' : ''}">
             <span class="phead">
               <span class="pinfo">
                 <span class="ini">${p.emoji} ${esc(shortNames[i])}</span>
                 <span class="nm"><span class="pe">${p.emoji}</span> ${esc(p.name)}</span>
-                <span class="tot">${fmt(t)}</span>${gap}
+                <span class="tot">${fmt(t)}${i === champ ? '<span class="wcrown">👑</span>' : ''}</span>${gap}
               </span>
             </span>
             <span class="ptrack"><span class="pbar" style="width:${pct.toFixed(1)}%"></span></span></th>`;
@@ -4138,7 +4145,7 @@ function fitColumns(p = PANES.game){
   grid.classList.toggle('tight', tight);
   const old = grid.querySelector('colgroup');
   if(old) old.remove();
-  if(!tight){ grid.style.width = ''; gw.scrollLeft = 0; return; }
+  if(!tight){ grid.style.width = ''; gw.scrollLeft = 0; headFit(grid); return; }
   const up = g.over ? -1 : g.cur, rest = up >= 0 ? n - 1 : n;
   // everyone else narrow, the player who's up takes whatever's left (never less than a name's
   // worth): exactly the width of the screen when it fits, a sideways scroll when it can't
@@ -4155,6 +4162,34 @@ function fitColumns(p = PANES.game){
     if(l < gw.scrollLeft) gw.scrollLeft = Math.max(0, l);
     else if(r > gw.scrollLeft + gw.clientWidth) gw.scrollLeft = r - gw.clientWidth;
   }
+  headFit(grid);
+}
+// a score too wide for its column comes down a size, and the rest come down with it so they match
+function headFit(grid){
+  const r = document.createRange(), heads = [...grid.querySelectorAll('thead th[data-p]')].map(th => {
+    const tot = th.querySelector('.tot');
+    tot.style.fontSize = '';
+    r.selectNode(tot.firstChild);
+    return {tot, act: th.classList.contains('act'), px: parseFloat(getComputedStyle(tot).fontSize), fit: (tot.clientWidth - 1) / r.getBoundingClientRect().width};
+  });
+  [true, false].forEach(act => {
+    const some = heads.filter(h => h.act === act), k = Math.min(1, ...some.filter(h => h.fit > 0).map(h => h.fit));
+    if(k < 1) some.forEach(h => { h.tot.style.fontSize = (Math.floor(h.px * k * 10) / 10) + 'px'; });
+  });
+  crownFit(grid);
+}
+// the winner's crown goes by their score, as big as the score if there's room and smaller if
+// there's less, and up in the corner if there's hardly any
+function crownFit(grid){
+  const th = grid.querySelector('thead th.win');
+  if(!th) return;
+  const tot = th.querySelector('.tot'), cr = th.querySelector('.wcrown'), num = document.createRange();
+  th.classList.remove('hat'); cr.style.fontSize = '';
+  num.selectNode(tot.firstChild);
+  const px = parseFloat(getComputedStyle(tot).fontSize), full = cr.offsetWidth + px * .22;
+  const size = Math.min(1, (tot.clientWidth - num.getBoundingClientRect().width - 2) / full) * px;
+  if(!(size >= 13)) th.classList.add('hat');
+  else if(size < px) cr.style.fontSize = size.toFixed(1) + 'px';
 }
 function isPhone(){ return matchMedia('(max-width:500px)').matches; }
 function pinSheet(){
@@ -4440,18 +4475,18 @@ croppable(PANES.game);
 croppable(PANES.review);
 
 /* ---------- the winner's little celebrations ----------
-   While a finished game's graph is being looked at, a pinch of confetti goes up from the winner's
-   score every three to six seconds. Not while the game's rewound (the final scores aren't showing
-   then), not behind a pop-up, and not for anyone who's asked for less motion. */
-function pop(p){
-  const box = $(p.box), c = box._chart, at = c && c.crown;
-  if(!at || !box.animate) return;
-  const all = el('div', 'pops');
-  all.style.left = (box.offsetLeft + at.x) + 'px';
-  all.style.top = (box.offsetTop + at.y - 4) + 'px';
-  const colors = [at.c, '#ffcb47', '#ffffff', '#ff6b5f', '#4fb3e8', '#43d17f'];
+   While a finished game's being looked at, a pinch of confetti goes up from the winner's crowns, the
+   one at the end of their line and the one at the top of their column, each every three to six
+   seconds on its own clock. Not while the game's rewound (the final scores aren't what's showing),
+   not behind a pop-up, and not for anyone who's asked for less motion. */
+function burst(into, x, y, ink, left, right, cls){
+  if(!into.animate) return;
+  const all = el('div', 'pops' + (cls || ''));
+  all.style.left = x + 'px';
+  all.style.top = y + 'px';
+  const colors = [ink, '#ffcb47', '#ffffff', '#ff6b5f', '#4fb3e8', '#43d17f'];
   for(let k = 0; k < 16; k++){
-    const b = el('i'), dx = R(-52, 30), up = R(22, 62), turn = R(-420, 420);
+    const b = el('i'), dx = R(left, right), up = R(22, 62), turn = R(-420, 420);
     b.style.background = pick(colors);
     if(k % 3 === 0) b.style.borderRadius = '50%';
     all.append(b);
@@ -4461,19 +4496,31 @@ function pop(p){
       {transform:`translate(${dx.toFixed(0)}px,${R(26, 70).toFixed(0)}px) rotate(${turn.toFixed(0)}deg) scale(.9)`, opacity:0}
     ], {duration:R(1100, 1700), easing:'cubic-bezier(.1,.7,.3,1)', fill:'both'});
   }
-  box.parentNode.append(all);
+  into.append(all);
   setTimeout(() => all.remove(), 1800);
+}
+// from the end of their line
+function pop(p){
+  const box = $(p.box), at = box._chart && box._chart.crown;
+  if(at) burst(box.parentNode, box.offsetLeft + at.x, box.offsetTop + at.y - 4, at.c, -52, 30);
+}
+// from the top of their column, when it's not scrolled off to the side
+function popCol(p){
+  const cr = document.querySelector(p.grid + ' .wcrown'), at = $(p.box)._chart.crown;
+  if(!cr) return;
+  const r = cr.getBoundingClientRect(), gw = wrapOf(p).getBoundingClientRect(), x = r.left + r.width / 2;
+  if(x > gw.left && x < gw.right) burst($(p.root), x, r.top + r.height / 2, at.c, -46, 46, ' col');
 }
 const popping = p => {
   const c = $(p.box)._chart;
   return !!(p.g() && p.g().over && c && c.crown && $(p.root).classList.contains('on'));
 };
-(function popLoop(){
+[pop, popCol].forEach(go => (function again(){
   setTimeout(() => {
-    if(!easy && !document.hidden && !openOvl()){ const p = [PANES.game, PANES.review].find(popping); if(p) pop(p); }
-    popLoop();
+    if(!easy && !document.hidden && !openOvl()){ const p = [PANES.game, PANES.review].find(popping); if(p) go(p); }
+    again();
   }, R(3000, 6000));
-})();
+})());
 
 /* ---------- turn actions ---------- */
 // Alongside each turn's score the sheet keeps what a farkle threw away and the turn's biggest
