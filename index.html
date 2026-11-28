@@ -976,15 +976,18 @@
   /* The two buttons under the felt, the width of it: the offer, and keeping just the one beside it.
      Fixed heights, whatever the typeface and whatever they say: a line that grew when the offer
      came up would shrink the felt under dice already lying against its edge. */
-  .vrow{flex:0 0 auto;align-self:stretch;display:flex;gap:8px;margin-top:9px;max-width:100%;min-width:0;--vh:64px}
-  .vrow > .vread{flex:1 1 0;min-width:0;margin-top:0;align-self:auto;max-width:none;height:var(--vh);padding:0 14px;border-width:2px;
+  .vrow{flex:0 0 auto;align-self:stretch;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:9px;max-width:100%;min-width:0;--vh:64px}
+  /* side by side they're even when it's only 1s and 5s, and a big roll gets two thirds (see vCols) */
+  .vrow.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vrow.lead{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  .vrow > .vread{min-width:0;margin-top:0;align-self:auto;max-width:none;height:var(--vh);padding:0 14px;border-width:2px;
     border-radius:18px;text-align:center;font-size:16px;line-height:calc(var(--vh) - 4px);box-shadow:0 4px 0 var(--drop);position:relative}
   .vrow > .vread b{line-height:1}
   .vrow > .vread.two{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.1}
   .vrow > .vread.two b{font-family:var(--distress);font-weight:400;font-size:26px;letter-spacing:.02em}
   .vrow > .vread.two span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;color:var(--text)}
   .vrow > .vread.tapme:active{transform:translateY(3px);box-shadow:0 1px 0 var(--drop)}
-  .vone{flex:0 0 auto;height:var(--vh);min-width:104px;padding:0 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  .vone{height:var(--vh);min-width:0;padding:0 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
     background:var(--card-2);border:1px solid rgba(255,203,71,.65);border-radius:18px;
     font:600 17px/1.1 var(--font);color:var(--gold);white-space:nowrap;
     box-shadow:0 4px 0 var(--drop);transition:transform .06s, box-shadow .06s}
@@ -1017,7 +1020,7 @@
     .vrow > .vread{font-size:21px;border-radius:20px}
     .vrow > .vread.two b{font-size:32px}
     .vrow > .vread.two span{font-size:19px}
-    .vone{min-width:150px;font-size:20px;border-radius:20px}
+    .vone{font-size:20px;border-radius:20px}
   }
   /* the smallest phones: the felt needs it more */
   @media (max-width:500px) and (max-height:700px){
@@ -1025,7 +1028,7 @@
     .vrow > .vread.two{gap:2px}
     .vrow > .vread.two b{font-size:21px}
     .vrow > .vread.two span{font-size:14.5px}
-    .vone{min-width:92px;font-size:15px;gap:2px}
+    .vone{font-size:15px;gap:2px}
   }
   @media (max-height:500px){
     .vrow{--vh:50px;margin-top:5px}
@@ -1033,7 +1036,7 @@
     .vrow > .vread.two{gap:1px}
     .vrow > .vread.two b{font-size:21px}
     .vrow > .vread.two span{font-size:14px}
-    .vone{min-width:92px;font-size:15px;border-radius:14px;gap:1px}
+    .vone{font-size:15px;border-radius:14px;gap:1px}
   }
   .vone:active{transform:translateY(2px);box-shadow:0 0 0 var(--drop)}
   .vone[hidden]{display:none}
@@ -3391,7 +3394,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.43 beta';
-const BUILT   = '26:11:28-15:43:12';
+const BUILT   = '26:11:28-16:04:38';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -5039,6 +5042,12 @@ function vOffer(dec, take){
   read.classList.add('two');
   if(dec.parts.some(p => p.id !== 'one' && p.id !== 'five')) read.dataset.lit = dec.pts >= 1500 ? 3 : dec.pts >= 1000 ? 2 : 1;
 }
+// how the two of them share the width of the felt
+function vCols(){
+  const row = $('#vread').parentNode, two = !$('#oneBtn').hidden, big = $('#vread').hasAttribute('data-lit');
+  row.classList.toggle('even', two && !big);
+  row.classList.toggle('lead', two && big);
+}
 /* the readout, the cup and the two buttons all say the same thing */
 function vChrome(){
   if(!vOn()) return;
@@ -5060,6 +5069,7 @@ function vChrome(){
     } else if(BOT.say) read.innerHTML = BOT.say;
     paintBotBar();
     $('#oneBtn').hidden = true;                  // the keep-one offer is a person's, never a robot's
+    vCols();
     roll.disabled = bank.disabled = true;
     $('#bankSub').textContent = G.pot ? `${fmt(total(me))} → ${fmt(total(me) + G.pot)}` : '';
     return;
@@ -5109,6 +5119,7 @@ function vChrome(){
   bank.disabled = V.lock || G.over || !pot || (sel.length > 0 && !dec) || unearned || short;
   $('#bankSub').textContent = bankNote(pot);
   vOne();
+  vCols();
   // three kinds of thing in one handful is more than a phone's bar can say at full size
   const said = read.querySelector('span');
   if(said && read.classList.contains('two'))

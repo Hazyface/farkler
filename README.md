@@ -282,7 +282,8 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   ringed as it lands, with the same ring a picked die wears: a straight runs 1 to 6, pairs and
   triplets light a set at a time, and of a kind flashes, once more for every die over two. Nothing
   moves and nothing waits for it; touching a die ends it. The two buttons under the felt span it,
-  the points over what they're for, and the offer lights up for the same throws: a little, then
+  even halves for 1s and 5s and two thirds to one for a big roll, the points over what they're
+  for, and the offer lights up for the same throws: a little, then
   solid from 1,000, then brighter from 1,500.
 - **Even lines** — the shouts are balanced the way a typesetter would: one line, or two that match,
   at the biggest size that allows it, with the emoji kept on its word's line. Headings, buttons and
