@@ -3241,7 +3241,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.36 beta';
-const BUILT   = '26:11:27-19:21:15';
+const BUILT   = '26:11:27-19:22:06';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -6140,7 +6140,6 @@ function statsOf(h){
         best('game', tots[i], tag);
         p.turns.forEach(v => best('turn', v, tag));
         (p.lost || []).forEach(v => best('lost', v || 0, tag));
-        (p.big || []).forEach(b => { if(b) best('roll', b.pts, Object.assign({lab: b.lab}, tag)); });
       }
       if(!k) return;
       const s = who[k] || (who[k] = {played:0, games:0, wins:0, best:0, bestTurn:0, turns:0, pts:0, farkles:0});
@@ -6168,30 +6167,31 @@ function whenText(at){
   return d.toLocaleDateString(undefined, o);
 }
 /* The top of a finished game. The winner, with a crown that won't sit still; then the high
-   score and the high roll for these dice — this game's if it beat the book, flagged NEW, the
-   book's if not, so you can see what there was to beat — and the way into the stats. People
-   only: a Rollerbot can win the game, but it can't hold the high score. */
+   score and the high bank (the most anyone put away in one turn) for these dice — this game's
+   if it beat the book, flagged NEW, the book's if not, so you can see what there was to beat —
+   and the way into the stats. People only: a Rollerbot can win the game, but it can't hold
+   the high score. */
 function paintRecap(){
   const box = $('#recap');
   if(!G || !G.over){ box.innerHTML = ''; return; }
   const w = G.players[winnerOf(G)];
   const before = loadHist().filter(x => x.id !== G.id && inMode(x, G.virtual ? 'app' : 'table'));
   const book = statsOf(before).rec;
-  let top = null, roll = null;
+  let top = null, bank = null;
   G.players.forEach(p => {
     if(p.bot) return;
     const t = total(p);
     if(!top || t > top.v) top = {v: t, p};
-    (p.big || []).forEach(b => { if(b && (!roll || b.pts > roll.v)) roll = {v: b.pts, p, lab: b.lab}; });
+    p.turns.forEach(v => { if(!bank || v > bank.v) bank = {v, p}; });
   });
   // the first game in the book beats nothing, so it isn't "new"
   const best = (mine, old) => mine && mine.v > 0 && (!old || mine.v > old.v) ? Object.assign({fresh: before.length > 0}, mine) : old;
-  const hs = best(top, book.game), hr = best(roll, book.roll);
-  const chip = (icon, label, x, what) => x ? `<span class="rchip${x.fresh ? ' new' : ''}" title="${esc(`${label}: ${what ? what + ', ' : ''}${fmt(x.v)} — ${x.p.name}`)}">` +
+  const hs = best(top, book.game), hb = best(bank, book.turn);
+  const chip = (icon, label, x) => x ? `<span class="rchip${x.fresh ? ' new' : ''}" title="${esc(`${label}: ${fmt(x.v)} — ${x.p.name}`)}">` +
       `<small>${icon} ${label}</small><b>${fmt(x.v)} <i>${x.p.emoji}</i></b></span>` : '';
   box.innerHTML = `<div class="rwin"><span class="rcrown">👑</span><span class="rname">${esc(w.emoji + ' ' + w.name)} wins!</span>` +
       `<span class="rpts">${fmt(total(w))}</span></div>` +
-    `<div class="rchips">${chip('🏆', 'High score', hs)}${chip('💥', 'High roll', hr, hr && hr.lab)}` +
+    `<div class="rchips">${chip('🏆', 'High score', hs)}${chip('🏦', 'High bank', hb)}` +
       `<button class="rchip rstat" id="recapStats"><small>📊 Stats</small><b>See all ›</b></button></div>`;
   $('#recapStats').onclick = openStats;
 }
@@ -6250,8 +6250,7 @@ function paintStats(){
     }
     body.innerHTML = `<div class="stsum">${since}${fresh}</div>` +
       row('🏆', 'High score', r.game, r.game && fmt(r.game.v), r.game && `playing to ${fmt(r.game.target)}`) +
-      row('🔥', 'Best turn', r.turn, r.turn && fmt(r.turn.v)) +
-      row('💥', 'High roll', r.roll, r.roll && fmt(r.roll.v), r.roll && esc(r.roll.lab)) +
+      row('🏦', 'High bank', r.turn, r.turn && fmt(r.turn.v), 'in one turn') +
       row('⚡️', 'Quickest win', r.quick, r.quick && `${r.quick.v} turns`, r.quick && `to ${fmt(r.quick.target)}`) +
       row('💀', 'Worst farkle', r.lost, r.lost && fmt(r.lost.v), 'thrown away') +
       // the longest game isn't anybody's record, so it's the faces round that table
@@ -6266,7 +6265,7 @@ function paintStats(){
       const avg = s.turns ? fmt(Math.round(s.pts / s.turns)) : '—';
       const fk = s.turns ? Math.round(s.farkles / s.turns * 100) + '%' : '—';
       return `<div class="strow pst"><div class="ph"><span class="pnm">${esc(statName(s.p))}</span><span class="pwl">${wl}</span></div>
-        <div class="pgrid"><span>${fmt(s.best)}<small>best game</small></span><span>${fmt(s.bestTurn)}<small>best turn</small></span>
+        <div class="pgrid"><span>${fmt(s.best)}<small>best game</small></span><span>${fmt(s.bestTurn)}<small>high bank</small></span>
         <span>${avg}<small>per turn</small></span><span>${fk}<small>farkles</small></span></div></div>`;
     }).join('');
     return;
@@ -6359,7 +6358,7 @@ $('#statReset').onclick = () => {
   const other = mode === 'all' ? '' : ` The ${mode === 'app' ? 'table-dice' : 'app-dice'} stats aren't touched.`;
   const people = statsOf(h).players;
   askHere($('#statReset'), box => askPick(box, `Reset which ${kind}stats?`, [
-    {head: '🏆 Just the records', sub: 'High score, best turn, high roll and the rest start over. Players and games stay.',
+    {head: '🏆 Just the records', sub: 'High score, high bank and the rest start over. Players and games stay.',
      go: () => askYesNo(box, `Start the ${kind}records over? From the next game on, the first scores to beat anything set them again. Every game stays in the list.${other}`,
                         'Reset records', () => { zeroStats('rec', mode); paintStats(); })},
     people.length && {head: '👤 One player', sub: 'Their wins and bests go back to zero. Everyone else, and the games, stay.',
