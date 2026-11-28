@@ -576,18 +576,30 @@
   .charthead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
              font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
              padding:0 2px 4px}
-  .charthead #chartnote{text-transform:none;letter-spacing:0;font-size:12px;color:#a9c7b8}
+  .charthead #chartnote{text-transform:none;letter-spacing:0;font-size:12px;color:#a9c7b8;
+                        min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .charthead #charttitle{flex:0 0 auto;white-space:nowrap}
   .chartbox{flex:1 1 auto;min-height:0}
   .chartbox svg{display:block;width:100%;height:100%}
+  /* drag across it and a bar follows your finger, the sheet lighting the turn it's on */
+  .chartbox.scrubs{touch-action:none;cursor:ew-resize;-webkit-user-select:none;user-select:none}
+  .chartbox .scrubband{fill:var(--gold);opacity:.13}
+  .chartbox .scrubline{stroke:var(--gold)}
+  .chartbox .scrubpill{fill:var(--gold)}
+  .chartbox .scrubdot{stroke:var(--card)}
+  #grid tbody tr.scrub td{background-image:linear-gradient(rgba(255,203,71,.2),rgba(255,203,71,.2))}
+  #grid tbody tr.scrub td.turnno{background:var(--gold);color:#14211c;font-weight:700}
+  .over #grid tbody tr, .peek #grid tbody tr{cursor:pointer}
 
   /* game over: the sheet and the graph take the whole page, the pad gets out of the way */
   .endactions{display:none}
   .over .pad,.over .felt,.over .tape,.over .banner,.over .actions{display:none}
   .over .endactions{display:grid}
-  /* the sheet takes what it needs and the graph takes the rest, so a four-turn game
-     doesn't leave a hole between them */
-  .over .gridwrap{flex:0 1 auto;max-height:none}
-  .over .chartwrap{display:flex;flex:1 1 auto;min-height:clamp(150px,32vh,300px);max-height:46vh}
+  /* the graph gets the room and the sheet scrolls in a strip above it: a four-turn game
+     still only takes what it needs, and a forty-turn one doesn't push the graph off the
+     bottom. Drag along the graph and the strip brings the turn you're on into view. */
+  .over .gridwrap{flex:0 1 auto;max-height:30vh}
+  .over .chartwrap{display:flex;flex:1 1 auto;min-height:150px;max-height:none}
   .act.again{background:linear-gradient(#4ee08d,#159154);color:#082214}
   .act.newcrew{background:linear-gradient(#7fc7ff,#2b6fc4);color:#04222f}
   .shake{animation:shake .4s}
@@ -671,13 +683,30 @@
   /* …and give it all back at the end. These have to sit after the .virtual rules above,
      which are as specific as the .over ones and would otherwise win on source order. */
   .over .felt{display:none}
-  .over .gridwrap{max-height:none}
+  .over .gridwrap{max-height:30vh}
   /* the sheet and the graph mid-game: the view the end of a game gets, with a way back */
   .peekactions{display:none}
   .peek .pad,.peek .felt,.peek .tape,.peek .banner,.peek .actions:not(.peekactions){display:none}
   .peek .peekactions{display:grid;grid-template-columns:1fr}
-  .peek .gridwrap{flex:0 1 auto;max-height:none}
-  .peek .chartwrap{display:flex;flex:1 1 auto;min-height:clamp(150px,32vh,300px);max-height:46vh}
+  .peek .gridwrap{flex:0 1 auto;max-height:30vh}
+  .peek .chartwrap{display:flex;flex:1 1 auto;min-height:150px;max-height:none}
+
+  /* Sideways, a strip of sheet over the graph leaves the graph a letterbox. So they go side by
+     side the way the game itself does: the sheet down the left with the buttons under it,
+     the graph the full height of the right. */
+  @media (orientation:landscape) and (min-width:700px){
+    #game.screen.on.over, #game.screen.on.peek{
+      display:grid;grid-template-columns:minmax(260px,38%) minmax(0,1fr);
+      grid-template-rows:auto minmax(0,1fr) auto;
+      grid-template-areas:"top chart" "grid chart" "act chart"}
+    #game.over .topbar, #game.peek .topbar{grid-area:top}
+    #game.over .gridwrap, #game.peek .gridwrap{grid-area:grid;max-height:none;min-height:0;
+      border-right:1px solid var(--line);border-bottom:0}
+    #game.over .chartwrap, #game.peek .chartwrap{grid-area:chart;min-height:0;max-height:none;border-top:0}
+    #game.over .endactions, #game.peek .peekactions{grid-area:act;max-width:none;margin:0;
+      border-right:1px solid var(--line)}
+    #game.over .endactions .act, #game.peek .peekactions .act{font-size:clamp(14px,1.8vw,21px);padding:11px 8px}
+  }
   .act.back{background:linear-gradient(#8fd0ff,#2a71c8);color:#04222f}
 
   .surface{
@@ -882,6 +911,41 @@
     font-size:14px;text-decoration:underline;text-underline-offset:3px}
   #menuOvl:not(.diagopen) #diag, #menuOvl:not(.diagopen) #swReset{display:none}
 
+  /* stats: the record book, everyone who's played, and every finished game */
+  .statsheet{max-width:520px;text-align:left}
+  .statsheet h2{text-align:center}
+  .stattabs{margin-top:8px}
+  .statbody{max-height:62vh;overflow-y:auto;margin-top:12px;padding-right:2px}
+  .stsum{font-size:13px;color:var(--muted);text-align:center;margin:0 0 10px}
+  .stempty{font-size:16px;color:var(--muted);text-align:center;padding:26px 10px;line-height:1.5}
+  .strow{background:var(--card-2);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+  .rec{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;column-gap:10px}
+  .rec .ri{font-size:22px;grid-row:span 2;text-align:center}
+  .rec .rl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .rec .rw{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rec .rl small{font-size:inherit;font-weight:500;letter-spacing:.04em}
+  .rec .rv{grid-row:1 / span 2;grid-column:3;font-size:20px;font-weight:700;color:var(--gold);text-align:right;white-space:nowrap}
+  .rec .rv small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+  .pst .ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .pst .pnm{font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pst .pwl{font-size:14px;color:var(--gold);font-weight:700;white-space:nowrap}
+  .pst .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:6px}
+  .pst .pgrid span{font-size:16px;font-weight:700;text-align:center}
+  .pst .pgrid small{display:block;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .hg{cursor:pointer}
+  .hg .hh{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+  .hg .hw{font-size:17px;font-weight:600;margin-top:2px}
+  .hg .hw b{color:var(--gold)}
+  .hg .ho{font-size:14px;color:var(--muted);margin-top:1px}
+  .hg .hmore{display:none;margin-top:8px;cursor:default}
+  .hg.open .hmore{display:block}
+  .hg .chartbox{height:180px;border-radius:10px;background:var(--card)}
+  .hg .hnote{font-size:12px;color:var(--muted);margin-top:4px;min-height:1.4em}
+  .stlink{display:block;margin:8px auto 0;background:none;color:var(--muted);font-size:13px;
+          text-decoration:underline;text-underline-offset:3px}
+  #winRec{margin-top:10px;font-size:15px;font-weight:600;color:var(--gold);line-height:1.5}
+  #winRec:empty{display:none}
+
   /* iPad held sideways with the app's dice: the sheet down the left, the felt gets the rest */
   @media (min-width:900px) and (orientation:landscape){
     #game.screen.on.virtual:not(.over):not(.peek){
@@ -918,12 +982,12 @@
   @media (min-width:1000px){
     #setup.screen.on{display:grid;grid-template-columns:repeat(2,minmax(0,520px));
       justify-content:center;align-content:start;column-gap:20px}
-    #setup > .logo, #setup > #backToGame, #setup > #start{grid-column:1 / -1;justify-self:center;width:100%;max-width:1060px !important}
+    #setup > .logo, #setup > #backToGame, #setup > #start, #setup > #statsSetup{grid-column:1 / -1;justify-self:center;width:100%;max-width:1060px !important}
     #setup > .card{max-width:none;align-self:start}
-    #setup > #cardMode{grid-column:1;grid-row:4}
-    #setup > #cardTheme{grid-column:1;grid-row:5}
-    #setup > #cardScore{grid-column:1;grid-row:6}
-    #setup > #cardPlayers{grid-column:2;grid-row:4 / span 3}
+    #setup > #cardMode{grid-column:1;grid-row:5}
+    #setup > #cardTheme{grid-column:1;grid-row:6}
+    #setup > #cardScore{grid-column:1;grid-row:7}
+    #setup > #cardPlayers{grid-column:2;grid-row:5 / span 3}
   }
 
   /* ---------------- PHONE ON ITS SIDE ----------------
@@ -1282,10 +1346,10 @@
   html.ledger .chartwrap{background:var(--sheet);border-top:1px solid var(--rule-2)}
   html.ledger .charthead{color:var(--redink);font-family:var(--display);font-weight:800;letter-spacing:.16em}
   html.ledger .charthead #chartnote{color:var(--pencil);font-family:var(--font);font-weight:500}
-  html.ledger #chartbox .cgrid{stroke:var(--rule)}
-  html.ledger #chartbox .ctext{fill:var(--pencil)}
-  html.ledger #chartbox .bigtag{fill:var(--sheet)}
-  html.ledger #chartbox text.bigtxt{fill:var(--ink)}
+  html.ledger .chartbox .cgrid{stroke:var(--rule)}
+  html.ledger .chartbox .ctext{fill:var(--pencil)}
+  html.ledger .chartbox .bigtag{fill:var(--sheet)}
+  html.ledger .chartbox text.bigtxt{fill:var(--ink)}
 
   /* the big moments come down like a rubber stamp */
   html.ledger #toast{width:auto;max-width:88%;padding:.14em .5em .06em .6em;font-family:var(--display);font-weight:900;
@@ -1335,13 +1399,13 @@
     background:var(--band);z-index:100;pointer-events:none}
 
   /* The graph's own marks, by class, so each look can re-ink them */
-  html.light #chartbox .cgrid{stroke:var(--line)}
-  html.light #chartbox .ctext{fill:var(--muted)}
-  html.light #chartbox .cunder, html.ledger #chartbox .cunder{stroke:var(--card)}
-  html.light #chartbox .chollow, html.ledger #chartbox .chollow{fill:var(--card)}
-  html.light #chartbox .bigtag{fill:var(--card)}
-  html.light #chartbox .cgoal{stroke:var(--gold)}
-  html.light #chartbox .cgoaltext{fill:var(--gold)}
+  html.light .chartbox .cgrid{stroke:var(--line)}
+  html.light .chartbox .ctext{fill:var(--muted)}
+  html.light .chartbox .cunder, html.ledger .chartbox .cunder{stroke:var(--card)}
+  html.light .chartbox .chollow, html.ledger .chartbox .chollow{fill:var(--card)}
+  html.light .chartbox .bigtag{fill:var(--card)}
+  html.light .chartbox .cgoal{stroke:var(--gold)}
+  html.light .chartbox .cgoaltext{fill:var(--gold)}
 
   /* ================= FELT, LIGHT =================
      The same card table by daylight: a pale baize page, white cards, the red felt itself
@@ -1730,12 +1794,12 @@
   html.velvet .chartwrap{background:var(--pearl);border-top:1px solid var(--hair)}
   html.velvet .charthead{font-family:var(--font);font-weight:700;letter-spacing:.18em;color:var(--gilt)}
   html.velvet .charthead #chartnote{color:var(--mauve);letter-spacing:0;font-weight:400}
-  html.velvet #chartbox .cgrid{stroke:var(--hair)}
-  html.velvet #chartbox .ctext{fill:var(--mauve)}
-  html.velvet #chartbox .cunder, html.velvet #chartbox .chollow{stroke:var(--pearl);fill:var(--pearl)}
-  html.velvet #chartbox .bigtag{fill:var(--pearl);stroke:var(--gilt)}
-  html.velvet #chartbox .cgoal{stroke:var(--gilt)}
-  html.velvet #chartbox .cgoaltext{fill:var(--gilt)}
+  html.velvet .chartbox .cgrid{stroke:var(--hair)}
+  html.velvet .chartbox .ctext{fill:var(--mauve)}
+  html.velvet .chartbox .cunder, html.velvet .chartbox .chollow{stroke:var(--pearl);fill:var(--pearl)}
+  html.velvet .chartbox .bigtag{fill:var(--pearl);stroke:var(--gilt)}
+  html.velvet .chartbox .cgoal{stroke:var(--gilt)}
+  html.velvet .chartbox .cgoaltext{fill:var(--gilt)}
 
   /* the big moments go up in lights: a marquee plate, gold on black, double gold border */
   html.velvet #toast{width:auto;max-width:88%;padding:.24em .7em .14em .82em;font-family:var(--deco);font-weight:400;
@@ -1784,6 +1848,8 @@
        to scroll past three cards to start the game you were handed the app to start is the
        kind of thing you only notice every single time. -->
   <button class="btn go wide" id="start" style="max-width:560px">LET'S ROLL! 🎲</button>
+  <!-- only once there's a finished game to show -->
+  <button class="btn ghost wide" id="statsSetup" style="display:none;max-width:560px;margin-top:12px;font-size:16px;padding:11px 18px">📊 Stats &amp; high scores</button>
 
   <div class="card" id="cardMode">
     <h2>Where are the dice?</h2>
@@ -2029,6 +2095,7 @@
     <div class="crown">👑</div>
     <h2 id="winName"></h2>
     <div style="font-size:17px;color:var(--muted)" id="winSub"></div>
+    <div id="winRec"></div>
     <div class="standings" id="standings"></div>
     <button class="btn wide" id="againBtn" style="background:linear-gradient(#ff6b5f,var(--red));color:#fff;font-family:var(--display);letter-spacing:.05em">PLAY AGAIN 🎲</button>
     <button class="btn ghost wide" id="closeWin" style="margin-top:10px">📋 See the final scoresheet</button>
@@ -2133,6 +2200,7 @@
     <button class="btn wide" id="resumeBtn" style="margin-top:10px">↩️ Back to the game</button>
     <button class="btn ghost wide" id="newGameBtn" style="margin-top:10px">🎲 New game (same players)</button>
     <button class="btn ghost wide" id="quitBtn" style="margin-top:10px">⚙️ Settings &amp; players</button>
+    <button class="btn ghost wide" id="statsBtn" style="margin-top:10px">📊 Stats &amp; high scores</button>
     <div class="vols">
       <span class="volhead">Volume</span>
       <label class="vol" for="volDice"><span>Dice</span><input type="range" id="volDice" min="0" max="100" step="5"><b id="volDiceV"></b></label>
@@ -2141,6 +2209,18 @@
     <button class="diagbtn" id="diagBtn">About this version ›</button>
     <div class="diag" id="diag"></div>
     <button class="btn ghost wide" id="swReset" style="margin-top:10px;font-size:15px">🔄 Get the latest version</button>
+  </div>
+</div>
+
+<!-- ============ STATS ============ -->
+<div class="ovl" id="statsOvl">
+  <div class="sheet statsheet">
+    <h2>📊 Stats</h2>
+    <div class="modeseg stattabs" role="tablist" aria-label="Stats">
+      <button id="stRec" role="tab">🏆 Records</button><button id="stWho" role="tab">👥 Players</button><button id="stGames" role="tab">📜 Games</button>
+    </div>
+    <div class="statbody" id="statBody"></div>
+    <button class="btn wide" id="closeStats" style="margin-top:14px">Done 👍</button>
   </div>
 </div>
 
@@ -3098,8 +3178,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.30 beta';
-const BUILT   = '26:11:27-11:03:29';
+const VERSION = '0.9.31 beta';
+const BUILT   = '26:11:27-17:27:55';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3393,12 +3473,13 @@ function startGame(list, opts){
     target: opts.target, minOnBoard: opts.minOnBoard, letRide: opts.letRide,
     virtual: !!opts.virtual,
     vr: {vals:[], sel:[], pos:[], best:[], bestPts:0, live:[]},   // what's lying on the felt
+    id: gameId(), started: Date.now(),         // how the history knows this game from the others
     cur:0, pot:0, tape:[], lastCaller:null, over:false,
     table:null,      // what the last banker left behind: {from, pts, dice}
     riding:false     // this turn was picked up from the table
   };
   $('#game').classList.remove('peek');
-  past = []; future = []; botHand = false;
+  past = []; future = []; botHand = false; scrubT = 0;
   vAbort();
   $('#winOvl').classList.remove('on');
   $('#callOvl').classList.remove('on');
@@ -3431,7 +3512,9 @@ function step(){
 }
 function applyState(json){
   vAbort();                     // a throw still in the air belongs to the state we just left
+  const wasOver = !!(G && G.over);
   G = JSON.parse(json);
+  if(G.over || wasOver) logGame();
   $('#callOvl').classList.remove('on');
   $('#rideOvl').classList.remove('on');
   $('#hotOvl').classList.remove('on');
@@ -3682,6 +3765,10 @@ function render(){
   }
   const grid = $('#grid');
   grid.innerHTML = h;
+  if(G.over || peeking())
+    grid.querySelectorAll('tbody tr').forEach((tr, r) => {
+      tr.onclick = () => { const c = $('#chartbox')._chart; if(c && r < c.turns) scrubTo(scrubT === r + 1 ? 0 : r + 1); };
+    });
   grid.querySelectorAll('th[data-p]').forEach(th=>{
     th.onclick = () => {
       const p = G.players[+th.dataset.p];
@@ -3840,13 +3927,14 @@ function runningTotals(p){
   p.turns.forEach(v => out.push(out[out.length-1] + v));
   return out;
 }
-function drawChart(){
-  const box = $('#chartbox');
-  if(!box) return;
+// Draws game `g` into `box`, at whatever size the box is, and leaves what it measured on the
+// box so the scrub bar can find its way along the turns. The live game and the ones in the
+// history are drawn by the same hand.
+function paintChart(box, g){
   const W = box.clientWidth, H = box.clientHeight;
-  if(W < 40 || H < 40) return;                 // not on screen yet — render() comes back around
+  if(W < 40 || H < 40) return null;            // not on screen yet — render() comes back around
 
-  const runs = G.players.map(runningTotals);
+  const runs = g.players.map(runningTotals);
   const turns = Math.max(1, ...runs.map(r => r.length - 1));
   const best = Math.max(1, ...runs.map(r => r[r.length-1]));
 
@@ -3856,7 +3944,7 @@ function drawChart(){
   const w = W - padL - padR, h = H - padT - padB;
   // Early in a game the lines are a few hundred points tall, and scaled to the target they'd
   // lie flat along the floor. Until someone's most of the way there, scale to the scores.
-  const reach = (G.over || best >= G.target * .6) ? Math.max(best, G.target) : best * 1.15;
+  const reach = (g.over || best >= g.target * .6) ? Math.max(best, g.target) : best * 1.15;
   const step = niceStep(reach / 4);
   const top  = Math.ceil(reach / step) * step;
   const X = t => padL + (turns ? (t / turns) * w : 0);
@@ -3887,16 +3975,16 @@ function drawChart(){
   s += `<text class="ctext" x="${padL+w/2}" y="${H-3}" fill="#6f857b" font-size="9" text-anchor="middle" letter-spacing="1.4">TURNS</text>`;
   // the finish line everyone was running at — its label drops under the rule when the
   // winner only just cleared it and there's no room above
-  if(G.target <= top){
-    const y = Y(G.target);
+  if(g.target <= top){
+    const y = Y(g.target);
     s += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL+w}" y2="${y.toFixed(1)}" class="cgoal" stroke="rgba(255,203,71,.55)" stroke-width="1.5" stroke-dasharray="5 4"/>`
-       + `<text x="${padL+4}" y="${Math.max(padT+9, y-4).toFixed(1)}" class="cgoaltext" fill="#ffcb47" font-size="10">🎯 ${fmt(G.target)}</text>`;
+       + `<text x="${padL+4}" y="${Math.max(padT+9, y-4).toFixed(1)}" class="cgoaltext" fill="#ffcb47" font-size="10">🎯 ${fmt(g.target)}</text>`;
   }
 
   // low scores first, so the leader's line is the one drawn on top of the pile-up
-  const order = G.players.map((p,i)=>i).sort((a,b)=> runs[a][runs[a].length-1] - runs[b][runs[b].length-1]);
+  const order = g.players.map((p,i)=>i).sort((a,b)=> runs[a][runs[a].length-1] - runs[b][runs[b].length-1]);
   order.forEach(i => {
-    const p = G.players[i], r = runs[i], c = inkFor(p.color);
+    const p = g.players[i], r = runs[i], c = inkFor(p.color);
     const pts = r.map((v,t)=> `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
     // a dark under-stroke so two lines crossing still read as two lines
     s += `<polyline class="cunder" points="${pts}" fill="none" stroke="rgba(6,14,11,.75)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`
@@ -3914,7 +4002,7 @@ function drawChart(){
   // the big rolls, ringed where they happened and named where there's room. A ring on a
   // farkled turn is dashed: that one was rolled and then thrown away.
   const bigList = [];
-  G.players.forEach((p, i) => {
+  g.players.forEach((p, i) => {
     const r = runs[i], c = inkFor(p.color);
     (p.big || []).forEach((b, k) => {
       const t = k + 1;
@@ -3942,7 +4030,7 @@ function drawChart(){
   });
 
   // name tags off the end of each line, nudged apart so nobody's total sits on anyone else's
-  const ends = G.players.map((p,i)=>({
+  const ends = g.players.map((p,i)=>({
     p, i, y: Y(runs[i][runs[i].length-1]), x: X(runs[i].length-1),
     t: runs[i][runs[i].length-1]
   })).sort((a,b)=> a.y - b.y);
@@ -3959,23 +4047,106 @@ function drawChart(){
        + `<text x="${lx+19}" y="${e.y.toFixed(1)}" fill="${c}" font-size="12" font-weight="700" dominant-baseline="middle">${fmt(e.t)}</text>`;
   });
 
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${s}</svg>`;
+  // the scrub bar's layer goes on top of everything, filled in by scrubDraw
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${s}<g class="scrub"></g></svg>`;
 
   // how often the game actually turned over — the one thing the sheet can't show you
   let leader = null, changes = 0;
   for(let t = 1; t <= turns; t++){
     let bestI = null, bestV = -1, tie = false;
-    G.players.forEach((p,i)=>{
+    g.players.forEach((p,i)=>{
       const v = runs[i][Math.min(t, runs[i].length-1)];
       if(v > bestV){ bestV = v; bestI = i; tie = false; } else if(v === bestV) tie = true;
     });
     if(bestV > 0 && !tie && bestI !== leader){ if(leader !== null) changes++; leader = bestI; }
   }
-  $('#charttitle').textContent = G.over ? '📈 How it played out' : '📈 How it\'s going';
-  $('#chartnote').textContent =
-    `${turns} turn${turns===1?'':'s'} · ${changes} lead change${changes===1?'':'s'}` +
+  const note = `${turns} turn${turns===1?'':'s'} · ${changes} lead change${changes===1?'':'s'}` +
     (bigs ? ` · ${bigs} big roll${bigs===1?'':'s'}` : '');
+  return box._chart = {g, runs, turns, padL, padT, w, h, X, Y, note};
 }
+
+function drawChart(){
+  const box = $('#chartbox');
+  if(!box) return;
+  const c = paintChart(box, G);
+  if(!c) return;
+  if(scrubT > c.turns) scrubT = 0;
+  scrubTo(scrubT);
+}
+
+/* ---------- the scrub bar ----------
+   Put a finger on the graph and drag: a bar follows it turn by turn, each line gets a dot
+   where it stood then, the note over the graph reads off everyone's running total, and the
+   sheet lights that turn's row and brings it into view. Let go and the bar stays where it
+   was put. Tapping a row on the sheet puts it there too. */
+let scrubT = 0;          // the turn the bar is resting on; 0 while nobody has touched it
+function scrubDraw(box, t){
+  const c = box._chart, layer = box.querySelector('g.scrub');
+  if(!c || !layer) return;
+  const at = t || c.turns, x = c.X(at), on = !!t;
+  let s = '';
+  if(on){
+    const band = Math.max(10, Math.min(28, c.w / c.turns * .8));
+    s += `<rect class="scrubband" x="${(x - band/2).toFixed(1)}" y="${c.padT}" width="${band.toFixed(1)}" height="${c.h}" rx="3" fill="#ffcb47" opacity=".13"/>`
+       + `<line class="scrubline" x1="${x.toFixed(1)}" y1="${c.padT}" x2="${x.toFixed(1)}" y2="${c.padT + c.h}" stroke="#ffcb47" stroke-width="1.5"/>`;
+    c.runs.forEach((r, i) => {
+      if(at >= r.length) return;                // hasn't had that turn yet
+      s += `<circle class="scrubdot" cx="${x.toFixed(1)}" cy="${c.Y(r[at]).toFixed(1)}" r="5.5" fill="${inkFor(c.g.players[i].color)}" stroke="#1e2b26" stroke-width="2"/>`;
+    });
+  }
+  // the handle sits on the turn numbers: dim until it's been picked up, so it says "drag me"
+  const lab = `◂ ${at} ▸`, pw = lab.length * 6 + 8, px = Math.max(c.padL, Math.min(c.padL + c.w - pw, x - pw/2));
+  s += `<rect class="scrubpill" x="${px.toFixed(1)}" y="${c.padT + c.h + 2}" width="${pw}" height="15" rx="7.5" fill="#ffcb47" opacity="${on ? 1 : .55}"/>`
+     + `<text x="${(px + pw/2).toFixed(1)}" y="${c.padT + c.h + 10}" fill="#14211c" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="middle">${lab}</text>`;
+  layer.innerHTML = s;
+}
+// everyone's running total at turn t, in seat order like the sheet's columns
+function scrubLine(c, t){
+  return c.g.players.map((p, i) => {
+    const r = c.runs[i];
+    return `${p.emoji}\u2009${fmt(r[Math.min(t, r.length - 1)])}`;
+  }).join('  ');
+}
+// the live graph's bar: the line, the note, and the row on the sheet
+function scrubTo(t){
+  const box = $('#chartbox'), c = box && box._chart;
+  if(!c) return;
+  scrubT = t;
+  scrubDraw(box, t);
+  $('#charttitle').textContent = t ? `📈 Turn ${t}` : G.over ? '📈 How it played out' : '📈 How it\'s going';
+  $('#chartnote').textContent = t ? scrubLine(c, t) : c.note;
+  document.querySelectorAll('#grid tbody tr.scrub').forEach(r => r.classList.remove('scrub'));
+  const row = t ? document.querySelectorAll('#grid tbody tr')[t - 1] : null;
+  if(!row) return;
+  row.classList.add('scrub');
+  // just far enough to bring it out from under the sticky header (or the foot), no further
+  const gw = document.querySelector('.gridwrap'), head = $('#grid thead'), foot = $('#grid tfoot');
+  const top = row.offsetTop - (head ? head.offsetHeight : 0);
+  const bot = row.offsetTop + row.offsetHeight - gw.clientHeight + (foot ? foot.offsetHeight : 0);
+  if(gw.scrollTop > top) gw.scrollTop = top;
+  else if(gw.scrollTop < bot) gw.scrollTop = bot;
+}
+// a box whose graph can be dragged along: `pick` gets the turn under the finger
+function scrubbable(box, pick){
+  let held = false, last = -1;
+  box.classList.add('scrubs');
+  const at = e => {
+    const c = box._chart;
+    if(!c) return 0;
+    const x = e.clientX - box.getBoundingClientRect().left;
+    return Math.max(1, Math.min(c.turns, Math.round((x - c.padL) / c.w * c.turns)));
+  };
+  const go = e => { const t = at(e); if(t && t !== last){ last = t; pick(t); } };
+  box.addEventListener('pointerdown', e => {
+    if(!box._chart) return;
+    held = true; last = -1;
+    try{ box.setPointerCapture(e.pointerId); }catch(_){}
+    e.preventDefault(); go(e);
+  });
+  box.addEventListener('pointermove', e => { if(held) go(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => box.addEventListener(n, () => { held = false; }));
+}
+scrubbable($('#chartbox'), scrubTo);
 
 /* ---------- turn actions ---------- */
 // Alongside each turn's score the sheet keeps what a farkle threw away and the turn's biggest
@@ -4211,6 +4382,8 @@ function endGame(){
   G.over = true;
   $('#callOvl').classList.remove('on');
   remember(G.players);
+  $('#winRec').innerHTML = newRecords(G);       // read before this game goes in the book
+  logGame();
   const ranked = G.players.map((p,i)=>({p, t:total(p), i})).sort((a,b)=> b.t - a.t);
   const w = ranked[0];
   $('#winName').textContent = `${w.p.emoji} ${w.p.name} wins!`;
@@ -5435,6 +5608,7 @@ const OVLS = [
   ['rideOvl',  '#rideTake',    '#rideNo'],
   ['hotOvl',   '#hotRoll',     '#hotRoll'],
   ['callOvl',  '#callGo',      '#callGo'],
+  ['statsOvl', '#closeStats',  '#closeStats'],
   ['winOvl',   '#againBtn',    '#closeWin'],
   ['rulesOvl', '#closeRules',  '#closeRules'],
   ['menuOvl',  '#resumeBtn',   '#resumeBtn']
@@ -5534,6 +5708,13 @@ document.addEventListener('keydown', e=>{
     return;
   }
   if(/^[1-6]$/.test(k) && !typing(at)){ e.preventDefault(); pickFace(+k); }
+  if((k === 'ArrowLeft' || k === 'ArrowRight') && G && (G.over || peeking()) && !openOvl() && !typing(at)){
+    const c = $('#chartbox')._chart;
+    if(!c) return;
+    e.preventDefault();
+    const from = scrubT || (k === 'ArrowLeft' ? c.turns + 1 : 0);
+    scrubTo(Math.max(1, Math.min(c.turns, from + (k === 'ArrowLeft' ? -1 : 1))));
+  }
 });
 /* The mark has to move when an overlay opens, and those get opened from a dozen places. Watch
    only the screens and the overlays themselves, never their contents — paintDefault sets a
@@ -5740,6 +5921,7 @@ function setPeek(on){
   if(on === peeking()) return;
   S.tap();
   $('#game').classList.toggle('peek', on);
+  scrubT = 0;
   if(on){
     peekParked = false;
     if(curBot() && !botHold){ botHold = true; botStop(); peekParked = true; }
@@ -5764,6 +5946,206 @@ document.querySelectorAll('.ovl').forEach(o => {
 
 /* ---------- persistence ---------- */
 function save(){ LS.set(SAVE, JSON.stringify(G)); }
+
+/* ---------- the history ----------
+   Every finished game, kept on this device: who played, and every turn they took. That's
+   about a kilobyte a game, so the last five hundred are a few hundred K of local storage.
+   A game goes in when somebody wins, comes back out if an undo un-wins it, and goes in
+   again on the redo. Games abandoned halfway never count. */
+const HIST = 'farkler.history', HIST_MAX = 500;
+function gameId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function loadHist(){
+  try{ const h = JSON.parse(LS.get(HIST)); return Array.isArray(h) ? h : []; }catch(e){ return []; }
+}
+function saveHist(h){ LS.set(HIST, JSON.stringify(h.slice(-HIST_MAX))); }
+// first past the post on a tie, as the win sheet ranks them
+function winnerOf(g){
+  let w = 0;
+  g.players.forEach((p, i) => { if(total(p) > total(g.players[w])) w = i; });
+  return w;
+}
+function logGame(){
+  if(!G) return;
+  if(!G.id){ G.id = gameId(); save(); }
+  const h = loadHist(), i = h.findIndex(x => x.id === G.id);
+  if(!G.over){ if(i >= 0){ h.splice(i, 1); saveHist(h); } return; }
+  const rec = {
+    id: G.id, at: i >= 0 ? h[i].at : Date.now(), started: G.started || null,
+    target: G.target, virtual: !!G.virtual, win: winnerOf(G),
+    players: G.players.map(p => ({name: p.name, emoji: p.emoji, color: p.color, bot: p.bot || null,
+                                  turns: p.turns.slice(), lost: (p.lost || []).slice(), big: (p.big || []).slice()}))
+  };
+  if(i >= 0) h[i] = rec; else h.push(rec);
+  saveHist(h);
+  paintStatsLink();
+}
+
+/* ---------- stats ----------
+   People are told apart by name, as the bench does it; the robots by how they play, since
+   "Rollerbot 2" is whichever one happened to sit down second. Unnamed seats ("Player 3") still
+   set records but don't get a line of their own. */
+function statKey(p){
+  if(p.bot) return 'bot:' + p.bot;
+  const n = (p.name || '').trim();
+  return !n || isDefaultName(n) ? null : 'p:' + n.toLowerCase();
+}
+function statName(p){
+  return p.bot && BOTS[p.bot] ? `${BOTS[p.bot].icon} ${BOTS[p.bot].name} Rollerbot` : `${p.emoji} ${p.name}`;
+}
+function statsOf(h){
+  const who = {}, rec = {};
+  const best = (k, v, o) => { if(v > 0 && (!rec[k] || v > rec[k].v)) rec[k] = Object.assign({v}, o); };
+  h.forEach(g => {
+    const tots = g.players.map(total), multi = g.players.length > 1;
+    g.players.forEach((p, i) => {
+      const tag = {p, at: g.at, target: g.target};
+      best('game', tots[i], tag);
+      p.turns.forEach(v => best('turn', v, tag));
+      (p.lost || []).forEach(v => best('lost', v || 0, tag));
+      (p.big || []).forEach(b => { if(b) best('roll', b.pts, Object.assign({lab: b.lab}, tag)); });
+      const k = statKey(p);
+      if(!k) return;
+      const s = who[k] || (who[k] = {played:0, games:0, wins:0, best:0, bestTurn:0, turns:0, pts:0, farkles:0});
+      s.p = p;                                    // the newest game's name and face
+      s.played++;
+      if(multi){ s.games++; if(i === g.win) s.wins++; }
+      s.best = Math.max(s.best, tots[i]);
+      s.bestTurn = Math.max(s.bestTurn, ...p.turns, 0);
+      s.turns += p.turns.length; s.pts += tots[i];
+      s.farkles += p.turns.filter(v => v === 0).length;
+    });
+    if(!multi) return;
+    // fewest turns to a win, and the longest game anyone sat through
+    const wt = g.players[g.win].turns.length, len = Math.max(...g.players.map(p => p.turns.length));
+    if(wt && (!rec.quick || wt < rec.quick.v)) rec.quick = {v: wt, p: g.players[g.win], at: g.at, target: g.target};
+    if(!rec.long || len > rec.long.v) rec.long = {v: len, p: g.players[g.win], at: g.at, target: g.target};
+  });
+  const players = Object.values(who).sort((a, b) => b.wins - a.wins || b.games - a.games || b.best - a.best);
+  return {players, rec};
+}
+function whenText(at){
+  const d = new Date(at), now = new Date();
+  const o = {month: 'short', day: 'numeric'};
+  if(d.getFullYear() !== now.getFullYear()) o.year = 'numeric';
+  return d.toLocaleDateString(undefined, o);
+}
+// what this game just did to the record book — said on the win sheet, if anything
+function newRecords(g){
+  const before = loadHist().filter(x => x.id !== g.id);
+  if(!before.length) return '';
+  const r = statsOf(before).rec, out = [];
+  let top = null, turn = null, roll = null;
+  g.players.forEach(p => {
+    const t = total(p);
+    if(!top || t > top.v) top = {v: t, p};
+    p.turns.forEach(v => { if(!turn || v > turn.v) turn = {v, p}; });
+    (p.big || []).forEach(b => { if(b && (!roll || b.pts > roll.v)) roll = {v: b.pts, p, lab: b.lab}; });
+  });
+  if(top && top.v > (r.game ? r.game.v : 0)) out.push(`🏆 New high score — ${esc(top.p.emoji + ' ' + top.p.name)}, ${fmt(top.v)}`);
+  if(turn && turn.v > (r.turn ? r.turn.v : 0)) out.push(`🔥 Best turn ever — ${esc(turn.p.emoji + ' ' + turn.p.name)}, ${fmt(turn.v)}`);
+  if(roll && roll.v > (r.roll ? r.roll.v : 0)) out.push(`💥 Biggest roll ever — ${esc(roll.lab)}, ${fmt(roll.v)}`);
+  return out.join('<br>');
+}
+
+let statTab = 'rec';
+function openStats(){
+  S.tap();
+  $('#menuOvl').classList.remove('on');
+  $('#statsOvl').classList.add('on');        // on screen first: the graphs in it are measured
+  paintStats();
+}
+function paintStats(){
+  [['rec', '#stRec'], ['who', '#stWho'], ['games', '#stGames']].forEach(([k, id]) => {
+    $(id).classList.toggle('on', statTab === k);
+    $(id).setAttribute('aria-selected', statTab === k);
+  });
+  const h = loadHist(), body = $('#statBody');
+  body.scrollTop = 0;
+  if(!h.length){
+    body.innerHTML = '<div class="stempty">Nothing here yet.<br>Play a game through to the end and it goes in the book.</div>';
+    return;
+  }
+  const st = statsOf(h);
+  const since = `${h.length} game${h.length === 1 ? '' : 's'} since ${whenText(h[0].at)}`;
+  if(statTab === 'rec'){
+    const r = st.rec;
+    const row = (icon, label, x, val, sub, pre) => x ? `<div class="strow rec"><span class="ri">${icon}</span>
+        <span class="rl">${label} <small>· ${whenText(x.at)}</small></span><span class="rv">${val}${sub ? `<small>${sub}</small>` : ''}</span>
+        <span class="rw">${pre || ''}${esc(statName(x.p))}</span></div>` : '';
+    body.innerHTML = `<div class="stsum">${since}</div>` +
+      row('🏆', 'Highest score', r.game, r.game && fmt(r.game.v), r.game && `playing to ${fmt(r.game.target)}`) +
+      row('🔥', 'Best turn', r.turn, r.turn && fmt(r.turn.v)) +
+      row('💥', 'Biggest roll', r.roll, r.roll && fmt(r.roll.v), r.roll && esc(r.roll.lab)) +
+      row('⚡️', 'Quickest win', r.quick, r.quick && `${r.quick.v} turns`, r.quick && `to ${fmt(r.quick.target)}`) +
+      row('💀', 'Worst farkle', r.lost, r.lost && fmt(r.lost.v), 'thrown away') +
+      // the longest game isn't anybody's record, so the name on it is who won it
+      row('🐌', 'Longest game', r.long, r.long && `${r.long.v} turns`, r.long && `to ${fmt(r.long.target)}`, '👑 ');
+    return;
+  }
+  if(statTab === 'who'){
+    if(!st.players.length){ body.innerHTML = '<div class="stempty">Only unnamed players so far. Give them names on the setup screen and they get stats of their own.</div>'; return; }
+    body.innerHTML = `<div class="stsum">${since}</div>` + st.players.map(s => {
+      const pct = s.games ? Math.round(s.wins / s.games * 100) + '%' : '—';
+      const wl = s.games ? `${s.wins} win${s.wins === 1 ? '' : 's'} of ${s.games} · ${pct}` : `${s.played} solo`;
+      const avg = s.turns ? fmt(Math.round(s.pts / s.turns)) : '—';
+      const fk = s.turns ? Math.round(s.farkles / s.turns * 100) + '%' : '—';
+      return `<div class="strow pst"><div class="ph"><span class="pnm">${esc(statName(s.p))}</span><span class="pwl">${wl}</span></div>
+        <div class="pgrid"><span>${fmt(s.best)}<small>best game</small></span><span>${fmt(s.bestTurn)}<small>best turn</small></span>
+        <span>${avg}<small>per turn</small></span><span>${fk}<small>farkles</small></span></div></div>`;
+    }).join('');
+    return;
+  }
+  // the games, newest first; tap one for its graph
+  body.innerHTML = `<div class="stsum">${since}</div>`;
+  h.slice().reverse().forEach(g => {
+    const tots = g.players.map(total), w = g.players[g.win];
+    const others = g.players.map((p, i) => ({p, t: tots[i], i})).filter(x => x.i !== g.win)
+      .sort((a, b) => b.t - a.t).map(x => `${x.p.emoji} ${fmt(x.t)}`).join(' · ');
+    const turns = Math.max(...g.players.map(p => p.turns.length));
+    const d = new Date(g.at);
+    const row = el('div', 'strow hg', `<div class="hh"><span>${whenText(g.at)}, ${d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}</span>
+        <span>${turns} turns · to ${fmt(g.target)} · ${g.virtual ? '🎲 app' : '✍️ table'}</span></div>
+      <div class="hw">👑 ${esc(w.emoji + ' ' + w.name)} <b>${fmt(tots[g.win])}</b></div>
+      ${others ? `<div class="ho">${others}</div>` : ''}
+      <div class="hmore"><div class="chartbox"></div><div class="hnote"></div>
+        <button class="stlink">Remove this game from the history</button></div>`);
+    const more = row.querySelector('.hmore'), box = row.querySelector('.chartbox'), note = row.querySelector('.hnote');
+    more.onclick = e => e.stopPropagation();
+    row.onclick = () => {
+      S.tap();
+      const open = row.classList.toggle('open');
+      if(!open) return;
+      const c = paintChart(box, Object.assign({over: true}, g));   // scaled to the target, like any finished game
+      if(!c) return;
+      note.textContent = c.note + ' · drag across it';
+      scrubDraw(box, 0);
+      if(!box._scrubs){
+        box._scrubs = true;
+        scrubbable(box, t => { scrubDraw(box, t); note.textContent = `Turn ${t}:  ` + scrubLine(box._chart, t); });
+      }
+    };
+    row.querySelector('.stlink').onclick = () => {
+      if(!confirm('Remove this game from the history? Its scores come out of the stats too.')) return;
+      saveHist(loadHist().filter(x => x.id !== g.id));
+      paintStats(); paintStatsLink();
+    };
+    body.append(row);
+  });
+  const clr = el('button', 'stlink', 'Clear the whole history');
+  clr.onclick = () => {
+    if(!confirm(`Clear all ${h.length} game${h.length === 1 ? '' : 's'} from the history? This can't be undone.`)) return;
+    LS.del(HIST); paintStats(); paintStatsLink();
+  };
+  body.append(clr);
+}
+// the setup screen offers the stats once there are some
+function paintStatsLink(){ $('#statsSetup').style.display = loadHist().length ? '' : 'none'; }
+$('#statsBtn').onclick = openStats;
+$('#statsSetup').onclick = openStats;
+$('#closeStats').onclick = () => { S.tap(); $('#statsOvl').classList.remove('on'); };
+$('#stRec').onclick   = () => { S.tap(); statTab = 'rec';   paintStats(); };
+$('#stWho').onclick   = () => { S.tap(); statTab = 'who';   paintStats(); };
+$('#stGames').onclick = () => { S.tap(); statTab = 'games'; paintStats(); };
 function load(){
   try{
     const g = JSON.parse(LS.get(SAVE));
@@ -5778,6 +6160,7 @@ function load(){
     if(!g.virtual) g.players.forEach(p => { p.bot = null; });
     if(!g.vr) g.vr = {vals:[], sel:[], pos:[], best:[], bestPts:0, live:[]};
     G = g; past = []; future = [];
+    if(G.over) logGame();     // finished before there was a history to put it in
     show('game'); buildPad(); render();
     if(G.over) $('#winOvl').classList.add('on');
     else { setTimeout(maybeOfferRide, 400); botKick(900); }   // resumed mid-offer, or mid-robot
@@ -5792,6 +6175,7 @@ paintSound();
 document.body.insertAdjacentHTML('afterbegin', diceSprite());
 loadRoster();
 loadRules();
+paintStatsLink();
 buildScoreRef();
 // start with the last crew if we know one, otherwise two blank seats
 lineup = roster.slice(-2).map(r=>({name:r.name, emoji:r.emoji, color:r.color}));
