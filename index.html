@@ -2294,6 +2294,7 @@
       <button id="stRec" role="tab">🏆 Records</button><button id="stWho" role="tab">👥 Players</button><button id="stGames" role="tab">📜 Games</button>
     </div>
     <div class="stmodes" id="statModes"></div>
+    <div class="stmodes" id="statSides"></div>
     <div class="statbody" id="statBody"></div>
     <button class="stlink" id="statReset"></button>
     <button class="btn wide" id="closeStats" style="margin-top:12px">Done 👍</button>
@@ -3254,8 +3255,8 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // the line below every time index.html is committed. Don't edit it; it won't survive.
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
-const VERSION = '0.9.37 beta';
-const BUILT   = '26:11:27-19:39:30';
+const VERSION = '0.9.38 beta';
+const BUILT   = '26:11:27-20:12:59';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -6112,42 +6113,49 @@ function logGame(){
 }
 
 /* ---------- stats ----------
-   People only. A Rollerbot's games still count for the people it played — a win against one
-   is a win — but it never holds a record or gets a line of its own. People are told apart by
-   name, as the bench does it; unnamed seats ("Player 3") can set records but don't get a line. */
+   Two books, kept apart: the people's and the Rollerbots'. Neither shows up in the other — a
+   robot never holds a people's record — though the games are shared, so a win against a robot
+   is still a win for the person. People are told apart by name, as the bench does it; unnamed
+   seats ("Player 3") can set records but don't get a line. Rollerbots are told apart by how
+   they play, since "Rollerbot 2" is just whichever one sat down second. */
 function statKey(p){
-  if(p.bot) return null;
+  if(p.bot) return 'bot:' + p.bot;
   const n = (p.name || '').trim();
   return !n || isDefaultName(n) ? null : 'p:' + n.toLowerCase();
 }
-const statName = p => `${p.emoji} ${p.name}`;
+const statName = p => p.bot && BOTS[p.bot] ? `${BOTS[p.bot].icon} ${BOTS[p.bot].name}` : `${p.emoji} ${p.name}`;
+const onSide = (p, side) => side === 'bots' ? !!p.bot : !p.bot;
+const recKey = side => side === 'bots' ? 'botrec' : 'rec';
 /* Resetting part of the stats doesn't throw games away: it marks a moment, and from then on
    only games finished after it count for that part. The records can start over on their own,
    or one person's line can — on each kind of dice separately. The games stay in the list, so
    nothing the history shows has to be lost to start a record afresh.
-   {rec: {table: when, app: when}, who: {"p:sam": {table: when, app: when}}} */
+   {rec: {table: when, app: when}, botrec: {app: when}, who: {"p:sam": {table: when}, "bot:careful": {app: when}}} */
 const ZERO = 'farkler.statzero';
 function loadZero(){
   try{ const z = JSON.parse(LS.get(ZERO)); return z && typeof z === 'object' ? z : {}; }catch(e){ return {}; }
 }
 const modeOf = g => g.virtual ? 'app' : 'table';
 const modesIn = m => m === 'all' ? ['table', 'app'] : [m];
-// `key` is 'rec' for the records, or a person's statKey
+// `key` is 'rec' or 'botrec' for one side's records, or a player's statKey
 function zeroStats(key, mode){
   const z = loadZero(), now = Date.now();
-  const slot = key === 'rec' ? (z.rec || (z.rec = {})) : ((z.who || (z.who = {}))[key] || (z.who[key] = {}));
+  const slot = key === 'rec' || key === 'botrec' ? (z[key] || (z[key] = {}))
+             : ((z.who || (z.who = {}))[key] || (z.who[key] = {}));
   modesIn(mode).forEach(m => { slot[m] = now; });
   LS.set(ZERO, JSON.stringify(z));
 }
-function statsOf(h){
-  const who = {}, rec = {}, z = loadZero();
+// a side's games: the ones it had a seat at
+const sideGames = (h, side) => h.filter(g => g.players.some(p => onSide(p, side)));
+function statsOf(h, side = 'people'){
+  const who = {}, rec = {}, z = loadZero(), rz = z[recKey(side)];
   const best = (k, v, o) => { if(v > 0 && (!rec[k] || v > rec[k].v)) rec[k] = Object.assign({v}, o); };
-  h.forEach(g => {
+  sideGames(h, side).forEach(g => {
     const tots = g.players.map(total), multi = g.players.length > 1, m = modeOf(g);
-    const fresh = !(z.rec && g.at <= z.rec[m]);                       // counts for the records
-    const out = k => !!(k && z.who && z.who[k] && g.at <= z.who[k][m]);  // this person was reset since
+    const fresh = !(rz && g.at <= rz[m]);                              // counts for the records
+    const out = k => !!(k && z.who && z.who[k] && g.at <= z.who[k][m]);  // this one was reset since
     g.players.forEach((p, i) => {
-      if(p.bot) return;
+      if(!onSide(p, side)) return;
       const k = statKey(p), tag = {p, at: g.at, target: g.target};
       if(out(k)) return;
       if(fresh){
@@ -6166,10 +6174,10 @@ function statsOf(h){
       s.farkles += p.turns.filter(v => v === 0).length;
     });
     if(!multi || !fresh) return;
-    // fewest turns to a win (a person's), and the longest game anyone sat through
+    // fewest turns to a win (by this side), and the longest game this side sat through
     const wp = g.players[g.win], wt = wp.turns.length, len = Math.max(...g.players.map(p => p.turns.length));
-    if(!wp.bot && !out(statKey(wp)) && wt && (!rec.quick || wt < rec.quick.v)) rec.quick = {v: wt, p: wp, at: g.at, target: g.target};
-    if(!rec.long || len > rec.long.v) rec.long = {v: len, p: wp, at: g.at, target: g.target, faces: g.players.map(p => p.emoji).join(' ')};
+    if(onSide(wp, side) && !out(statKey(wp)) && wt && (!rec.quick || wt < rec.quick.v)) rec.quick = {v: wt, p: wp, at: g.at, target: g.target};
+    if(!rec.long || len > rec.long.v) rec.long = {v: len, p: wp, at: g.at, target: g.target, faces: g.players.filter(p => onSide(p, side)).map(p => p.emoji).join(' ')};
   });
   const players = Object.values(who).sort((a, b) => b.wins - a.wins || b.games - a.games || b.best - a.best);
   return {players, rec};
@@ -6210,7 +6218,7 @@ function paintRecap(){
   $('#recapStats').onclick = openStats;
 }
 
-let statTab = 'rec', statMode = 'all';
+let statTab = 'rec', statMode = 'all', statSide = 'people';
 const STAT_MODES = [['all', 'Both'], ['table', '✍️ Table'], ['app', '🎲 App']];
 const inMode = (g, m) => m === 'all' || (m === 'app') === !!g.virtual;
 function openStats(){
@@ -6242,21 +6250,34 @@ function paintStats(){
     modes.append(b);
   });
   modes.style.display = all.length ? '' : 'none';
+  // people or Rollerbots: two books, and the switch only once a robot has finished a game
+  const sides = $('#statSides'), botGames = sideGames(h, 'bots').length;
+  if(!botGames) statSide = 'people';
+  sides.innerHTML = '';
+  [['people', '👤 People'], ['bots', '🤖 Rollerbots']].forEach(([k, lab]) => {
+    const n = sideGames(h, k).length;
+    const b = el('button', statSide === k ? 'on' : '', `${lab}<b>${n}</b>`);
+    b.disabled = !n;
+    b.onclick = () => { S.tap(); statSide = k; paintStats(); };
+    sides.append(b);
+  });
+  sides.style.display = sideGames(all, 'bots').length ? '' : 'none';
   const kind = statMode === 'app' ? 'app-dice ' : statMode === 'table' ? 'table-dice ' : '';
-  $('#statReset').textContent = h.length ? `Reset ${kind}stats…` : '';
-  if(!h.length){
+  const bots = statSide === 'bots', mine = sideGames(h, statSide);
+  $('#statReset').textContent = mine.length ? `Reset ${kind}${bots ? 'Rollerbot ' : ''}stats…` : '';
+  if(!mine.length){
     body.innerHTML = '<div class="stempty">Nothing here yet.<br>Play a game through to the end and it goes in the book.</div>';
     return;
   }
-  const st = statsOf(h);
-  const since = `${h.length} ${kind}game${h.length === 1 ? '' : 's'} since ${whenText(h[0].at)}`;
+  const st = statsOf(h, statSide);
+  const since = `${mine.length} ${kind}game${mine.length === 1 ? '' : 's'}${bots ? ' with Rollerbots' : ''} since ${whenText(mine[0].at)}`;
   if(statTab === 'rec'){
     const r = st.rec;
     const row = (icon, label, x, val, sub, who) => x ? `<div class="strow rec"><span class="ri">${icon}</span>
         <span class="rl">${label}</span><span class="rv">${val}${sub ? `<small>${sub}</small>` : ''}</span>
         <span class="rw">${who || esc(statName(x.p))} <small>· ${whenText(x.at)}</small></span></div>` : '';
     // when the records were last started over, if they have been for every kind on show
-    const z = loadZero(), marks = modesIn(statMode).map(m => z.rec && z.rec[m]);
+    const z = loadZero(), rz = z[recKey(statSide)], marks = modesIn(statMode).map(m => rz && rz[m]);
     const fresh = marks.every(Boolean) ? ` · records since ${whenText(Math.min(...marks))}` : '';
     if(!Object.keys(r).length){
       body.innerHTML = `<div class="stsum">${since}${fresh}</div><div class="stempty">No records yet since the reset.<br>Finish a game and the first ones go in.</div>`;
@@ -6272,7 +6293,9 @@ function paintStats(){
     return;
   }
   if(statTab === 'who'){
-    if(!st.players.length){ body.innerHTML = '<div class="stempty">No player stats here yet. Rollerbots and unnamed seats don\'t get any, and anyone whose stats were reset starts again from their next game.</div>'; return; }
+    if(!st.players.length){ body.innerHTML = bots
+      ? '<div class="stempty">No Rollerbot stats here yet. A robot whose stats were reset starts again from its next game.</div>'
+      : '<div class="stempty">No player stats here yet. Unnamed seats don\'t get any, and anyone whose stats were reset starts again from their next game.</div>'; return; }
     body.innerHTML = `<div class="stsum">${since}</div>` + st.players.map(s => {
       const pct = s.games ? Math.round(s.wins / s.games * 100) + '%' : '—';
       const wl = s.games ? `${s.wins} win${s.wins === 1 ? '' : 's'} of ${s.games} · ${pct}` : `${s.played} solo`;
@@ -6286,7 +6309,7 @@ function paintStats(){
   }
   // the games, newest first; tap one for its graph
   body.innerHTML = `<div class="stsum">${since}</div>`;
-  h.slice().reverse().forEach(g => {
+  mine.slice().reverse().forEach(g => {
     const tots = g.players.map(total), w = g.players[g.win];
     const others = g.players.map((p, i) => ({p, t: tots[i], i})).filter(x => x.i !== g.win)
       .sort((a, b) => b.t - a.t).map(x => `${x.p.emoji} ${fmt(x.t)}`).join(' · ');
@@ -6368,21 +6391,24 @@ function closeAsks(){
 $('#statReset').onclick = () => {
   const h = loadHist().filter(g => inMode(g, statMode)), n = h.length;
   if(!n) return;
-  const mode = statMode, kind = mode === 'app' ? 'app-dice ' : mode === 'table' ? 'table-dice ' : '';
-  const other = mode === 'all' ? '' : ` The ${mode === 'app' ? 'table-dice' : 'app-dice'} stats aren't touched.`;
-  const people = statsOf(h).players;
-  askHere($('#statReset'), box => askPick(box, `Reset which ${kind}stats?`, [
-    {head: '🏆 Just the records', sub: 'High score, high bank and the rest start over. Players and games stay.',
-     go: () => askYesNo(box, `Start the ${kind}records over? From the next game on, the first scores to beat anything set them again. Every game stays in the list.${other}`,
-                        'Reset records', () => { zeroStats('rec', mode); paintStats(); })},
-    people.length && {head: '👤 One player', sub: 'Their wins and bests go back to zero. Everyone else, and the games, stay.',
-     go: () => askPick(box, 'Whose stats start over?', people.map(s => ({
+  const mode = statMode, side = statSide, bots = side === 'bots';
+  const kind = mode === 'app' ? 'app-dice ' : mode === 'table' ? 'table-dice ' : '';
+  const other = (mode === 'all' ? '' : ` The ${mode === 'app' ? 'table-dice' : 'app-dice'} stats aren't touched.`) +
+                (bots ? ' The people\'s stats aren\'t touched.' : ' The Rollerbots\' stats aren\'t touched.');
+  const people = statsOf(h, side).players;
+  askHere($('#statReset'), box => askPick(box, `Reset which ${kind}${bots ? 'Rollerbot ' : ''}stats?`, [
+    {head: bots ? '🏆 Just the Rollerbots\' records' : '🏆 Just the records', sub: 'High score, high bank and the rest start over. Players and games stay.',
+     go: () => askYesNo(box, `Start the ${kind}${bots ? 'Rollerbot ' : ''}records over? From the next game on, the first scores to beat anything set them again. Every game stays in the list.${other}`,
+                        'Reset records', () => { zeroStats(recKey(side), mode); paintStats(); })},
+    people.length && {head: bots ? '🤖 One Rollerbot' : '👤 One player', sub: `${bots ? 'Its' : 'Their'} wins and bests go back to zero. Everyone else, and the games, stay.`,
+     go: () => askPick(box, bots ? 'Which Rollerbot starts over?' : 'Whose stats start over?', people.map(s => ({
        head: esc(statName(s.p)),
        sub: `${s.games ? `${s.wins} win${s.wins === 1 ? '' : 's'} of ${s.games}` : `${s.played} solo`} · best ${fmt(s.best)}`,
-       go: () => askYesNo(box, `Start ${esc(s.p.name)}'s ${kind}stats over? Their wins, bests and any records they hold go back to zero. The games stay in the list.${other}`,
+       go: () => askYesNo(box, `Start ${esc(bots ? statName(s.p) + ' Rollerbot' : s.p.name)}'s ${kind}stats over? ${bots ? 'Its' : 'Their'} wins, bests and any records ${bots ? 'it holds go' : 'they hold go'} back to zero. The games stay in the list.${other}`,
                           'Reset', () => { zeroStats(statKey(s.p), mode); paintStats(); })
      })))},
-    {head: '🗑️ Everything', danger: true, sub: `Clears ${mode === 'all' ? 'all ' : 'the '}${n} ${kind}game${n === 1 ? '' : 's'} from the history — records, players and all.`,
+    // the games are shared, so only the people's side can clear them
+    !bots && {head: '🗑️ Everything', danger: true, sub: `Clears ${mode === 'all' ? 'all ' : 'the '}${n} ${kind}game${n === 1 ? '' : 's'} from the history — records, players and all.`,
      go: () => askYesNo(box, `Clear ${mode === 'all' ? 'all ' : 'the '}${n} ${kind}game${n === 1 ? '' : 's'}? Records, players and history all go.${other} It can't be undone.`,
                         'Clear them', () => { saveHist(loadHist().filter(g => !inMode(g, mode))); statMode = 'all'; paintStats(); paintStatsLink(); })}
   ].filter(Boolean)));
