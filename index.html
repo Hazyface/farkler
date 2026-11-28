@@ -599,6 +599,23 @@
   .chartbox svg{display:block;width:100%;height:100%}
   /* drag across it and a bar follows your finger, the sheet lighting the turn it's on */
   .chartbox.scrubs{touch-action:none;cursor:ew-resize;-webkit-user-select:none;user-select:none}
+  /* the winner's crown, by their score, and the confetti that goes up from it */
+  .chartbox .ccrown{transform-box:fill-box;transform-origin:50% 90%;animation:crown 1.4s ease-in-out infinite}
+  .pops{position:absolute;width:0;height:0;pointer-events:none;z-index:3}
+  .pops i{position:absolute;left:-3px;top:-4px;width:5px;height:8px;border-radius:1px}
+  @media (prefers-reduced-motion:reduce){ .chartbox .ccrown{animation:none} }
+  /* the line at the end of the timeline: the turn bar's twin. The line's in the graph; this is what
+     you take hold of, a finger wide, most of it out past the end so the last turn can still be picked */
+  .chartwrap{position:relative}
+  .chartbox .cropline{stroke:var(--gold)}
+  .chartbox .cropband{fill:var(--gold)}
+  .cropbar{position:absolute;width:46px;touch-action:none;cursor:ew-resize;-webkit-user-select:none;user-select:none}
+  .cropbar[hidden]{display:none}
+  .cropbar span{position:absolute;left:8px;bottom:1px;transform:translateX(-50%);height:15px;padding:0 5px;border-radius:8px;background:var(--gold);color:#14211c;
+                font:700 10px/15px var(--font);white-space:nowrap;opacity:.6;font-variant-numeric:tabular-nums}
+  .cropbar.in span, .cropbar.held span{opacity:1}
+  .cropbar:focus{outline:none}
+  .cropbar:focus-visible span{outline:2px solid #fff;outline-offset:1px}
   .chartbox .scrubband{fill:var(--gold);opacity:.13}
   .chartbox .scrubline{stroke:var(--gold)}
   .chartbox .scrubpill{fill:var(--gold)}
@@ -631,7 +648,6 @@
                font-size:clamp(20px,5.4vw,27px);letter-spacing:.03em;line-height:1.15;color:var(--gold)}
   .recap .rname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .recap .rpts{color:var(--text);flex:0 0 auto}
-  .recap .rcrown{display:inline-block;flex:0 0 auto;transform-origin:50% 90%;animation:crown 1.4s ease-in-out infinite}
   .recap .rchips{display:flex;justify-content:center;gap:6px;margin-top:7px}
   .rchip{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:4px 10px 5px;border-radius:12px;
          background:var(--card-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line);line-height:1.2}
@@ -651,7 +667,6 @@
   @keyframes crown{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg) translateY(-2px)}}
   @keyframes recapIn{from{transform:translateY(-30px) scale(.9);opacity:0}to{transform:none;opacity:1}}
   @keyframes newRec{50%{transform:scale(1.1);box-shadow:inset 0 0 0 1.5px var(--gold),0 0 18px rgba(255,203,71,.7)}}
-  html.ledger .recap .rcrown, html.velvet .recap .rcrown{display:none}
   .act.again{background:linear-gradient(#4ee08d,#159154);color:#082214}
   .act.newcrew{background:linear-gradient(#7fc7ff,#2b6fc4);color:#04222f}
   .shake{animation:shake .4s}
@@ -3398,7 +3413,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.43 beta';
-const BUILT   = '26:11:28-16:06:56';
+const BUILT   = '26:11:28-16:44:47';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3698,7 +3713,7 @@ function startGame(list, opts){
     riding:false     // this turn was picked up from the table
   };
   $('#game').classList.remove('peek');
-  past = []; future = []; botHand = false; PANES.game.scrub = 0;
+  past = []; future = []; botHand = false; PANES.game.scrub = PANES.game.upTo = 0;
   vAbort();
   $('#callOvl').classList.remove('on');
   $('#rideOvl').classList.remove('on');
@@ -3931,8 +3946,8 @@ function addScore(lab, pts, icon, id, dice, quiet){
    never goes near G: whatever's being played stays exactly where it was. */
 let OLD = null;          // the old game on the review screen: a copy, never the live one
 const PANES = {
-  game:   {root:'#game',   grid:'#grid',  box:'#chartbox',  title:'#charttitle',  note:'#chartnote',  recap:'#recap',  scrub:0, g:() => G},
-  review: {root:'#review', grid:'#rgrid', box:'#rchartbox', title:'#rcharttitle', note:'#rchartnote', recap:'#rrecap', scrub:0, g:() => OLD}
+  game:   {root:'#game',   grid:'#grid',  box:'#chartbox',  title:'#charttitle',  note:'#chartnote',  recap:'#recap',  scrub:0, upTo:0, g:() => G},
+  review: {root:'#review', grid:'#rgrid', box:'#rchartbox', title:'#rcharttitle', note:'#rchartnote', recap:'#rrecap', scrub:0, upTo:0, g:() => OLD}
 };
 const wrapOf = p => document.querySelector(p.root + ' .gridwrap');
 // `full`: the whole sheet's on show, as it is at the end of a game and over the graph mid-game
@@ -4009,7 +4024,7 @@ function sheetTaps(p){
   // on a full sheet a row is a place to put the bar
   if(g.over || (p === PANES.game && peeking()))
     grid.querySelectorAll('tbody tr').forEach((tr, r) => {
-      tr.onclick = () => { const c = $(p.box)._chart; if(c && r < c.turns) scrubTo(p.scrub === r + 1 ? 0 : r + 1, p); };
+      tr.onclick = () => { const c = $(p.box)._chart; if(!c || r >= c.all) return; if(r >= c.turns){ p.upTo = r + 1 < c.all ? r + 1 : 0; p.scrub = r + 1; drawChart(p); } else scrubTo(p.scrub === r + 1 ? 0 : r + 1, p); };
     });
 }
 function render(){
@@ -4180,24 +4195,29 @@ function runningTotals(p){
 // Draws game `g` into `box`, at whatever size the box is, and leaves what it measured on the
 // box so the scrub bar can find its way along the turns. The live game and the ones in the
 // history are drawn by the same hand.
-function paintChart(box, g){
+function paintChart(box, g, upTo){
   const W = box.clientWidth, H = box.clientHeight;
   if(W < 40 || H < 40) return null;            // not on screen yet — render() comes back around
 
-  const runs = g.players.map(runningTotals);
-  const turns = Math.max(1, ...runs.map(r => r.length - 1));
-  const best = Math.max(1, ...runs.map(r => r[r.length-1]));
+  const whole = g.players.map(runningTotals), all = Math.max(1, ...whole.map(r => r.length - 1));
+  const N = upTo ? Math.max(1, Math.min(all, upTo)) : all, turns = Math.floor(N + 1e-6), part = N - turns < 1e-6 ? 0 : N - turns;
+  const runs = whole.map(r => r.slice(0, turns + 1));
 
   // the right margin holds the finishing totals, so it's as wide as the longest one
-  const wide = Math.max(...runs.map(r => fmt(r[r.length-1]).length));
+  const wide = Math.max(...whole.map(r => fmt(r[r.length-1]).length));
   const padL = 46, padR = Math.min(0.32*W, 36 + wide*7.4), padT = 10, padB = 28;
   const w = W - padL - padR, h = H - padT - padB;
   // Early in a game the lines are a few hundred points tall, and scaled to the target they'd
   // lie flat along the floor. Until someone's most of the way there, scale to the scores.
-  const reach = (g.over || best >= g.target * .6) ? Math.max(best, g.target) : best * 1.15;
-  const step = niceStep(reach / 4);
-  const top  = Math.ceil(reach / step) * step;
-  const X = t => padL + (turns ? (t / turns) * w : 0);
+  const scale = n => {
+    const best = Math.max(1, ...whole.map(r => r[Math.min(n, r.length-1)]));
+    const reach = ((g.over && n >= all) || best >= g.target * .6) ? Math.max(best, g.target) : best * 1.15;
+    const step = niceStep(reach / 4);
+    return {step, top: Math.ceil(reach / step) * step};
+  };
+  const now = scale(turns), next = part ? scale(turns + 1) : now;      // mid-drag it eases from one turn's scale to the next
+  const step = part < .5 ? now.step : next.step, top = now.top + (next.top - now.top) * part;
+  const X = t => padL + (t / N) * w;
   const Y = v => padT + h - (v / top) * h;
 
   let s = '';
@@ -4209,7 +4229,7 @@ function paintChart(box, g){
   }
   // one tick per turn while they still fit, then every other, every fifth, and so on —
   // and the last turn always gets its number, even if it lands off the counting
-  const every = Math.ceil(turns / Math.max(2, Math.floor(w / 26)));
+  const every = Math.ceil(N / Math.max(2, Math.floor(w / 26)));
   const ticks = [];
   for(let t = every; t <= turns; t += every) ticks.push(t);
   if(ticks[ticks.length-1] !== turns){
@@ -4235,7 +4255,8 @@ function paintChart(box, g){
   const order = g.players.map((p,i)=>i).sort((a,b)=> runs[a][runs[a].length-1] - runs[b][runs[b].length-1]);
   order.forEach(i => {
     const p = g.players[i], r = runs[i], c = inkFor(p.color);
-    const pts = r.map((v,t)=> `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    const pts = r.map((v,t)=> `${X(t).toFixed(1)},${Y(v).toFixed(1)}`)
+      .concat(part && whole[i].length > turns + 1 ? [`${X(N).toFixed(1)},${Y(r[turns] + (whole[i][turns+1] - r[turns]) * part).toFixed(1)}`] : []).join(' ');
     // a dark under-stroke so two lines crossing still read as two lines
     s += `<polyline class="cunder" points="${pts}" fill="none" stroke="rgba(6,14,11,.75)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`
        + `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -4280,22 +4301,34 @@ function paintChart(box, g){
   });
 
   // name tags off the end of each line, nudged apart so nobody's total sits on anyone else's
-  const ends = g.players.map((p,i)=>({
-    p, i, y: Y(runs[i][runs[i].length-1]), x: X(runs[i].length-1),
-    t: runs[i][runs[i].length-1]
-  })).sort((a,b)=> a.y - b.y);
+  const ends = g.players.map((p,i)=>{
+    const r = runs[i], on = part && whole[i].length > turns + 1, t = r[r.length-1];
+    const at = Y(on ? t + (whole[i][turns+1] - t) * part : t);
+    return {p, i, y: at, at, x: X(on ? N : r.length-1), t};
+  }).sort((a,b)=> a.y - b.y);
+  // a finished game, all of it on show: the winner's tag wears the crown, and leaves it headroom
+  const champ = g.over && N >= all ? winnerOf(g) : -1;
+  ends.forEach(e => { if(e.i === champ) e.y = Math.max(e.y, padT + 19); });
   const gap = 19;
   ends.forEach((e,k)=>{ if(k) e.y = Math.max(e.y, ends[k-1].y + gap); });      // spread down…
   for(let k = ends.length-1; k >= 0; k--){                                     // …then back up off the floor
     const floor = k === ends.length-1 ? padT + h : ends[k+1].y - gap;
-    ends[k].y = Math.max(padT + 6, Math.min(ends[k].y, floor));
+    ends[k].y = Math.max(padT + (ends[k].i === champ ? 19 : 6), Math.min(ends[k].y, floor));
   }
+  const canCrop = !!box._pane && all >= 3;
+  if(canCrop) s += `<rect class="cropband" x="${padL+w-9}" y="${padT}" width="18" height="${h}" rx="3" fill="#ffcb47" opacity="0"/>`
+                 + `<line class="cropline" x1="${padL+w}" y1="${padT}" x2="${padL+w}" y2="${padT+h}" stroke="#ffcb47" stroke-width="1.5" opacity="${N < all ? 1 : .55}"/>`;
+  let crown = null;
   s += '<g class="cends">';
   ends.forEach(e => {
     const c = inkFor(e.p.color), lx = padL + w + 7;
-    s += `<line x1="${e.x.toFixed(1)}" y1="${Y(e.t).toFixed(1)}" x2="${lx-3}" y2="${e.y.toFixed(1)}" stroke="${c}" stroke-width="1" opacity=".45"/>`
+    s += `<line x1="${e.x.toFixed(1)}" y1="${e.at.toFixed(1)}" x2="${lx-3}" y2="${e.y.toFixed(1)}" stroke="${c}" stroke-width="1" opacity=".45"/>`
        + `<text x="${lx}" y="${e.y.toFixed(1)}" font-size="13" dominant-baseline="middle">${e.p.emoji}</text>`
-       + `<text x="${lx+19}" y="${e.y.toFixed(1)}" fill="${c}" font-size="12" font-weight="700" dominant-baseline="middle">${fmt(e.t)}</text>`;
+       + `<text x="${lx+19}" y="${e.y.toFixed(1)}" fill="${c}" font-size="${e.i === champ ? 14 : 12}" font-weight="${e.i === champ ? 800 : 700}" dominant-baseline="middle">${fmt(e.t)}</text>`;
+    if(e.i === champ){
+      s += `<text class="ccrown" x="${lx+8}" y="${(e.y - 7).toFixed(1)}" font-size="17" text-anchor="middle">👑</text>`;
+      crown = {x: lx + 24, y: e.y, c};
+    }
   });
   s += '</g>';
 
@@ -4314,13 +4347,15 @@ function paintChart(box, g){
   }
   const note = `${turns} turn${turns===1?'':'s'} · ${changes} lead change${changes===1?'':'s'}` +
     (bigs ? ` · ${bigs} big roll${bigs===1?'':'s'}` : '');
-  return box._chart = {g, runs, turns, W, padL, padT, w, h, X, Y, note};
+  return box._chart = {g, runs, turns, W, padL, padT, w, h, X, Y, note, N, all, canCrop, crown};
 }
 
 function drawChart(p = PANES.game){
-  const c = paintChart($(p.box), p.g());
+  $(p.box)._pane = p;
+  const c = paintChart($(p.box), p.g(), p.upTo);
   if(!c) return;
   if(p.scrub > c.turns) p.scrub = 0;
+  cropPlace(p);
   scrubTo(p.scrub, p);
 }
 
@@ -4349,7 +4384,7 @@ function scrubDraw(box, t){
   const ends = box.querySelector('g.cends');
   if(ends) ends.style.display = on ? 'none' : '';
   // the handle sits on the turn numbers: dim until it's been picked up, so it says "drag me"
-  const lab = `◂ ${at} ▸`, pw = lab.length * 6 + 8, px = Math.max(c.padL, Math.min(c.padL + c.w - pw, x - pw/2));
+  const lab = !on && c.canCrop ? '◂ ▸' : `◂ ${at} ▸`, pw = lab.length * 6 + 8, px = Math.max(c.padL, Math.min(c.padL + c.w - pw - (c.canCrop ? 23 : 0), x - pw/2));
   s += `<rect class="scrubpill" x="${px.toFixed(1)}" y="${c.padT + c.h + 2}" width="${pw}" height="15" rx="7.5" fill="#ffcb47" opacity="${on ? 1 : .55}"/>`
      + `<text x="${(px + pw/2).toFixed(1)}" y="${c.padT + c.h + 10}" fill="#14211c" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="middle">${lab}</text>`;
   layer.innerHTML = s;
@@ -4391,7 +4426,7 @@ function scrubTo(t, p = PANES.game){
   if(!c) return;
   p.scrub = t;
   scrubDraw(box, t);
-  $(p.title).textContent = t ? `📈 Turn ${t}` : p.g().over ? '📈 How it played out' : '📈 How it\'s going';
+  $(p.title).textContent = t ? `📈 Turn ${t}` : c.N < c.all ? `📈 As of turn ${c.turns}` : p.g().over ? '📈 How it played out' : '📈 How it\'s going';
   $(p.note).textContent = c.note;
   document.querySelectorAll(p.grid + ' tbody tr.scrub').forEach(r => r.classList.remove('scrub'));
   const row = t ? document.querySelectorAll(p.grid + ' tbody tr')[t - 1] : null;
@@ -4426,6 +4461,119 @@ function scrubbable(box, pick){
 }
 scrubbable($('#chartbox'), t => scrubTo(t));
 scrubbable($('#rchartbox'), t => scrubTo(t, PANES.review));
+
+/* ---------- the end of the timeline ----------
+   A second line like the turn bar, standing at the right-hand end, and it never moves. Drag it left
+   and the game rewinds: take it from turn 20 back to turn 10 and the graph is the one you'd have
+   seen after the 10th, filling the same room. Drag it right and the turns come back. It settles on
+   a whole turn when it's let go, and two taps bring back the whole game. */
+function cropPlace(p){
+  const box = $(p.box), c = box._chart, bar = p.bar;
+  if(!bar || !c) return;
+  bar.hidden = !c.canCrop;
+  bar.style.left = (box.offsetLeft + c.padL + c.w - 8) + 'px';
+  bar.style.top = (box.offsetTop + c.padT) + 'px';
+  bar.style.height = (c.h + 18) + 'px';
+  bar.querySelector('span').textContent = `◂ ${c.turns} ▸`;
+  bar.classList.toggle('in', c.N < c.all);
+  const on = box.querySelector('.cropband');
+  if(on) on.setAttribute('opacity', bar.classList.contains('held') ? .2 : c.N < c.all ? .1 : 0);
+  bar.setAttribute('aria-valuenow', c.turns); bar.setAttribute('aria-valuemax', c.all);
+}
+function cropTo(p, n, scrub){
+  const box = $(p.box);
+  if(!box._chart) return;
+  const all = box._chart.all;
+  n = Math.max(1, Math.min(all, n));
+  p.upTo = n > all - 1e-6 ? 0 : n;
+  const c = paintChart(box, p.g(), p.upTo);
+  if(scrub !== undefined) p.scrub = scrub;
+  if(p.scrub > c.turns) p.scrub = c.turns;             // the line pushes the turn bar along in front of it
+  cropPlace(p);
+  scrubTo(p.scrub, p);
+}
+function croppable(p){
+  const bar = el('div', 'cropbar', '<span></span>');
+  bar.tabIndex = 0;
+  for(const [k, v] of Object.entries({role:'slider', 'aria-label':'End of the timeline', 'aria-valuemin':'1'})) bar.setAttribute(k, v);
+  $(p.box).parentNode.append(bar);
+  p.bar = bar;
+  let from = null, want = 0, due = false, tap = 0;
+  const draw = () => { due = false; if(from) cropTo(p, want, from.scrub); };
+  bar.addEventListener('pointerdown', e => {
+    const c = $(p.box)._chart;
+    if(!c) return;
+    try{ bar.setPointerCapture(e.pointerId); }catch(_){}
+    e.preventDefault();
+    from = {x:e.clientX, n:c.N, scrub:p.scrub, moved:false};
+    bar.classList.add('held'); cropPlace(p);
+  });
+  bar.addEventListener('pointermove', e => {
+    if(!from) return;
+    const c = $(p.box)._chart, d = e.clientX - from.x;
+    if(Math.abs(d) > 3) from.moved = true;
+    // left, it's the turn under the finger, on the graph as it was when it was picked up;
+    // right, what's left of the game in what's left of the screen
+    want = d <= 0 ? from.n * (1 + d / c.w) : from.n + (c.all - from.n) * Math.min(1, d / Math.max(50, Math.min(160, innerWidth - from.x - 10)));
+    if(from.moved && !due){ due = true; requestAnimationFrame(draw); }
+  });
+  const up = e => {
+    if(!from) return;
+    const f = from;
+    from = null; due = false;
+    bar.classList.remove('held');
+    if(f.moved) cropTo(p, Math.round(Math.max(1, want)), f.scrub);
+    else {
+      cropPlace(p);
+      if(e.type === 'pointerup'){ if(e.timeStamp - tap < 380){ cropTo(p, 1e6); tap = 0; } else tap = e.timeStamp; }
+    }
+  };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => bar.addEventListener(n, up));
+  bar.addEventListener('keydown', e => {
+    const c = $(p.box)._chart, n = {ArrowLeft:c && c.turns - 1, ArrowRight:c && c.turns + 1, End:1e6, Home:1}[e.key];
+    if(!c || n === undefined) return;
+    e.preventDefault(); e.stopPropagation();
+    cropTo(p, n);
+  });
+}
+croppable(PANES.game);
+croppable(PANES.review);
+
+/* ---------- the winner's little celebrations ----------
+   While a finished game's graph is being looked at, a pinch of confetti goes up from the winner's
+   score every three to six seconds. Not while the game's rewound or the turn bar's out (the final
+   scores aren't showing then), not behind a pop-up, and not for anyone who's asked for less motion. */
+function pop(p){
+  const box = $(p.box), c = box._chart, at = c && c.crown;
+  if(!at || !box.animate) return;
+  const all = el('div', 'pops');
+  all.style.left = (box.offsetLeft + at.x) + 'px';
+  all.style.top = (box.offsetTop + at.y - 4) + 'px';
+  const colors = [at.c, '#ffcb47', '#ffffff', '#ff6b5f', '#4fb3e8', '#43d17f'];
+  for(let k = 0; k < 16; k++){
+    const b = el('i'), dx = R(-52, 30), up = R(22, 62), turn = R(-420, 420);
+    b.style.background = pick(colors);
+    if(k % 3 === 0) b.style.borderRadius = '50%';
+    all.append(b);
+    b.animate([
+      {transform:'translate(0,0) rotate(0) scale(.4)', opacity:0},
+      {transform:`translate(${(dx*.55).toFixed(0)}px,${(-up).toFixed(0)}px) rotate(${(turn*.45).toFixed(0)}deg) scale(1)`, opacity:1, offset:.28, easing:'cubic-bezier(.3,0,.7,.6)'},
+      {transform:`translate(${dx.toFixed(0)}px,${R(26, 70).toFixed(0)}px) rotate(${turn.toFixed(0)}deg) scale(.9)`, opacity:0}
+    ], {duration:R(1100, 1700), easing:'cubic-bezier(.1,.7,.3,1)', fill:'both'});
+  }
+  box.parentNode.append(all);
+  setTimeout(() => all.remove(), 1800);
+}
+const popping = p => {
+  const c = $(p.box)._chart;
+  return !!(p.g() && p.g().over && c && c.crown && !p.scrub && $(p.root).classList.contains('on'));
+};
+(function popLoop(){
+  setTimeout(() => {
+    if(!easy && !document.hidden && !openOvl()){ const p = [PANES.game, PANES.review].find(popping); if(p) pop(p); }
+    popLoop();
+  }, R(3000, 6000));
+})();
 
 /* ---------- turn actions ---------- */
 // Alongside each turn's score the sheet keeps what a farkle threw away and the turn's biggest
@@ -4746,7 +4894,7 @@ function endGame(){
   remember(G.players);
   logGame();
   // No pop-up in the way: straight to the sheet and the graph, with the winner up top
-  // getting the fanfare — the crown, the confetti, and the scores to beat.
+  // getting the fanfare — the confetti, the scores to beat, and the crown by their score.
   S.win();
   confetti();
   render(); save();
@@ -6383,7 +6531,7 @@ function setPeek(on){
   if(on === peeking()) return;
   S.tap();
   $('#game').classList.toggle('peek', on);
-  PANES.game.scrub = 0;
+  PANES.game.scrub = PANES.game.upTo = 0;
   if(on){
     peekParked = false;
     if(curBot() && !botHold){ botHold = true; botStop(); peekParked = true; }
@@ -6521,7 +6669,7 @@ function whenText(at){
   if(d.getFullYear() !== now.getFullYear()) o.year = 'numeric';
   return d.toLocaleDateString(undefined, o);
 }
-/* The top of a finished game. The winner, with a crown that won't sit still; then the high
+/* The top of a finished game. The winner (whose crown is on the graph, by their score); then the high
    score and the high bank (the most anyone put away in one turn) for these dice — this game's
    if it beat the book, flagged NEW, the book's if not, so you can see what there was to beat —
    and the way into the stats. People only: a Rollerbot can win the game, but it can't hold
@@ -6579,7 +6727,7 @@ function paintRecap(pane = PANES.game){
   const hs = best(top, book.game), hb = best(bank, book.turn);
   const chip = (icon, label, x) => x ? `<span class="rchip${x.fresh ? ' new' : ''}" title="${esc(`${label}: ${fmt(x.v)} — ${x.p.name}`)}">` +
       `<small>${icon} ${label}</small><b>${fmt(x.v)} <i>${x.p.emoji}</i></b></span>` : '';
-  box.innerHTML = `<div class="rwin"><span class="rcrown">👑</span><span class="rname">${esc(w.emoji + ' ' + w.name)} wins!</span>` +
+  box.innerHTML = `<div class="rwin"><span class="rname">${esc(w.emoji + ' ' + w.name)} wins!</span>` +
       `<span class="rpts">${fmt(total(w))}</span></div>` +
     `<div class="rchips">${chip('🏆', 'High score', hs)}${chip('🏦', 'High bank', hb)}` +
       (old ? '' : `<button class="rchip rstat" id="recapStats"><small>📊 Stats</small><b>See all ›</b></button>`) + '</div>';
@@ -6622,7 +6770,7 @@ function openReview(rec){
   S.tap();
   statScroll = $('#statBody').scrollTop;
   OLD = Object.assign(JSON.parse(JSON.stringify(rec)), {over: true, cur: 0, lastCaller: null});
-  PANES.review.scrub = 0;
+  PANES.review.scrub = PANES.review.upTo = 0;
   const d = new Date(rec.at);
   $('#revWhen').textContent = `${whenText(rec.at)}, ${d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})} · to ${fmt(rec.target)} · ${rec.virtual ? '🎲 app' : '✍️ table'}`;
   show('review');

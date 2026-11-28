@@ -237,7 +237,7 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   the lead, and each column shows exactly what they need. Take the lead and the lap resets around
   you. A full lap with nobody passing the leader ends it.
 - **The win** — no pop-up in the way: a finished game goes straight to its sheet and graph, with
-  the winner's banner across the top — a crown that won't sit still, the confetti, and two chips
+  the winner's banner across the top, the confetti, and two chips
   for these dice' **high score** and **high bank** (the most anyone banked in one turn). If
   this game beat the book the chip is this game's, badged NEW and flashing; if not, it's
   the record that was there to beat. A **📊 Stats** button beside them opens the stats.
@@ -249,6 +249,12 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   along), and that turn's row lit up on the sheet. Tap a row and the bar
   jumps there; ← and → walk it on a keyboard. The graph gets most of the screen and the sheet
   scrolls in a strip above it — side by side when the screen is on its side.
+  The line standing at the right is the end of the timeline, and it never moves: drag it left and
+  the game rewinds, to turn 10 and the graph is the one you'd have seen after the 10th, filling the
+  same room; drag it right and the turns come back. It settles on a whole turn, tapping a row past
+  it brings it back out that far, and two taps bring back the whole game. On a finished game the
+  winner's crown is by their score at the end of their line, and a pinch of confetti goes up from
+  it every three to six seconds.
 - **The highs, mid-game** — the same view opened during a game (the chart button in the top bar)
   has a row across the top for these dice: **high score**, **high bank**, **high farkle** (the most
   thrown away in one go) and the highest **farkle rate** at the table. Each shows the record with
