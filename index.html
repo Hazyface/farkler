@@ -574,20 +574,21 @@
     .seclab{font-size:12px;margin:0 4px 2px}
   }
 
-  /* an iPad upright: the buttons are big, so what's on them is too, and the sheet gets a few more turns */
+  /* an iPad upright: the buttons are big, so what's on them is too, with air
+     round it, and the sheet gets another turn or so */
   @media (min-width:740px) and (min-height:900px) and (orientation:portrait){
-    .gridwrap{max-height:min(27vh, 320px)}
+    .gridwrap{max-height:min(24vh, 290px)}
     .pad{grid-template-columns:minmax(160px,25%) 1fr;gap:10px;padding:8px 10px}
     .padleft{gap:8px}
-    .padleft .sbtn.huge{padding:12px;gap:10px}
-    .sbtn.huge .face{font-size:min(13vw,10vh,116px)}
-    .sbtn.huge .pts{font-size:min(4.7vw,3.6vh,42px)}
-    .padright .sbtn{padding:1px 4px;gap:calc(var(--k) * min(5px, .4vh))}
-    .padright .gtri .sbtn .face{font-size:calc(var(--k) * min(5.9vw, 3.9vh, 54px))}
-    .padright .gkind .sbtn .face{font-size:calc(var(--k) * min(6.4vw, 4.2vh, 58px))}
-    .padright .gspec .sbtn .face{font-size:calc(var(--k) * min(4.3vw, 2.8vh, 38px))}
-    .padright .sbtn .lab{font-size:calc(var(--k) * min(2.25vw, 1.45vh, 20px))}
-    .padright .sbtn .pts{font-size:calc(var(--k) * min(3.2vw, 2.05vh, 28px));line-height:1.05}
+    .padleft .sbtn.huge{padding:14px;gap:12px}
+    .sbtn.huge .face{font-size:min(11.4vw,8.6vh,104px)}
+    .sbtn.huge .pts{font-size:min(4.2vw,3.2vh,38px)}
+    .padright .sbtn{padding:calc(var(--k) * 6px) 8px;gap:calc(var(--k) * min(7px, .55vh))}
+    .padright .gtri .sbtn .face{font-size:calc(var(--k) * min(4.4vw, 2.95vh, 42px))}
+    .padright .gkind .sbtn .face{font-size:calc(var(--k) * min(4.8vw, 3.2vh, 46px))}
+    .padright .gspec .sbtn .face{font-size:calc(var(--k) * min(3.25vw, 2.15vh, 31px))}
+    .padright .sbtn .lab{font-size:calc(var(--k) * min(1.95vw, 1.3vh, 18px))}
+    .padright .sbtn .pts{font-size:calc(var(--k) * min(2.5vw, 1.65vh, 24px));line-height:1.05}
     .padright .sbtn.plus{font-size:calc(var(--k) * 48px);min-height:0}
   }
   /* and on its side: every three of a kind in one row, the more-of-a-kinds in another and the specials
@@ -3542,7 +3543,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.43 beta';
-const BUILT   = '26:11:28-20:26:35';
+const BUILT   = '26:11:28-20:31:01';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}

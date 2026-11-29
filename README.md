@@ -316,8 +316,8 @@ noises. Ledger is the office, and safe for work ("let's circle back"). Velvet is
 with a casino in the back ("the cat's pajamas"). It's all in `VOICE`: the shouts, the buttons on the
 pop-ups, the Rollerbots' moods, what the confetti's made of. The last two have no emoji in them.
 
-With your own dice on an iPad, the keypad's dice and figures fill their buttons: upright the sheet
-gets a few extra turns, and on its side every three of a kind is in one row, with the 1 and the 5 in
+With your own dice on an iPad, the keypad's dice and figures are sized to their buttons: upright
+there's air round them and the sheet gets another turn or so, and on its side every three of a kind is in one row, with the 1 and the 5 in
 a strip down the left. A table with a lot of house rules gets smaller print rather than a scroll.
 
 Undo and redo step through every single press. Players, icons, and house rules are remembered
