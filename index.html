@@ -601,12 +601,17 @@
   /* drag on it and the game rewinds, the sheet lighting the turn it's back to */
   .chartbox.rewinds{touch-action:none;cursor:ew-resize;-webkit-user-select:none;user-select:none}
   /* the winner's crown, by their score, and the confetti that goes up from it */
-  .chartbox .ccrown{transform-box:fill-box;transform-origin:50% 90%;animation:crown 1.4s ease-in-out infinite}
+  /* laid over the graph rather than drawn in it: Safari rocks a letter inside an svg around the
+     wrong point, and the crown went flying up and down the page */
+  .chartbox{position:relative}
+  .chartbox .ccrown{position:absolute;width:20px;height:20px;font-size:17px;line-height:20px;text-align:center;pointer-events:none;
+                    transform-origin:50% 85%;animation:sway 3s ease-in-out infinite}
+  @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
   .pops{position:absolute;width:0;height:0;pointer-events:none;z-index:3}
   .pops.col{position:fixed}
   .pops i{position:absolute;left:-3px;top:-4px;width:5px;height:8px;border-radius:1px}
   /* and at the top of their column, by the same score there; where that's a squeeze it goes up in the corner */
-  .wcrown{display:inline-block;margin-left:.22em;line-height:1;letter-spacing:0;text-shadow:none;transform-origin:50% 90%;animation:crown 1.4s ease-in-out infinite}
+  .wcrown{display:inline-block;margin-left:.22em;line-height:1;letter-spacing:0;text-shadow:none;transform-origin:50% 85%;animation:sway 3s ease-in-out infinite}
   thead th.win .tot{white-space:nowrap}
   thead th.win.hat .wcrown{position:absolute;top:-3px;right:0;margin:0;font-size:12px}
   thead th.win.hat .nm, thead th.win.hat .ini{padding-right:15px}
@@ -3416,7 +3421,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.43 beta';
-const BUILT   = '26:11:28-16:56:43';
+const BUILT   = '26:11:28-17:04:08';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -4342,7 +4347,7 @@ function paintChart(box, g, upTo){
   const canCrop = !!box._pane && all >= 2;
   if(canCrop) s += `<rect class="cropband" x="${padL+w-9}" y="${padT}" width="18" height="${h}" rx="3" fill="#ffcb47" opacity="0"/>`
                  + `<line class="cropline" x1="${padL+w}" y1="${padT}" x2="${padL+w}" y2="${padT+h}" stroke="#ffcb47" stroke-width="1.5" opacity="${turns < all ? 1 : .55}"/>`;
-  let crown = null;
+  let crown = null, hat = '';
   s += '<g class="cends">';
   ends.forEach(e => {
     const c = inkFor(e.p.color), lx = padL + w + 7;
@@ -4350,13 +4355,13 @@ function paintChart(box, g, upTo){
        + `<text x="${lx}" y="${e.y.toFixed(1)}" font-size="13" dominant-baseline="middle">${e.p.emoji}</text>`
        + `<text x="${lx+19}" y="${e.y.toFixed(1)}" fill="${c}" font-size="${e.i === champ ? 14 : 12}" font-weight="${e.i === champ ? 800 : 700}" dominant-baseline="middle">${fmt(e.t)}</text>`;
     if(e.i === champ){
-      s += `<text class="ccrown" x="${lx+8}" y="${(e.y - 7).toFixed(1)}" font-size="17" text-anchor="middle">👑</text>`;
       crown = {x: lx + 24, y: e.y, c};
+      hat = `<span class="ccrown" style="left:${(lx - 2).toFixed(1)}px;top:${(e.y - 23).toFixed(1)}px">👑</span>`;
     }
   });
   s += '</g>';
 
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${s}</svg>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${s}</svg>${hat}`;
 
   // how often the game actually turned over — the one thing the sheet can't show you
   let leader = null, changes = 0;
