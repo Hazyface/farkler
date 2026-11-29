@@ -606,6 +606,22 @@
   .chartbox{position:relative}
   .chartbox .ccrown{position:absolute;width:20px;height:20px;font-size:17px;line-height:20px;text-align:center;pointer-events:none;
                     transform-origin:50% 85%;animation:sway 3s ease-in-out infinite}
+  /* everyone's name and score, riding the end of their line */
+  .cpill{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 9px 0 6px;pointer-events:none;white-space:nowrap;overflow:hidden;
+         background:var(--card);border:1.5px solid var(--ink);color:var(--ink);font-size:12px;line-height:1.15;letter-spacing:0}
+  .cpill .who{display:flex;align-items:center;gap:3px;min-width:0;font-weight:700}
+  .cpill .who i{font-style:normal;flex:0 0 auto}
+  .cpill .who span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .cpill b{flex:0 0 auto;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+  .cpill.two{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:0 7px}
+  .cpill.two .who{max-width:100%;font-size:11px}
+  .cpill.two b{font-size:14px}
+  .cpill.ini{font-size:11px;gap:4px;padding:0 6px 0 4px}
+  .cpill.ini b{font-size:1.09em}
+  .cpill.won{background:var(--ink);color:var(--card)}
+  /* the scores at the top go back with the timeline, and the crown waits for the finish */
+  .over thead th .pbar, .peek thead th .pbar{transition:none}
+  #grid.back .wcrown, #rgrid.back .wcrown, #grid.back .need, #rgrid.back .need{visibility:hidden}
   @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
   .pops{position:absolute;width:0;height:0;pointer-events:none;z-index:3}
   .pops.col{position:fixed}
@@ -3421,7 +3437,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.43 beta';
-const BUILT   = '26:11:28-17:04:08';
+const BUILT   = '26:11:28-17:52:50';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3983,7 +3999,7 @@ function sheetHTML(g, full){
               <span class="pinfo">
                 <span class="ini">${p.emoji} ${esc(shortNames[i])}</span>
                 <span class="nm"><span class="pe">${p.emoji}</span> ${esc(p.name)}</span>
-                <span class="tot">${fmt(t)}${i === champ ? '<span class="wcrown">👑</span>' : ''}</span>${gap}
+                <span class="tot" data-t="${fmt(t)}">${fmt(t)}${i === champ ? '<span class="wcrown">👑</span>' : ''}</span>${gap}
               </span>
             </span>
             <span class="ptrack"><span class="pbar" style="width:${pct.toFixed(1)}%"></span></span></th>`;
@@ -4174,6 +4190,7 @@ function headFit(grid){
   const r = document.createRange(), heads = [...grid.querySelectorAll('thead th[data-p]')].map(th => {
     const tot = th.querySelector('.tot');
     tot.style.fontSize = '';
+    tot.firstChild.data = tot.dataset.t;             // sized for the score they finish on, whatever turn it's back to
     r.selectNode(tot.firstChild);
     return {tot, act: th.classList.contains('act'), px: parseFloat(getComputedStyle(tot).fontSize), fit: (tot.clientWidth - 1) / r.getBoundingClientRect().width};
   });
@@ -4228,6 +4245,22 @@ function runningTotals(p){
   p.turns.forEach(v => out.push(out[out.length-1] + v));
   return out;
 }
+const PEN = document.createElement('canvas').getContext('2d');      // only for measuring text
+/* Places for a column of things that each want to be at their own height, in order down the page and
+   `gap` apart: the ones that would overlap are pooled and settle around the middle of where they
+   wanted to be, everything else stays exactly where it wanted. All of it between `lo` and `hi`. */
+function stack(want, gap, lo, hi){
+  const pools = [];
+  want.forEach((y, k) => {
+    pools.push({sum: y - k * gap, n: 1});
+    for(let a, b; pools.length > 1 && (a = pools[pools.length-2]).sum / a.n > (b = pools[pools.length-1]).sum / b.n; ){
+      a.sum += b.sum; a.n += b.n; pools.pop();
+    }
+  });
+  const out = [], top = Math.max(lo, hi - (want.length - 1) * gap);
+  pools.forEach(p => { for(let q = 0; q < p.n; q++) out.push(Math.max(lo, Math.min(top, p.sum / p.n)) + out.length * gap); });
+  return out;
+}
 // Draws game `g` into `box`, at whatever size the box is, and leaves what it measured on the
 // box so the line at the end can find its way along the turns. The live game and the ones in the
 // history are drawn by the same hand.
@@ -4239,9 +4272,17 @@ function paintChart(box, g, upTo){
   const turns = upTo ? Math.max(1, Math.min(all, upTo)) : all;
   const runs = whole.map(r => r.slice(0, turns + 1));
 
-  // the right margin holds the finishing totals, so it's as wide as the longest one
-  const wide = Math.max(...whole.map(r => fmt(r[r.length-1]).length));
-  const padL = 46, padR = Math.min(0.32*W, 36 + wide*7.4), padT = 10, padB = 28;
+  // the right margin holds everyone's pill, so it's as wide as the widest of them will ever be:
+  // name and score on one line, on two where the screen's narrow, or initials when there's a crowd
+  const padL = 46, padT = 10, padB = 28, n = g.players.length, face = getComputedStyle(box).fontFamily;
+  const tw = (t, px) => { PEN.font = `700 ${px}px ${face}`; return PEN.measureText(t).width * 1.06; };
+  const tops = whole.map(r => fmt(r[r.length-1])), names = g.players.map(p => p.name), inis = shortLabels(names);
+  const widest = f => Math.ceil(Math.max(...g.players.map((p, i) => f(i))));
+  const one = widest(i => 46 + tw(names[i], 12) + tw(tops[i], 13)), two = widest(i => Math.max(37 + tw(names[i], 11), 18 + tw(tops[i], 14)));
+  const room = H - padT - padB, lay = one <= W * .3 && n * 24 <= room ? 'one' : n * 36 <= room ? 'two' : 'ini';
+  const pw = lay === 'one' ? one : lay === 'two' ? Math.min(two, Math.max(82, W * .29)) : widest(i => 37 + tw(inis[i], 11) + tw(tops[i], 12));
+  const pitch = Math.min({one: 25, two: 37, ini: 21}[lay], room / n), ph = pitch - 2;
+  const padR = pw + 13;
   const w = W - padL - padR, h = H - padT - padB;
   // Early in a game the lines are a few hundred points tall, and scaled to the target they'd
   // lie flat along the floor. Until someone's most of the way there, scale to the scores.
@@ -4267,10 +4308,11 @@ function paintChart(box, g, upTo){
     if(turns - ticks[ticks.length-1] < every * 0.6) ticks.pop();
     ticks.push(turns);
   }
+  const canCrop = !!box._pane && all >= 2;
   for(let t = 1; t <= turns; t++){
     const x = X(t).toFixed(1);
     s += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT+h}" class="cgrid" stroke="rgba(255,255,255,.05)" stroke-width="1"/>`;
-    if(ticks.includes(t))
+    if(ticks.includes(t) && !(canCrop && X(turns) - X(t) < 30))      // the bar's handle has the last number on it
       s += `<text class="ctext" x="${x}" y="${padT+h+12}" fill="#93a89e" font-size="10" text-anchor="middle">${t}</text>`;
   }
   s += `<text class="ctext" x="${padL+w/2}" y="${H-3}" fill="#6f857b" font-size="9" text-anchor="middle" letter-spacing="1.4">TURNS</text>`;
@@ -4330,38 +4372,33 @@ function paintChart(box, g, upTo){
        + `<text class="bigtxt" x="${(box.x + tw / 2).toFixed(1)}" y="${(box.y + th / 2 + .5).toFixed(1)}" fill="${c}" font-size="10.5" font-weight="700" text-anchor="middle" dominant-baseline="middle"${gone ? ' opacity=".7"' : ''}>${esc(b.lab)}</text>`;
   });
 
-  // name tags off the end of each line, nudged apart so nobody's total sits on anyone else's
+  // Everyone's pill rides the end of their line. When two come close they stack, in the order of
+  // their scores and no further from their lines than they have to be, and when one player passes
+  // another their pills change places.
   const ends = g.players.map((p,i)=>{
     const r = runs[i], t = r[r.length-1], at = Y(t);
-    return {p, i, y: at, at, x: X(r.length-1), t};
-  }).sort((a,b)=> a.y - b.y);
-  // a finished game, all of it on show: the winner's tag wears the crown, and leaves it headroom
+    return {p, i, at, x: X(r.length-1), t};
+  }).sort((a,b)=> b.t - a.t || a.i - b.i);
+  // a finished game, all of it on show: the winner's pill wears the crown, and leaves it headroom
   const champ = g.over && turns >= all ? winnerOf(g) : -1;
-  ends.forEach(e => { e.y = Math.max(e.y, padT + (e.i === champ ? 19 : 6)); });
-  const gap = 19;
-  ends.forEach((e,k)=>{ if(k) e.y = Math.max(e.y, ends[k-1].y + gap); });      // spread down…
-  for(let k = ends.length-1; k >= 0; k--){                                     // …then back up off the floor
-    const floor = k === ends.length-1 ? padT + h : ends[k+1].y - gap;
-    ends[k].y = Math.max(padT + (ends[k].i === champ ? 19 : 6), Math.min(ends[k].y, floor));
-  }
-  const canCrop = !!box._pane && all >= 2;
+  const ys = stack(ends.map(e => e.at), pitch, Math.min(ph/2 + (champ >= 0 ? 13 : 1), padT + h - ph/2 - (n-1)*pitch), padT + h - ph/2 + 1);
+  ends.forEach((e, k) => { e.y = ys[k]; });
   if(canCrop) s += `<rect class="cropband" x="${padL+w-9}" y="${padT}" width="18" height="${h}" rx="3" fill="#ffcb47" opacity="0"/>`
                  + `<line class="cropline" x1="${padL+w}" y1="${padT}" x2="${padL+w}" y2="${padT+h}" stroke="#ffcb47" stroke-width="1.5" opacity="${turns < all ? 1 : .55}"/>`;
-  let crown = null, hat = '';
-  s += '<g class="cends">';
+  let crown = null, pills = '';
+  const lx = padL + w + 10;
   ends.forEach(e => {
-    const c = inkFor(e.p.color), lx = padL + w + 7;
-    s += `<line x1="${e.x.toFixed(1)}" y1="${e.at.toFixed(1)}" x2="${lx-3}" y2="${e.y.toFixed(1)}" stroke="${c}" stroke-width="1" opacity=".45"/>`
-       + `<text x="${lx}" y="${e.y.toFixed(1)}" font-size="13" dominant-baseline="middle">${e.p.emoji}</text>`
-       + `<text x="${lx+19}" y="${e.y.toFixed(1)}" fill="${c}" font-size="${e.i === champ ? 14 : 12}" font-weight="${e.i === champ ? 800 : 700}" dominant-baseline="middle">${fmt(e.t)}</text>`;
-    if(e.i === champ){
-      crown = {x: lx + 24, y: e.y, c};
-      hat = `<span class="ccrown" style="left:${(lx - 2).toFixed(1)}px;top:${(e.y - 23).toFixed(1)}px">👑</span>`;
+    const c = inkFor(e.p.color), won = e.i === champ;
+    s += `<line x1="${e.x.toFixed(1)}" y1="${e.at.toFixed(1)}" x2="${lx}" y2="${e.y.toFixed(1)}" stroke="${c}" stroke-width="1.5" opacity=".6"/>`;
+    pills += `<span class="cpill ${lay}${won ? ' won' : ''}" data-p="${e.i}" style="--ink:${c};left:${lx}px;top:${(e.y - ph/2).toFixed(1)}px;height:${ph.toFixed(1)}px;max-width:${pw}px;border-radius:${lay === 'two' ? 9 : (ph/2).toFixed(1)}px${lay === 'ini' && ph < 17 ? `;font-size:${Math.max(8, ph * .62).toFixed(1)}px` : ''}">`
+           + `<span class="who"><i>${e.p.emoji}</i><span>${esc(lay === 'ini' ? inis[e.i] : e.p.name)}</span></span><b>${fmt(e.t)}</b></span>`;
+    if(won){
+      crown = {x: lx + 14, y: e.y - ph/2, c};
+      pills += `<span class="ccrown" style="left:${lx + 1}px;top:${(e.y - ph/2 - 14).toFixed(1)}px">👑</span>`;
     }
   });
-  s += '</g>';
 
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${s}</svg>${hat}`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${s}</svg>${pills}`;
 
   // how often the game actually turned over — the one thing the sheet can't show you
   let leader = null, changes = 0;
@@ -4407,6 +4444,13 @@ function cropPlace(p){
   bar.setAttribute('aria-valuenow', c.turns); bar.setAttribute('aria-valuemax', c.all);
   $(p.title).textContent = back ? `📈 As of turn ${c.turns}` : p.g().over ? '📈 How it played out' : '📈 How it\'s going';
   $(p.note).textContent = c.note;
+  // the scores at the top are the ones they had then
+  $(p.grid).classList.toggle('back', back);
+  document.querySelectorAll(p.grid + ' thead th[data-p]').forEach(th => {
+    const r = c.runs[+th.dataset.p], v = r ? r[r.length-1] : 0;
+    th.querySelector('.tot').firstChild.data = fmt(v);
+    th.querySelector('.pbar').style.width = Math.max(0, Math.min(100, v / c.g.target * 100)).toFixed(1) + '%';
+  });
   // the row it's back to, brought just far enough to clear the sticky header (or the foot), no further
   document.querySelectorAll(p.grid + ' tbody tr.asof').forEach(r => r.classList.remove('asof'));
   const row = back || held ? document.querySelectorAll(p.grid + ' tbody tr')[c.turns - 1] : null;

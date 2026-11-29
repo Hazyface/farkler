@@ -246,11 +246,13 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   farkled, and a count of how many times the lead actually changed hands.
   The line standing at the right is the end of the timeline, and it never moves: drag it left (from
   anywhere on the graph) and the game rewinds. Go back to turn 10 and the graph is the one you'd have
-  seen after the 10th, filling the same room, everyone's score then beside the line and that turn's
-  row lit up on the sheet; drag right and the turns come back. It jumps a whole turn at a time. Tap a row
+  seen after the 10th, filling the same room, the scores at the top of the
+  columns the ones they had then, and that turn's row lit up on the sheet; drag right and the turns come back. It jumps a whole turn at a time. Tap a row
   to go straight there, or ← and → on a keyboard; two taps, or the lit row again, bring back the whole
   game. The graph gets most of the screen and the sheet scrolls in a strip above it — side by side
-  when the screen is on its side. On a finished game the winner's crown is by their score at the end
+  when the screen is on its side. Everyone's name and score ride the end of their line in a pill:
+  where lines come close the pills stack in the order of the scores rather than overlap, and change
+  places when somebody passes somebody. On a finished game the winner's crown is by their score at the end
   of their line and again at the top of their column, and a pinch of confetti goes up from each every
   three to six seconds.
 - **The highs, mid-game** — the same view opened during a game (the chart button in the top bar)
