@@ -239,7 +239,6 @@
           display:grid;place-items:center;transition:color .12s, opacity .12s}
   .icobtn .ic{width:23px;height:23px;display:block;fill:none;stroke:currentColor;stroke-width:2;
               stroke-linecap:round;stroke-linejoin:round}
-  .icobtn .ic.gear{stroke-width:1.7}
   .icobtn:active{transform:translateY(2px);color:var(--gold)}
   .icobtn:disabled{opacity:.26}
   @media (max-width:430px){
@@ -533,8 +532,7 @@
     .padleft .sbtn.huge{height:100%;overflow:hidden;padding:10px}
     /* rows never shrink below their content, but they share any leftover height so the three
        sections stretch down to meet the bottom of the tall 1 and 5 buttons */
-    .padright{display:grid;overflow-y:auto;
-              grid-template-rows:auto minmax(min-content,1fr) auto minmax(min-content,1fr) auto minmax(min-content,1fr)}
+    .padright{display:grid;overflow-y:auto;grid-template-rows:var(--rows)}
     .padright .sbtn{overflow:hidden}
     .gspec{margin-bottom:0}
     /* size to the shorter of width and height so a squat window never clips them */
@@ -576,6 +574,43 @@
     .seclab{font-size:12px;margin:0 4px 2px}
   }
 
+  /* an iPad upright: the buttons are big, so what's on them is too, and the sheet gets a few more turns */
+  @media (min-width:740px) and (min-height:900px) and (orientation:portrait){
+    .gridwrap{max-height:min(27vh, 320px)}
+    .pad{grid-template-columns:minmax(140px,20%) 1fr;gap:10px;padding:8px 10px}
+    .padleft{gap:8px}
+    .padleft .sbtn.huge{padding:4px;gap:8px}
+    .sbtn.huge .face{font-size:min(15vw,130px)}
+    .sbtn.huge .pts{font-size:min(5.4vw,46px)}
+    .padright .sbtn{padding:1px 4px;gap:calc(var(--k) * min(5px, .4vh))}
+    .padright .gtri .sbtn .face{font-size:calc(var(--k) * min(5.9vw, 3.9vh, 54px))}
+    .padright .gkind .sbtn .face{font-size:calc(var(--k) * min(6.4vw, 4.2vh, 58px))}
+    .padright .gspec .sbtn .face{font-size:calc(var(--k) * min(4.3vw, 2.8vh, 38px))}
+    .padright .sbtn .lab{font-size:calc(var(--k) * min(2.25vw, 1.45vh, 20px))}
+    .padright .sbtn .pts{font-size:calc(var(--k) * min(3.2vw, 2.05vh, 28px));line-height:1.05}
+    .padright .sbtn.plus{font-size:calc(var(--k) * 48px);min-height:0}
+  }
+  /* and on its side: every three of a kind in one row, the more-of-a-kinds in another and the specials
+     in a third, with the 1 and the 5 down to a strip. Three rows tall instead of five short ones. */
+  @media (min-width:900px) and (min-height:501px) and (orientation:landscape){
+    .gridwrap{max-height:25vh}
+    .pad{grid-template-columns:minmax(112px,14%) 1fr;gap:10px;padding:8px 12px}
+    .padleft{gap:8px}
+    .padright{grid-template-rows:var(--rows-wide)}
+    .padright .gtri{grid-template-columns:repeat(6,minmax(0,1fr))}
+    .padright .gspec{grid-template-columns:repeat(var(--spec-cols),minmax(0,1fr))}
+    .padleft .sbtn.huge{padding:4px;gap:4px}
+    .sbtn.huge .face{font-size:min(8.6vw,13vh,130px)}
+    .sbtn.huge .pts{font-size:min(3vw,5vh,40px)}
+    .padright .sbtn{padding:1px 4px;gap:calc(var(--k-wide) * min(5px, .6vh))}
+    .padright .gtri .sbtn .face{font-size:calc(var(--k-wide) * min(3.35vw, 6vh, 52px))}
+    .padright .gkind .sbtn .face{font-size:calc(var(--k-wide) * min(4.6vw, 6.2vh, 62px))}
+    .padright .gspec .sbtn .face{font-size:calc(var(--k-wide) * min(2.5vw, 4vh, 36px))}
+    .padright .sbtn .lab{font-size:calc(var(--k-wide) * min(1.4vw, 2.2vh, 20px))}
+    .padright .sbtn .pts{font-size:calc(var(--k-wide) * min(2vw, 3.1vh, 28px));line-height:1.05}
+    .padright .sbtn.plus{font-size:calc(var(--k-wide) * 44px);min-height:0}
+  }
+
   .actions{flex:0 0 auto;display:grid;grid-template-columns:1fr 1.15fr;gap:10px;padding:10px 12px;
            padding-bottom:calc(10px + env(safe-area-inset-bottom));background:rgba(0,0,0,.34);
            border-top:1px solid var(--line)}
@@ -601,11 +636,10 @@
   /* drag on it and the game rewinds, the sheet lighting the turn it's back to */
   .chartbox.rewinds{touch-action:none;cursor:ew-resize;-webkit-user-select:none;user-select:none}
   /* the winner's crown, by their score, and the confetti that goes up from it */
-  /* laid over the graph rather than drawn in it: Safari rocks a letter inside an svg around the
-     wrong point, and the crown went flying up and down the page */
+  /* laid over the graph rather than drawn in it, and still: Safari rocks a letter inside an svg
+     around the wrong point, and the crown went flying up and down the page */
   .chartbox{position:relative}
-  .chartbox .ccrown{position:absolute;width:18px;height:18px;font-size:15px;line-height:18px;text-align:center;pointer-events:none;
-                    transform-origin:50% 85%;animation:sway 3s ease-in-out infinite}
+  .chartbox .ccrown{position:absolute;width:18px;height:18px;font-size:15px;line-height:18px;text-align:center;pointer-events:none}
   /* everyone's name and score, riding the end of their line */
   .cpill{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:0 7px 0 5px;pointer-events:none;white-space:nowrap;overflow:hidden;
          background:var(--card);border:1px solid var(--ink);color:var(--ink);font-size:10px;line-height:1.15;letter-spacing:0}
@@ -631,7 +665,7 @@
   thead th.win .tot{white-space:nowrap}
   thead th.win.hat .wcrown{position:absolute;top:-3px;right:0;margin:0;font-size:12px}
   thead th.win.hat .nm, thead th.win.hat .ini{padding-right:15px}
-  @media (prefers-reduced-motion:reduce){ .chartbox .ccrown, .wcrown{animation:none} }
+  @media (prefers-reduced-motion:reduce){ .wcrown{animation:none} }
   /* the line at the end of the timeline. The line's in the graph; this is what you take hold of, a
      finger wide, and it carries the turn number */
   .chartwrap{position:relative}
@@ -706,7 +740,7 @@
      width of the app and a word left over. Short, centred or headline text is balanced; running
      text only has its last line looked after, since balancing a paragraph just makes it narrow. */
   #toast, h1, h2, h3, .hint, .fhint, .mode .md, .lvl .ld, .btn, .act, .ridebtn .rsub, .who .wsub,
-  .sheet > div, .stq, .stopts small, .stopts b, .stempty, .stsum, .hg .ho, .rchip, #callRule, #upd button{text-wrap:balance}
+  .sheet > div, .stq, .stopts small, .stopts b, .stempty, .stsum, .rchip, #callRule, #upd button{text-wrap:balance}
   .rules li, .rules p, .diag{text-wrap:pretty}
 
   /* a newer copy is on the server — offered, never forced on a game in progress */
@@ -1084,15 +1118,22 @@
   .vone:active{transform:translateY(2px);box-shadow:0 0 0 var(--drop)}
   .vone[hidden]{display:none}
 
-  /* the menu: players don't need the address and the build stamp, so they're behind a tap */
-  .vols{display:grid;gap:6px;margin-top:16px;padding:10px 14px 12px;border:1px solid var(--line);border-radius:14px}
-  .volhead{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  /* the foot of the settings: the volumes, full screen, and, behind a tap since players don't need
+     them, the address and the build stamp */
+  .vols{display:grid;gap:6px;padding:10px 14px 12px;border:1px solid var(--line);border-radius:14px}
   .vol{display:grid;grid-template-columns:4.6em minmax(0,1fr) 3.2em;align-items:center;gap:10px;font-size:16px}
   .vol input{width:100%;margin:0;height:30px;accent-color:var(--gold)}
   .vol b{font-weight:600;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+  #cardApp .btn{margin-top:10px;font-size:16px;padding:12px 18px}
   .diagbtn{display:block;margin:14px auto 0;background:none;color:var(--muted);
     font-size:14px;text-decoration:underline;text-underline-offset:3px}
-  #menuOvl:not(.diagopen) #diag, #menuOvl:not(.diagopen) #swReset{display:none}
+  #cardApp:not(.diagopen) #diag, #cardApp:not(.diagopen) #swReset{display:none}
+  /* the way back, a new game and the stats: one under another on a phone, side by side on anything wider */
+  #setNav{display:grid;gap:12px;width:100%;max-width:560px;margin-top:16px}
+  #setNav .btn{margin:0}
+  #statsSetup{font-size:16px;padding:11px 18px}
+  #setNav.live .btn{font-size:18px;padding:14px 10px}
+  @media (min-width:700px){ #setNav.live{grid-template-columns:repeat(3,minmax(0,1fr));max-width:820px} }
 
   /* ---- stats: a screen of its own, not a box over the game ----
      The record book, everyone who's played, and every finished game. */
@@ -1120,34 +1161,44 @@
   #statReset:empty{display:none}
   .stsum{flex:0 0 auto;font-size:15px;color:var(--muted);text-align:center;margin:0 0 10px}
   .stempty{margin:auto;font-size:20px;color:var(--muted);text-align:center;padding:26px 16px;line-height:1.5;max-width:30em}
-  .stgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-content:start}
-  .strow{background:var(--card-2);color:var(--text);border-radius:16px;padding:12px 16px;min-width:0}
-  /* the records share the height out between them: the high score across the top, the rest under it */
-  .stgrid.recs{flex:1 0 auto;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(min-content,1fr);align-content:stretch}
-  .rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:14px}
-  .rec .ri{font-size:clamp(28px,5vmin,52px);grid-row:span 2;text-align:center}
-  .rec .rl{font-size:clamp(13px,2vmin,18px);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-  .rec .rw{font-size:clamp(17px,2.9vmin,28px);line-height:1.25}
-  .rec .rw small{color:var(--muted);font-size:.72em;white-space:nowrap}
-  .rec .rv{grid-row:1 / span 2;grid-column:3;font-size:clamp(25px,5vmin,48px);line-height:1.1;font-weight:700;color:var(--gold);text-align:right;white-space:nowrap}
-  .rec .rv small{display:block;font-size:13px;font-weight:600;color:var(--muted)}
-  .pst .ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-  .pst .pnm{font-size:23px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .pst .pwl{font-size:15px;color:var(--gold);font-weight:700;white-space:nowrap}
-  .pst .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:10px}
-  .pst .pgrid span{font-size:clamp(18px,5vw,23px);font-weight:700;text-align:center}
-  .pst .pgrid small{display:block;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
-  button.hg{display:block;width:100%;text-align:left;font:inherit;transition:transform .06s}
-  button.hg:active{transform:translateY(2px)}
-  .hg .hh{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted)}
-  .hg .hh span:first-child{white-space:nowrap}
-  .hg .hh span:last-child{text-align:right}
-  .hg .hw{font-size:23px;font-weight:700;margin-top:5px}
-  .hg .hw b{color:var(--gold)}
-  .hg .ho{font-size:18px;color:var(--muted);margin-top:2px}
-  @media (min-width:560px){
-    .stgrid.recs{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .stgrid.recs > :first-child{grid-column:1 / -1}
+  /* every page of it is a list: a heading, and rows with a hair between them */
+  .stl{flex:0 0 auto;width:100%;max-width:860px;margin:0 auto 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .stl h2{margin:0;padding:10px 14px;font:700 17px/1.2 var(--font);letter-spacing:.02em;text-align:left;color:var(--gold);background:var(--card-2)}
+  .stli{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:7px 14px;background:none;color:var(--text);
+        font:600 17px/1.2 var(--font);text-align:left;border-top:1px solid var(--line)}
+  .stl > .stli:first-child{border-top:0}
+  button.stli:active{background:var(--card-2)}
+  .stli small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--muted)}
+  .stli .rk{flex:0 0 42px;font-size:15px;font-weight:700;color:var(--muted)}
+  .stli .rn{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .stli b{flex:0 0 auto;font-weight:700;font-size:20px;color:var(--text);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .stli.p1{min-height:60px}
+  .stli.p1 .rk, .stli.p1 b{color:var(--gold)}
+  .stli.p1 .rk{font-size:19px}
+  .stli.p1 .rn{font-size:20px;font-weight:700}
+  .stli.p1 b{font-size:25px}
+  .stmore{display:block;width:100%;padding:11px;background:none;border-top:1px solid var(--line);color:var(--muted);font:600 15px/1.2 var(--font)}
+  /* players: the figures in columns under one heading, or with their names under them on a phone */
+  .plh, .pli{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,minmax(64px,110px));align-items:center;gap:8px}
+  .plh{padding:9px 14px;background:var(--card-2);color:var(--muted);font:700 13px/1.2 var(--font);text-align:right}
+  .pli > b, .pli > span:not(.rn){text-align:right;font-size:18px;font-variant-numeric:tabular-nums}
+  .pli > b small, .pli > span:not(.rn) small{display:none}
+  .pli > b{color:var(--gold)}
+  .gli .gd{flex:0 0 78px;font-size:15px}
+  .gli .gm{flex:0 0 auto;text-align:right;font-size:15px}
+  .gli b{flex:0 0 76px;color:var(--gold)}
+  @media (max-width:600px){
+    .plh{display:none}
+    .pli{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px;padding:9px 12px}
+    .pli .rn{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+    .pli .rn small{flex:0 0 auto;margin:0}
+    .pli > b, .pli > span:not(.rn){text-align:left;font-size:16px}
+    .pli > b small, .pli > span:not(.rn) small{display:block;font-size:11px;margin-top:0}
+    .gli{gap:9px;padding-left:11px;padding-right:11px}
+    .gli .gd{flex-basis:52px;font-size:14px}
+    .gli .gm{display:none}
+    .gli b{flex-basis:auto}
+    .stli .rk{flex-basis:34px}
   }
   /* wide enough for the tabs to sit beside the name */
   @media (min-width:900px), (orientation:landscape) and (min-width:560px){
@@ -1163,14 +1214,10 @@
     .stchips{gap:6px 16px}
     .statbody{padding-top:6px;padding-bottom:6px}
     .stsum{font-size:13px;margin-bottom:6px}
-    .strow{padding:7px 13px;border-radius:13px}
-    .stgrid{gap:7px}
+    .stl{margin-bottom:9px}
+    .stl h2{padding:6px 12px;font-size:15px}
+    .stli, .stli.p1{min-height:40px;padding:4px 12px}
     .stfoot .stlink{margin:2px auto}
-    .rec .ri{font-size:24px}
-    .rec .rl{font-size:12px}
-    .rec .rw{font-size:16px}
-    .rec .rv{font-size:22px}
-    .rec .rv small{font-size:11px}
   }
   /* an old game, in the view a finished one gets */
   #review .topbar{gap:10px}
@@ -1216,12 +1263,13 @@
   @media (min-width:1000px){
     #setup.screen.on{display:grid;grid-template-columns:repeat(2,minmax(0,520px));
       justify-content:center;align-content:start;column-gap:20px}
-    #setup > .logo, #setup > #backToGame, #setup > #start, #setup > #statsSetup{grid-column:1 / -1;justify-self:center;width:100%;max-width:1060px !important}
+    #setup > .logo, #setup > #setNav{grid-column:1 / -1;justify-self:center;width:100%;max-width:1060px !important}
     #setup > .card{max-width:none;align-self:start}
     #setup > #cardMode{grid-column:1;grid-row:5}
     #setup > #cardTheme{grid-column:1;grid-row:6}
-    #setup > #cardScore{grid-column:1;grid-row:7}
-    #setup > #cardPlayers{grid-column:2;grid-row:5 / span 3}
+    #setup > #cardApp{grid-column:1;grid-row:7}
+    #setup > #cardScore{grid-column:1;grid-row:8}
+    #setup > #cardPlayers{grid-column:2;grid-row:5 / span 4}
   }
 
   /* ---------------- PHONE ON ITS SIDE ----------------
@@ -1277,7 +1325,7 @@
     #game .padleft .sbtn.huge{height:100%;overflow:hidden;padding:3px;flex-direction:column;gap:0}
     #game .sbtn.huge .face{font-size:min(10vh,40px)}
     #game .sbtn.huge .pts{font-size:17px}
-    #game .padright{display:grid;overflow:hidden;min-height:0}
+    #game .padright{display:grid;overflow:hidden;min-height:0;grid-template-rows:var(--rows)}
     #game .padright .seclab{margin:0 3px 2px;font-size:10px;line-height:1.1}
     #game .gtri, #game .gkind, #game .gspec{gap:4px;margin:0 0 3px;grid-auto-rows:minmax(0,1fr);min-height:0}
     #game .padright .sbtn{padding:2px 3px;gap:1px;overflow:hidden;min-height:0;border-radius:10px}
@@ -1647,10 +1695,17 @@
   /* Felt: the fat face isn't only for shouting. It goes on everything you press or watch climb —
      the big buttons, the pot, whose turn it is, the sheets' titles and the winner — while the
      scoresheet, the keypad and the small print stay in the plain rounded face, to be read. */
-  html.feltlook .btn.go, html.feltlook .act, html.feltlook .pot, html.feltlook .who .wname,
+  html.feltlook .btn.go, html.feltlook button.act, html.feltlook .pot, html.feltlook .who .wname,
+  html.feltlook thead th .nm, html.feltlook thead th .ini, html.feltlook thead th .tot,
   html.feltlook .sheet h2, html.feltlook .sthead h1, html.feltlook .recap .rwin, html.feltlook .ridebtn .rlab, html.feltlook .ridebtn .rbig,
   html.feltlook .mode .mt, html.feltlook #hotRoll{font-family:var(--distress);letter-spacing:.02em}
-  html.feltlook .act:not(.farkle){font-size:clamp(17px,4.6vw,23px)}
+  html.feltlook button.act:not(.farkle){font-size:clamp(17px,4.6vw,23px)}
+  /* it's wide as well as fat, so on the scoresheet it comes down a size: everyone's the same, up or not */
+  html.feltlook thead th .nm{font-size:12.5px}
+  html.feltlook thead th .ini{font-size:11px}
+  @media (min-width:740px){ html.feltlook thead th .nm{font-size:15px} html.feltlook thead th .tot{font-size:23px} }
+  @media (max-width:500px), (orientation:landscape) and (max-height:500px){
+    html.feltlook thead th .nm{font-size:11px} html.feltlook thead th .tot{font-size:14px} }
   html.feltlook .who .wname b{font-weight:inherit}
   /* a fat face is a wide one: on a phone the title gives way to the seven icons beside it */
   @media (max-width:430px){ html.feltlook .tb-title{font-size:14px;letter-spacing:0} }
@@ -2082,18 +2137,16 @@
     <p>🎲&nbsp;the dice game &amp; scorekeeper&nbsp;🎲</p>
   </div>
 
-  <!-- only there when you came in from the gear with a game still running -->
-  <button class="btn wide" id="backToGame" style="display:none;max-width:560px;margin-top:16px">
-    ↩️ Back to the game
-  </button>
-
   <!-- Up here rather than at the foot of the players card. Everything below it is a default
        that is usually already right, so the common visit is: open the app, press this. Having
        to scroll past three cards to start the game you were handed the app to start is the
-       kind of thing you only notice every single time. -->
-  <button class="btn go wide" id="start" style="max-width:560px">LET'S ROLL! 🎲</button>
-  <!-- only once there's a finished game to show -->
-  <button class="btn ghost wide" id="statsSetup" style="display:none;max-width:560px;margin-top:12px;font-size:16px;padding:11px 18px">📊 Stats &amp; high scores</button>
+       kind of thing you only notice every single time. The way back is only there when you came
+       in from the ☰ with a game still running, the stats once there's a finished game to show. -->
+  <div id="setNav">
+    <button class="btn wide" id="backToGame" style="display:none">↩️ Back to the game</button>
+    <button class="btn go wide" id="start">LET'S ROLL! 🎲</button>
+    <button class="btn ghost wide" id="statsSetup" style="display:none">📊 Stats &amp; high scores</button>
+  </div>
 
   <div class="card" id="cardMode">
     <h2>Where are the dice?</h2>
@@ -2178,6 +2231,18 @@
     <div class="hint">Auto goes light or dark with your phone.</div>
   </div>
 
+  <div class="card" id="cardApp">
+    <h2>Sound &amp; screen</h2>
+    <div class="vols">
+      <label class="vol" for="volDice"><span>Dice</span><input type="range" id="volDice" min="0" max="100" step="5"><b id="volDiceV"></b></label>
+      <label class="vol" for="volFx"><span>Effects</span><input type="range" id="volFx" min="0" max="100" step="5"><b id="volFxV"></b></label>
+    </div>
+    <button class="btn ghost wide" id="fsBtn" style="display:none">Full screen</button>
+    <button class="diagbtn" id="diagBtn">About this version ›</button>
+    <div class="diag" id="diag"></div>
+    <button class="btn ghost wide" id="swReset">🔄 Get the latest version</button>
+  </div>
+
   <div class="card" id="cardScore">
     <h2>How scoring works here</h2>
     <div class="hint" style="font-size:15px">
@@ -2197,14 +2262,11 @@
     <div class="tb-title"><span class="tb-die">🎲</span>FARKLER</div>
     <!-- Line icons, no boxes. They're drawn rather than typed so they all share one weight —
          a row of emoji comes out in whatever colour and heft each font feels like. -->
-    <button class="icobtn" id="fsBtn" title="Full screen" style="display:none">
-      <svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-    </button>
-    <button class="icobtn" id="soundBtn" title="Sound"></button>
     <button class="icobtn" id="rulesBtn" title="Scoring reference">
       <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/>
         <path d="M9.2 9.3a2.9 2.9 0 1 1 3.3 3v1.6"/><path d="M12.5 17.4h.01"/></svg>
     </button>
+    <button class="icobtn" id="soundBtn" title="Sound"></button>
     <button class="icobtn" id="sheetBtn" title="Scoresheet &amp; chart">
       <svg class="ic" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-4.2 3 2.6 5-6.4"/></svg>
     </button>
@@ -2216,11 +2278,7 @@
       <svg class="ic" viewBox="0 0 24 24"><path d="M20.5 10H11a5 5 0 0 0 0 10h5"/>
         <path d="M16 5 20.5 10 16 15"/></svg>
     </button>
-    <button class="icobtn" id="setupBtn" title="Settings &amp; players">
-      <svg class="ic gear" viewBox="0 0 24 24"><path d="M12.00 2.70L14.45 3.03L14.53 5.90L16.05 6.78L18.58 5.42L20.08 7.39L18.10 9.47L18.55 11.17L21.30 12.00L20.97 14.45L18.10 14.53L17.22 16.05L18.58 18.58L16.61 20.08L14.53 18.10L12.83 18.55L12.00 21.30L9.55 20.97L9.47 18.10L7.95 17.22L5.42 18.58L3.92 16.61L5.90 14.53L5.45 12.83L2.70 12.00L3.03 9.55L5.90 9.47L6.78 7.95L5.42 5.42L7.39 3.92L9.47 5.90L11.17 5.45Z"/>
-        <circle cx="12" cy="12" r="3.1"/></svg>
-    </button>
-    <button class="icobtn" id="menuBtn" title="Menu">
+    <button class="icobtn" id="menuBtn" title="Menu &amp; settings">
       <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
@@ -2428,25 +2486,6 @@
   </div>
 </div>
 
-<!-- ============ MENU ============ -->
-<div class="ovl" id="menuOvl">
-  <div class="sheet">
-    <h2>Menu</h2>
-    <button class="btn wide" id="resumeBtn" style="margin-top:10px">↩️ Back to the game</button>
-    <button class="btn ghost wide" id="newGameBtn" style="margin-top:10px">🎲 New game (same players)</button>
-    <button class="btn ghost wide" id="quitBtn" style="margin-top:10px">⚙️ Settings &amp; players</button>
-    <button class="btn ghost wide" id="statsBtn" style="margin-top:10px">📊 Stats &amp; high scores</button>
-    <div class="vols">
-      <span class="volhead">Volume</span>
-      <label class="vol" for="volDice"><span>Dice</span><input type="range" id="volDice" min="0" max="100" step="5"><b id="volDiceV"></b></label>
-      <label class="vol" for="volFx"><span>Effects</span><input type="range" id="volFx" min="0" max="100" step="5"><b id="volFxV"></b></label>
-    </div>
-    <button class="diagbtn" id="diagBtn">About this version ›</button>
-    <div class="diag" id="diag"></div>
-    <button class="btn ghost wide" id="swReset" style="margin-top:10px;font-size:15px">🔄 Get the latest version</button>
-  </div>
-</div>
-
 <!-- ============ STATS ============ -->
 <div id="stats" class="screen">
   <div class="sthead">
@@ -2592,7 +2631,7 @@ const LS = {
    The board can wedge on a phone in ways that leave nothing behind to look at: iOS throws
    the page away under memory pressure and it comes back as a white flash with fresh
    variables, so whatever went wrong went with it. This is forty lines of what happened,
-   kept in storage so it outlives the reload, and read back out under the menu. */
+   kept in storage so it outlives the reload, and read back out under the settings. */
 const LOGKEY = "farkler.log";
 let VLOG = [];
 try{ VLOG = JSON.parse(LS.get(LOGKEY)) || []; }catch(e){ VLOG = []; }
@@ -2620,7 +2659,7 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
    SOUND — all synthesized, nothing to download
    ======================================================================= */
 let AC = null, soundOn = true;
-/* Two volume sliders in the menu: Dice (the shake, the spill, picking dice up) and Effects
+/* Two volume sliders in the settings: Dice (the shake, the spill, picking dice up) and Effects
    (everything else). Kept 0–100; the gain is that squared, so the slider moves evenly to the
    ear instead of doing next to nothing until the last third of its travel. */
 let VOL = {dice:100, fx:100};
@@ -3274,26 +3313,92 @@ const S = {};
   S[k] = (...a) => { const kit = soundKit(); (kit[k] || FELT_S[k]).apply(kit, a); };
 });
 
-/* the shouts that go with them: Felt's stay rude, the other two don't */
-const SAY_FARKLE = {
-  ledger: ['GAME OVER','FARKLE!','TRY AGAIN','K.O.!','BUSTED','NO SCORE','WASTED','OUCH!','YOU BLEW IT','CONTINUE?'],
-  velvet: ['FARKLE','THE HOUSE WINS','BUST','NO DICE','PITY','NOT TONIGHT','BAD LUCK','C’EST LA VIE','CRAPS','HOUSE RULES']
+/* ---- what the app says ----
+   Each theme talks like itself. Felt is the kitchen table: rude, but not filthy. Ledger is the
+   office, and safe for work. Velvet is the back room of a speakeasy in 1926, with a casino in it.
+   The last two are written without emoji, since those themes don't show any. */
+const VOICE = {
+  felt: {
+    start: "LET'S ROLL! 🎲",
+    farkle: ['FARKLE! 💀','YOU BLEW IT 💨','WHO FARTED? 💨','THAT STINKS 🦨','PEE-YEW! 🤢','TOTAL GARBAGE 🗑️',
+             'WOMP WOMP 🎺','NICE ONE, GENIUS 🙄','SKILL ISSUE 💀','SIT DOWN 🪑','THAT SUCKED 🌪️','BUTT DIALED 🍑',
+             'GREEDY GUTS 😈','ZONK! 😱','FACE PLANT 🤕','SO CLOSE… NOT 😬','BOOOOO 👎'],
+    bank: ['🤑','😤','😈','💰','💪','😏','🔥'],
+    big: ['FILTHY RICH 🤑','GET SOME 😤','SHOW OFF 😏','ABSOLUTE UNIT 💪','DIRTY MONEY 💰'],
+    hot: ["PICK 'EM UP! 🔥","KEEP ON TRUCKIN' 🚚","FRESH DICE, BABY! 🎲","ALL SIX BACK! 🔥",
+          "HOT DICE! 🔥","ROLL 'EM AGAIN! 🎲","SIX MORE COMIN' 🔥","CLEAN SWEEP! 🧹"],
+    ride: ['LET IT RIDE! 🎠','GREEDY! 😈','YOINK! 🤲','MINE NOW 😈'],
+    board: n => `GET ON THE BOARD, ${n} 🚪`,
+    earn: 'SCORE ON IT FIRST 🎠',
+    short: n => `ONLY ${n} ${n === 1 ? 'DIE' : 'DICE'} LEFT`,
+    takes: n => `${n} TAKES IT 🎠`, passes: n => `${n} WANTS FRESH DICE 🎲`,
+    call: 'Last call!', lead: 'New leader!', callGo: 'BRING IT ON 🎲',
+    six: 'Six dice to roll', roll: 'KEEP ROLLING 🎲', bankIt: '🏦 Bank it anyway',
+    mood: {greedy: 'is just grabbing whatever scores 🤲', safe: 'is playing it safe today 😇', sensible: 'is being sensible for once 🙂',
+           normal: 'seems normal… so far 🤔', brave: 'is feeling brave 😬', wild: 'is completely unhinged 🤪'},
+    confetti: ['🎲','🎉','⭐️','💰','🎊','👑','🤑','💨','🔥']
+  },
+  ledger: {
+    start: 'START THE MEETING',
+    farkle: ["LET'S CIRCLE BACK",'PER MY LAST ROLL','WRITTEN OFF','OVER BUDGET','MISSED THE TARGET','BELOW FORECAST',
+             'TAKE IT OFFLINE','OUT OF OFFICE','OFF THE BOOKS','SUNK COST','DEPRECIATED','NO ACTION ITEMS',
+             'MEETING CANCELLED','LACKS SYNERGY','PUSHED TO NEXT QUARTER','OUT OF SCOPE','NOT A TEAM PLAYER',
+             'NEEDS IMPROVEMENT','REQUEST DENIED','RUN IT BY LEGAL'],
+    bank: ['BOOKED','FILED','APPROVED','SIGNED OFF','NOTED','INVOICED','ON THE BOOKS','RECEIVED'],
+    big: ['EXCEEDS EXPECTATIONS','STRONG QUARTER','MOVED THE NEEDLE','BEST IN CLASS','BONUS SEASON',
+          'VALUE ADDED','CORNER OFFICE','KEY DELIVERABLE'],
+    hot: ['FULL BANDWIDTH','ALL HANDS','SCALING UP',"LET'S ITERATE",'FRESH RESOURCES','SIX IN THE PIPELINE','BACK TO THE TABLE','CLEAR THE DECK'],
+    ride: ['TAKING OWNERSHIP','LEVERAGED','ACQUIRED','MERGER APPROVED','LET IT RIDE'],
+    board: n => `${n} MINIMUM TO OPEN AN ACCOUNT`,
+    earn: 'ADD VALUE FIRST',
+    short: n => `ONLY ${n} ${n === 1 ? 'DIE' : 'DICE'} IN THE BUDGET`,
+    takes: n => `${n} TAKES OWNERSHIP`, passes: n => `${n} REQUESTS NEW DICE`,
+    call: 'Final review', lead: 'New top performer', callGo: 'ON IT',
+    six: 'Six dice available', roll: 'KEEP ITERATING', bankIt: 'Book it anyway',
+    mood: {greedy: 'is picking the low-hanging fruit', safe: 'is managing risk today', sensible: 'is sticking to the plan',
+           normal: 'seems aligned… so far', brave: 'is thinking outside the box', wild: 'has gone completely off script'},
+    confetti: ['🎲','📈','📎','💼','📊','✅','☕️','🏆','🖇️']
+  },
+  velvet: {
+    start: 'ROLL THE BONES',
+    farkle: ['BUST','THE HOUSE WINS','NO DICE','CRAPS','SNAKE EYES',"IT'S A RAID!",'HORSEFEATHERS','APPLESAUCE',
+             'BANANA OIL','ALL WET','TAKE A POWDER','TOUGH LUCK, OLD SPORT','SEVENED OUT','COLD TABLE','HOOEY',
+             'THE WELL RAN DRY',"THE JOINT'S BEEN PINCHED",'C’EST LA VIE','OUT OF CHIPS','FOLD'],
+    bank: ['IN THE TILL','IN THE VAULT','SWELL',"IT'S JAKE",'ON THE LEVEL','CASHED IN','SMOOTH','CLAMS'],
+    big: ["THE BEE'S KNEES","THE CAT'S PAJAMAS","THE CAT'S MEOW",'HIGH ROLLER','BREAK THE BANK','THE BERRIES','SWANKY','JACKPOT'],
+    hot: ['HOT DICE','ANOTHER ROUND','DEAL ME IN AGAIN','POUR ANOTHER','DOUBLE OR NOTHING','SIX FRESH BONES',"THE TABLE'S HOT",'ON A HEATER'],
+    ride: ['LET IT RIDE','DOUBLE OR NOTHING','MUCH OBLIGED','DON’T MIND IF I DO','I’LL SEE YOUR BET'],
+    board: n => `THE BUY-IN IS ${n}`,
+    earn: 'ANTE UP FIRST',
+    short: n => `ONLY ${n} ${n === 1 ? 'BONE' : 'BONES'} LEFT`,
+    takes: n => `${n} LETS IT RIDE`, passes: n => `${n} WANTS FRESH BONES`,
+    call: 'Last call at the bar', lead: 'A new high roller', callGo: 'ANTE UP',
+    six: 'Six fresh bones', roll: 'KEEP ROLLING', bankIt: 'Cash in anyway',
+    mood: {greedy: 'is cleaning out the till', safe: 'is playing it close to the vest', sensible: 'is on the level tonight',
+           normal: 'seems jake… so far', brave: 'is feeling lucky', wild: 'is absolutely zozzled'},
+    confetti: ['🎲','🥂','🃏','💎','🎷','🍸','🎰','👑','🪙']
+  }
 };
-function farkleShout(){
+function voice(){
   const c = document.documentElement.classList;
-  return pick(c.contains('ledger') ? SAY_FARKLE.ledger : c.contains('velvet') ? SAY_FARKLE.velvet : SAY.farkle);
+  return c.contains('ledger') ? VOICE.ledger : c.contains('velvet') ? VOICE.velvet : VOICE.felt;
 }
-
-/* ---- trash talk ---- */
-const SAY = {
-  farkle:['FARKLE! 💀','YOU BLEW IT 💨','WHO FARTED? 💨','THAT STINKS 💩','OH CRAP! 💩','TOTAL GARBAGE 🗑️',
-               'WOMP WOMP 🎺','NICE ONE, GENIUS 🙄','SKILL ISSUE 💀','SIT DOWN 🪑','THAT SUCKED 🌪️','BUTT DIALED 🍑',
-               'GREEDY BASTARD 😈','ZONK! 😱','PANTS FULL 😬','SHART! 💩','BOOOOO 👎'],
-  bank:['🤑','😤','😈','💰','🍑','😏','🔥'],
-  big:['FILTHY RICH 🤑','GET SOME 😤','SHOW OFF 😏','ABSOLUTE UNIT 💪','DIRTY MONEY 💰'],
-  hot:["PICK 'EM UP! 🔥","KEEP ON TRUCKIN' 🚚","FRESH DICE, BABY! 🎲","ALL SIX BACK! 🔥",
-       "HOT DICE! 🔥","ROLL 'EM AGAIN! 🎲","SIX MORE COMIN' 🔥","CLEAN SWEEP! 🧹"]
-};
+// the pop-ups that are written into the page rather than said
+function paintVoice(){
+  const v = voice();
+  $('#callGo').textContent = v.callGo;
+  $('#hotOvl h2').textContent = v.six;
+  $('#hotRoll').textContent = v.roll;
+  $('#hotBank').textContent = v.bankIt;
+}
+// a line from one of the lists, and never the one it said last
+const said = {};
+function say(k){
+  const list = voice()[k];
+  let s = pick(list);
+  while(list.length > 1 && s === said[k]) s = pick(list);
+  return said[k] = s;
+}
 
 /* =======================================================================
    DICE — drawn as real dice, not text glyphs
@@ -3437,7 +3542,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.43 beta';
-const BUILT   = '26:11:28-18:10:55';
+const BUILT   = '26:11:28-20:15:49';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
@@ -3798,7 +3903,7 @@ function fitsDice(n){ return vOn() || (n || 0) <= diceLeft(); }
 function tooFewDice(b){
   const n = diceLeft();
   S.nope(); if(b) bump(b);
-  toast(`ONLY ${n} ${n === 1 ? 'DIE' : 'DICE'} LEFT`);
+  toast(voice().short(n));
 }
 function keypadScore(b, s){
   if(!fitsDice(s.dice)){ tooFewDice(b); return; }
@@ -3849,9 +3954,16 @@ function buildPad(){
 
   // weight each section by how many rows of buttons it holds, so every button ends up the same
   // height rather than a one-row section stretching to match a two-row one (wide layout only)
-  const rowsOf = n => Math.ceil(n / 3);
-  right.style.gridTemplateRows =
-    `auto ${rowsOf(TRIPLES.length)}fr auto ${rowsOf(KINDS.length)}fr auto ${rowsOf(gs.children.length)}fr`;
+  // three across, or with an iPad on its side six, three, and as many specials as there are up to six
+  const rowsOf = (n, across = 3) => Math.ceil(n / across), specs = gs.children.length;
+  const across = specs <= 6 ? specs : Math.ceil(specs / Math.ceil(specs / 6));
+  const rows = (...n) => n.map(r => `auto minmax(min-content,${r}fr)`).join(' ');
+  right.style.setProperty('--rows', rows(rowsOf(TRIPLES.length), rowsOf(KINDS.length), rowsOf(specs)));
+  right.style.setProperty('--rows-wide', rows(1, 1, rowsOf(specs, across)));
+  right.style.setProperty('--spec-cols', across);
+  // a table with a lot of house rules needs more rows, so what's on the buttons comes down to make room
+  right.style.setProperty('--k', Math.min(1, Math.pow(5 / (rowsOf(TRIPLES.length) + rowsOf(KINDS.length) + rowsOf(specs)), 1.5)).toFixed(3));
+  right.style.setProperty('--k-wide', Math.min(1, Math.pow(3 / (2 + rowsOf(specs, across)), 1.5)).toFixed(3));
 
   pad.append(right);
 }
@@ -3957,7 +4069,7 @@ function addScore(lab, pts, icon, id, dice, quiet){
   S.score(id, pts);
   if(Math.floor(diceUsed() / 6) > setsBefore){          // all six set aside — roll them all again
     S.hot();
-    setTimeout(()=> toast(pick(SAY.hot)), 260);
+    setTimeout(()=> toast(say('hot')), 260);
   }
   const pot = $('#pot');
   pot.classList.remove('pop'); void pot.offsetWidth; pot.classList.add('pop');
@@ -4273,13 +4385,13 @@ function paintChart(box, g, upTo){
   const runs = whole.map(r => r.slice(0, turns + 1));
 
   // the right margin holds everyone's pill, so it's as wide as the widest of them will ever be:
-  // name and score on one line, on two where the screen's narrow, or initials when there's a crowd
+  // the name over the score, side by side where there's room to spare, or initials when there's a crowd
   const padL = 46, padT = 10, padB = 28, n = g.players.length, face = getComputedStyle(box).fontFamily;
   const tw = (t, px) => { PEN.font = `700 ${px}px ${face}`; return PEN.measureText(t).width * 1.06; };
   const tops = whole.map(r => fmt(r[r.length-1])), names = g.players.map(p => p.name), inis = shortLabels(names);
   const widest = f => Math.ceil(Math.max(...g.players.map((p, i) => f(i))));
   const one = widest(i => 38 + tw(names[i], 10) + tw(tops[i], 10.5)), two = widest(i => Math.max(31 + tw(names[i], 9.5), 14 + tw(tops[i], 11)));
-  const room = H - padT - padB, lay = one <= W * .3 && n * 19 <= room ? 'one' : n * 29 <= room ? 'two' : 'ini';
+  const room = H - padT - padB, lay = W >= 1000 && n * 19 <= room ? 'one' : n * 29 <= room ? 'two' : one <= W * .3 && n * 19 <= room ? 'one' : 'ini';
   const pw = lay === 'one' ? one : lay === 'two' ? Math.min(two, Math.max(70, W * .25)) : widest(i => 33 + tw(inis[i], 10) + tw(tops[i], 10.5));
   const pitch = Math.min({one: 20, two: 30, ini: 18}[lay], room / n), ph = pitch - 2;
   const padR = pw + 11;
@@ -4601,7 +4713,7 @@ function doFarkle(){
   G.table = null;                       // farkled dice are dead — nothing to ride
   vClear();
   S.farkle(wasRiding);
-  toast(farkleShout());
+  toast(say('farkle'));
   nextPlayer();
 }
 $('#farkleBtn').onclick = doFarkle;
@@ -4616,7 +4728,7 @@ $('#bankBtn').onclick = () => {
   if(pot <= 0){ S.nope(); bump($('#bankBtn')); return; }
   if(shortOfBoard(pot)){
     S.nope(); bump($('#bankBtn'));
-    toast(`GET ON THE BOARD, ${fmt(G.minOnBoard)} 🚪`);
+    toast(voice().board(fmt(G.minOnBoard)));
     return;
   }
   // all six are free to throw again — the one moment banking is almost never what you meant,
@@ -4636,7 +4748,7 @@ function bankNow(){
   if(sel.length && !vCommit()) return;
   if(ridingUnearned()){                            // only true now if they set nothing aside
     S.nope(); bump($('#bankBtn'));
-    toast('SCORE ON IT FIRST 🎠');
+    toast(voice().earn);
     return;
   }
   doBank();
@@ -4666,7 +4778,7 @@ function doBank(){
   G.table = G.letRide ? {from:G.cur, pts:banked, spent} : null;   // banking always leaves something to ride
   vClear();
   S.bank(banked, wasRiding);
-  toast(banked >= 1500 && Math.random() < .6 ? pick(SAY.big) : `+${fmt(banked)} ${pick(SAY.bank)}`);
+  toast(banked >= 1500 && Math.random() < .6 ? say('big') : `+${fmt(banked)} ${say('bank')}`);
   let call = null;
   if(G.lastCaller === null && total(p) >= G.target){
     G.lastCaller = G.cur;                       // first one over the line — everyone else gets a turn
@@ -4721,7 +4833,7 @@ function takeRide(){
                icon:{emoji:'🎠'}, ride:true});
   G.table = null;
   S.ride();
-  toast(pick(['LET IT RIDE! 🎠','GREEDY! 😈','YOINK! 🤲','MINE NOW 😈']));
+  toast(say('ride'));
   render(); save();
 }
 function passRide(){
@@ -4738,7 +4850,7 @@ function showLastCall(kind, callerIdx){
   const first = kind === 'first';
 
   $('#callIcon').textContent = first ? '🔔' : '👑';
-  $('#callTitle').textContent = first ? 'Last call!' : 'New leader!';
+  $('#callTitle').textContent = first ? voice().call : voice().lead;
   $('#callLead').innerHTML = first
     ? `${lead.emoji} <b>${esc(lead.name)}</b> banked <b>${fmt(lt)}</b> and crossed ${fmt(G.target)}.`
     : `${lead.emoji} <b>${esc(lead.name)}</b> stole the lead with <b>${fmt(lt)}</b>. The lap starts over.`;
@@ -4898,7 +5010,7 @@ function endGame(){
   r.classList.remove('cheer'); void r.offsetWidth; r.classList.add('cheer');
 }
 function confetti(){
-  const bits = ['🎲','🎉','⭐️','💰','🎊','👑','💩','🍑','💨'];
+  const bits = voice().confetti;
   for(let i=0;i<40;i++){
     const c = el('div','confetti', pick(bits));
     c.style.left = Math.random()*100 + 'vw';
@@ -5839,12 +5951,8 @@ function botMoodFor(){
   // on a careful day it banks a big one like the 🐢 does; on a sensible one, a bigger one
   const lock = greedy ? null : bias >= 1.3 ? {3:1000, 4:2000} : bias >= 1.14 ? {3:1500} : null;
   return {bias, nerve:R(0,.4), tempt:R(.6,.9), greedy, lock,
-          mood: greedy      ? 'is just grabbing whatever scores 🤲'
-              : bias >= 1.3 ? 'is playing it safe today 😇'
-              : bias >= 1.14? 'is being sensible for once 🙂'
-              : bias >= .92 ? 'seems normal… so far 🤔'
-              : bias >= .82 ? 'is feeling brave 😬'
-              :               'is completely unhinged 🤪'};
+          mood: voice().mood[greedy ? 'greedy' : bias >= 1.3 ? 'safe' : bias >= 1.14 ? 'sensible'
+                             : bias >= .92 ? 'normal' : bias >= .82 ? 'brave' : 'wild']};
 }
 
 /* ---- what you could keep out of a throw ---- */
@@ -6135,8 +6243,8 @@ function botRide(b){
   const take = botHolds(6 - (tbl.spent||0), tbl.pts, b) > botHolds(6, 0, b);
   botSay(`<b>${botName()}</b> eyes that ${fmt(tbl.pts)} on the table…`);
   botWait(1100, ()=>{
-    if(take){ takeRide(); toast(`${botName()} TAKES IT 🎠`); }
-    else { passRide(); toast(`${botName()} WANTS FRESH DICE 🎲`); }
+    if(take){ takeRide(); toast(voice().takes(botName())); }
+    else { passRide(); toast(voice().passes(botName())); }
     botWait(750, botTurn);
   });
 }
@@ -6199,8 +6307,7 @@ const OVLS = [
   ['rideOvl',  '#rideTake',    '#rideNo'],
   ['hotOvl',   '#hotRoll',     '#hotRoll'],
   ['callOvl',  '#callGo',      '#callGo'],
-  ['rulesOvl', '#closeRules',  '#closeRules'],
-  ['menuOvl',  '#resumeBtn',   '#resumeBtn']
+  ['rulesOvl', '#closeRules',  '#closeRules']
 ];
 const openOvl = () => OVLS.find(o => $('#'+o[0]).classList.contains('on')) || null;
 const typing  = n => !!n && (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA');
@@ -6289,6 +6396,7 @@ document.addEventListener('keydown', e=>{
     const ovl = openOvl();
     if(ovl){ e.preventDefault(); const b = $(ovl[2]); if(b) b.click(); }
     else if(typing(at)) at.blur();
+    else if(G && $('#setup').classList.contains('on')){ e.preventDefault(); $('#backToGame').click(); }
     else if(G && peeking()){ e.preventDefault(); setPeek(false); }
     return;
   }
@@ -6330,14 +6438,9 @@ const canFull = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
 const standalone = window.navigator.standalone === true ||
                    (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 const inFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-// corners pointing out to fill the screen, pointing in to come back out of it
-function paintFsBtn(){
-  $('#fsBtn').innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="' +
-    (inFull() ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'
-              : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5') + '"/></svg>';
-}
+function paintFsBtn(){ $('#fsBtn').textContent = inFull() ? 'Leave full screen' : 'Full screen'; }
 if(canFull && !standalone){
-  $('#fsBtn').style.display = 'grid';
+  $('#fsBtn').style.display = '';
   $('#fsBtn').onclick = () => {
     S.tap();
     if(inFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
@@ -6373,8 +6476,7 @@ VOLS.forEach(([k, id]) => {
 });
 $('#rulesBtn').onclick = () => { S.tap(); $('#rulesOvl').classList.add('on'); };
 $('#closeRules').onclick = () => { S.tap(); $('#rulesOvl').classList.remove('on'); };
-$('#menuBtn').onclick = () => { S.tap(); refreshDiag(); $('#menuOvl').classList.remove('diagopen'); $('#menuOvl').classList.add('on'); };
-$('#diagBtn').onclick = () => { S.tap(); $('#menuOvl').classList.toggle('diagopen'); };
+$('#diagBtn').onclick = () => { S.tap(); refreshDiag(); $('#cardApp').classList.toggle('diagopen'); };
 // the screen, the page, and the two heights iOS can disagree about — if a strip ever shows
 // under the app again, this line says which one came up short
 function screenReport(){
@@ -6476,40 +6578,41 @@ $('#updX').onclick = () => {           // not now — and not again for this bui
 setTimeout(checkForUpdate, 4000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) checkForUpdate(); });
 setInterval(() => { if(!document.hidden) checkForUpdate(true); }, 15 * 60e3);
-$('#resumeBtn').onclick = () => { S.tap(); $('#menuOvl').classList.remove('on'); };
-$('#newGameBtn').onclick = () => {
-  $('#menuOvl').classList.remove('on');
+function sameAgain(){
   // The same crew again, at the dice the picker is showing. If that's the table now, a seat
   // a Rollerbot was holding goes back to a person properly — name and face and all, not just
   // a robot left sitting there with nobody driving it.
   lineup = G.players.map(p=>({name:p.name, emoji:p.emoji, color:p.color, bot:p.bot||null}));
   if(!vdice) lineup.forEach(p => { if(p.bot) setBot(p, null); });
   startGame(lineup, {target:G.target, minOnBoard:G.minOnBoard, letRide:G.letRide, virtual:vdice});
-};
-/* Settings & players, from the gear or from the menu. A game in progress is parked, not
-   thrown away — the gear is one tap from the board and nobody taps it meaning "bin this
-   game", so there's a way back until you actually start a new one. */
-function openSetup(){
+}
+/* The menu and the settings are one screen. A game is parked while you're in it, not thrown away:
+   nobody taps the menu meaning "bin this game", so there's a way back, to a finished one too,
+   until you actually start another. `done`: from the New players button under a finished game,
+   which does mean that. */
+function openSetup(done){
   S.tap();
-  $('#menuOvl').classList.remove('on');
+  $('#cardApp').classList.remove('diagopen');
   if(G){
     remember(G.players);
     lineup = G.players.map(p=>({name:p.name, emoji:p.emoji, color:p.color, bot:p.bot||null}));
     showMode(G.virtual);                // the picker says where this game's dice actually are
     botHold = true; botStop();          // a robot mid-think doesn't play on while you're in here
-    if(G.over){ vAbort(); LS.del(SAVE); G = null; }   // a finished game has nothing to go back to
+    if(done === true && G.over){ vAbort(); LS.del(SAVE); G = null; }
   }
   renderPlayers(); paintResume(); show('setup');
+  $('#setup').scrollTop = 0;
 }
 // with a game still going, the big button starts a new one, so it says so
 function paintResume(){
-  const live = !!(G && !G.over);
+  const live = !!G;
+  $('#setNav').classList.toggle('live', live);
   $('#backToGame').style.display = live ? '' : 'none';
-  $('#start').textContent = live ? 'NEW GAME 🎲' : "LET'S ROLL! 🎲";
+  $('#backToGame').textContent = G && G.over ? '↩️ Back to the results' : '↩️ Back to the game';
+  $('#start').textContent = live ? 'NEW GAME 🎲' : voice().start;
 }
-$('#quitBtn').onclick  = openSetup;
-$('#setupBtn').onclick = openSetup;
-$('#backToGame').onclick = () => { S.tap(); show('game'); render(); };
+$('#menuBtn').onclick = () => openSetup();
+$('#backToGame').onclick = () => { S.tap(); $('#recap').classList.remove('cheer'); show('game'); render(); };
 /* ---------- the scoresheet and the graph, any time ----------
    The view the end of a game gets, mid-game. A robot whose turn it is waits while you look. */
 let peekParked = false;
@@ -6530,8 +6633,8 @@ function setPeek(on){
 $('#sheetBtn').onclick = () => setPeek(!peeking());
 $('#peekBack').onclick = () => setPeek(false);
 // the two ways out of a finished game, from the bar under the final scoresheet
-$('#againSame').onclick = $('#newGameBtn').onclick;
-$('#againNew').onclick  = $('#quitBtn').onclick;
+$('#againSame').onclick = sameAgain;
+$('#againNew').onclick  = () => openSetup(true);
 // tapping the backdrop closes a sheet — except the ride offer, which wants an actual answer
 document.querySelectorAll('.ovl').forEach(o => {
   // The ride offer wants an actual answer. So does last call, for a different reason: the
@@ -6615,16 +6718,18 @@ function zeroStats(key, mode){
 }
 // a side's games: the ones it had a seat at
 const sideGames = (h, side) => h.filter(g => g.players.some(p => onSide(p, side)));
-function statsOf(h, side = 'people'){
-  const who = {}, rec = {}, z = loadZero();
-  const best = (k, v, o) => { if(v > 0 && (!rec[k] || v > rec[k].v)) rec[k] = Object.assign({v}, o); };
+// `full`: every entry too, best first, for the records' lists
+function statsOf(h, side = 'people', full = false){
+  const who = {}, rec = {}, z = loadZero(), lists = {game:[], turn:[], quick:[], lost:[], long:[]};
+  const keep = (k, v, o) => { if(full && v > 0) lists[k].push(Object.assign({v}, o)); };
+  const best = (k, v, o) => { keep(k, v, o); if(v > 0 && (!rec[k] || v > rec[k].v)) rec[k] = Object.assign({v}, o); };
   sideGames(h, side).forEach(g => {
     const tots = g.players.map(total), multi = g.players.length > 1, m = modeOf(g);
     const fresh = p => !(z[recKeyOf(p)] && g.at <= z[recKeyOf(p)][m]);   // counts for the records
     const out = k => !!(k && z.who && z.who[k] && g.at <= z.who[k][m]);  // this one was reset since
     g.players.forEach((p, i) => {
       if(!onSide(p, side)) return;
-      const k = statKey(p), tag = {p, at: g.at, target: g.target};
+      const k = statKey(p), tag = {p, at: g.at, target: g.target, g};
       if(out(k)) return;
       if(fresh(p)){
         best('game', tots[i], tag);
@@ -6644,12 +6749,21 @@ function statsOf(h, side = 'people'){
     if(!multi) return;
     // fewest turns to a win (by this side), and the longest game this side sat through
     const wp = g.players[g.win], wt = wp.turns.length, len = Math.max(...g.players.map(p => p.turns.length));
-    if(onSide(wp, side) && fresh(wp) && !out(statKey(wp)) && wt && (!rec.quick || wt < rec.quick.v)) rec.quick = {v: wt, p: wp, at: g.at, target: g.target};
-    if(g.players.some(p => onSide(p, side) && fresh(p)) && (!rec.long || len > rec.long.v)) rec.long = {v: len, p: wp, at: g.at, target: g.target, faces: g.players.filter(p => onSide(p, side)).map(p => p.emoji).join(' ')};
+    const tag = {p: wp, at: g.at, target: g.target, g};
+    if(onSide(wp, side) && fresh(wp) && !out(statKey(wp)) && wt){
+      keep('quick', wt, tag);
+      if(!rec.quick || wt < rec.quick.v) rec.quick = Object.assign({v: wt}, tag);
+    }
+    if(g.players.some(p => onSide(p, side) && fresh(p))){
+      const o = Object.assign({faces: g.players.filter(p => onSide(p, side)).map(p => p.emoji).join(' ')}, tag);
+      keep('long', len, o);
+      if(!rec.long || len > rec.long.v) rec.long = Object.assign({v: len}, o);
+    }
   });
   // humans above bots when they're listed together, best first within each
   const players = Object.values(who).sort((a, b) => !!a.p.bot - !!b.p.bot || b.wins - a.wins || b.games - a.games || b.best - a.best);
-  return {players, rec};
+  Object.keys(lists).forEach(k => lists[k].sort((a, b) => (k === 'quick' ? a.v - b.v : b.v - a.v) || a.at - b.at));
+  return {players, rec, lists};
 }
 function whenText(at){
   const d = new Date(at), now = new Date();
@@ -6722,14 +6836,14 @@ function paintRecap(pane = PANES.game){
   if(!old) $('#recapStats').onclick = openStats;
 }
 
-let statTab = 'rec', statMode = 'all', statSide = 'people';
+let statTab = 'rec', statMode = 'all', statSide = 'people', statMore = {};      // statMore: the records opened out past five
+const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const STAT_SIDES = [['people', '👤 Humans'], ['bots', '🤖 Bots'], ['all', 'Both']];
 const STAT_MODES = [['table', '✍️ Table'], ['app', '🎲 App'], ['all', 'Both']];
 const inMode = (g, m) => m === 'all' || (m === 'app') === !!g.virtual;
 let statsFrom = 'game', statScroll = 0;
 function openStats(){
   S.tap();
-  $('#menuOvl').classList.remove('on');
   statsFrom = $('#setup').classList.contains('on') ? 'setup' : 'game';
   // a throw in the air lands first: the felt can't be taken out from under it
   const t0 = performance.now();
@@ -6737,7 +6851,7 @@ function openStats(){
     if(statsFrom === 'game' && G && !G.over && (V.raf || V.lock) && performance.now() - t0 < 8000){ setTimeout(go, 60); return; }
     // open on the dice you're playing with, when there are games of both kinds to tell apart
     const h = loadHist(), here = (G ? G.virtual : vdice) ? 'app' : 'table';
-    statSide = 'people';                       // it's a game for humans: they come first
+    statSide = 'people'; statMore = {};        // it's a game for humans: they come first
     statMode = h.some(g => inMode(g, 'table')) && h.some(g => inMode(g, 'app')) ? here : 'all';
     show('stats');
     paintStats();
@@ -6819,13 +6933,10 @@ function paintStats(){
     body.innerHTML = '<div class="stempty">Nothing here yet.<br>Play a game through to the end and it goes in the book.</div>';
     return;
   }
-  const st = statsOf(h, statSide);
+  const st = statsOf(h, statSide, statTab === 'rec');
   const since = `${mine.length} ${kind}game${mine.length === 1 ? '' : 's'}${bots ? ' with bots' : ''} since ${whenText(mine[0].at)}`;
   if(statTab === 'rec'){
     const r = st.rec;
-    const row = (icon, label, x, val, sub, who) => x ? `<div class="strow rec"><span class="ri">${icon}</span>
-        <span class="rl">${label}</span><span class="rv">${val}${sub ? `<small>${sub}</small>` : ''}</span>
-        <span class="rw">${who || esc(statName(x.p))} <small>· ${whenText(x.at)}</small></span></div>` : '';
     // when the records were last started over, if they have been for every kind on show
     const z = loadZero(), marks = recKeys(statSide).flatMap(k => modesIn(statMode).map(m => z[k] && z[k][m]));
     const fresh = marks.every(Boolean) ? ` · records since ${whenText(Math.min(...marks))}` : '';
@@ -6833,44 +6944,62 @@ function paintStats(){
       body.innerHTML = `<div class="stsum">${since}${fresh}</div><div class="stempty">No records yet since the reset.<br>Finish a game and the first ones go in.</div>`;
       return;
     }
-    body.innerHTML = `<div class="stsum">${since}${fresh}</div><div class="stgrid recs">` +
-      row('🏆', 'High score', r.game, r.game && fmt(r.game.v), r.game && `playing to ${fmt(r.game.target)}`) +
-      row('🏦', 'High bank', r.turn, r.turn && fmt(r.turn.v), 'in one turn') +
-      row('⚡️', 'Quickest win', r.quick, r.quick && `${r.quick.v} turns`, r.quick && `to ${fmt(r.quick.target)}`) +
-      row('💀', 'High farkle', r.lost, r.lost && fmt(r.lost.v), 'thrown away') +
-      // the longest game isn't anybody's record, so it's the faces round that table
-      row('🐌', 'Longest game', r.long, r.long && `${r.long.v} turns`, r.long && `to ${fmt(r.long.target)}`, r.long && r.long.faces) + '</div>';
+    body.innerHTML = `<div class="stsum">${since}${fresh} · tap one to see its game</div>`;
+    const turns = x => `${x.v} turn${x.v === 1 ? '' : 's'}`, pts = x => fmt(x.v);
+    [['game', '🏆', 'High scores', pts, x => `playing to ${fmt(x.target)}`],
+     ['turn', '🏦', 'High banks', pts, () => 'in one turn'],
+     ['quick', '⚡️', 'Quickest wins', turns, x => `to ${fmt(x.target)}`],
+     ['lost', '💀', 'High farkles', pts, () => 'thrown away'],
+     // the longest games aren't anybody's record, so they go by the faces round the table
+     ['long', '🐌', 'Longest games', turns, x => `to ${fmt(x.target)}`]].forEach(([k, icon, title, val, sub]) => {
+      const list = st.lists[k];
+      if(!list.length) return;
+      const box = el('section', 'stl', `<h2>${icon} ${title}</h2>`), many = statMore[k];
+      // a tie goes to whoever got there first, so there's only ever one first place
+      list.slice(0, many ? 25 : 5).forEach((x, i) => {
+        const row = el('button', 'stli' + (i ? '' : ' p1'), `<span class="rk">${ordinal(i + 1)}</span>
+          <span class="rn">${k === 'long' ? x.faces : esc(statName(x.p))}<small>${whenText(x.at)} · ${sub(x)}</small></span><b>${val(x)}</b>`);
+        row.onclick = () => openReview(x.g);
+        box.append(row);
+      });
+      if(list.length > 5){
+        const more = el('button', 'stmore', many ? 'Show the top 5' : `Show the top ${Math.min(25, list.length)}`);
+        more.onclick = () => { S.tap(); statMore[k] = !many; const y = body.scrollTop; paintStats(); body.scrollTop = y; };
+        box.append(more);
+      }
+      body.append(box);
+    });
     return;
   }
   if(statTab === 'who'){
     if(!st.players.length){ body.innerHTML = bots
       ? '<div class="stempty">No bot stats here yet. One whose stats were reset starts again from its next game.</div>'
       : '<div class="stempty">No player stats here yet. Unnamed seats don\'t get any, and anyone whose stats were reset starts again from their next game.</div>'; return; }
-    body.innerHTML = `<div class="stsum">${since}</div><div class="stgrid">` + st.players.map(s => {
+    body.innerHTML = `<div class="stsum">${since}</div><section class="stl pls">` +
+      '<div class="plh"><span></span><span>Best game</span><span>High bank</span><span>Per turn</span><span>Farkles</span></div>' + st.players.map(s => {
       const pct = s.games ? Math.round(s.wins / s.games * 100) + '%' : '—';
       const wl = s.games ? `${s.wins} win${s.wins === 1 ? '' : 's'} of ${s.games} · ${pct}` : `${s.played} solo`;
       const avg = s.turns ? fmt(Math.round(s.pts / s.turns)) : '—';
       const fk = s.turns ? Math.round(s.farkles / s.turns * 100) + '%' : '—';
-      return `<div class="strow pst"><div class="ph"><span class="pnm">${esc(statName(s.p))}</span><span class="pwl">${wl}</span></div>
-        <div class="pgrid"><span>${fmt(s.best)}<small>best game</small></span><span>${fmt(s.bestTurn)}<small>high bank</small></span>
-        <span>${avg}<small>per turn</small></span><span>${fk}<small>farkles</small></span></div></div>`;
-    }).join('') + '</div>';
+      return `<div class="stli pli"><span class="rn">${esc(statName(s.p))}<small>${wl}</small></span>` +
+        `<b>${fmt(s.best)}<small>best game</small></b><span>${fmt(s.bestTurn)}<small>high bank</small></span>` +
+        `<span>${avg}<small>per turn</small></span><span>${fk}<small>farkles</small></span></div>`;
+    }).join('') + '</section>';
     return;
   }
   // the games, newest first; tap one to see it whole
-  body.innerHTML = `<div class="stsum">${since} · tap one to see it</div><div class="stgrid"></div>`;
+  body.innerHTML = `<div class="stsum">${since} · tap one to see it</div><section class="stl"></section>`;
   const list = body.lastElementChild;
   mine.slice().reverse().forEach(g => {
     const tots = g.players.map(total), w = g.players[g.win];
     const others = g.players.map((p, i) => ({p, t: tots[i], i})).filter(x => x.i !== g.win)
-      .sort((a, b) => b.t - a.t).map(x => `${x.p.emoji} ${fmt(x.t)}`).join(' · ');
+      .sort((a, b) => b.t - a.t).map(x => `${x.p.emoji}\u00A0${fmt(x.t)}`).join(' · ');
     const turns = Math.max(...g.players.map(p => p.turns.length));
     const fixes = g.players.reduce((n, p) => n + (p.fixed || []).filter(v => v != null).length, 0);
     const d = new Date(g.at);
-    const row = el('button', 'strow hg', `<div class="hh"><span>${whenText(g.at)}, ${d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}</span>
-        <span>${turns} turns · to ${fmt(g.target)} · ${g.virtual ? '🎲 app' : '✍️ table'}${fixes ? ` · ✏️ ${fixes} changed` : ''}</span></div>
-      <div class="hw">👑 ${esc(w.emoji + ' ' + w.name)} <b>${fmt(tots[g.win])}</b></div>
-      ${others ? `<div class="ho">${others}</div>` : ''}`);
+    const row = el('button', 'stli gli', `<span class="gd">${whenText(g.at)}<small>${d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}</small></span>
+      <span class="rn">${esc(w.emoji + ' ' + w.name)}${others ? `<small>${others}</small>` : ''}</span>
+      <span class="gm">${turns} turns<small>to ${fmt(g.target)} · ${g.virtual ? '🎲 app' : '✍️ table'}${fixes ? ` · ✏️ ${fixes}` : ''}</small></span><b>${fmt(tots[g.win])}</b>`);
     row.onclick = () => openReview(g);
     list.append(row);
   });
@@ -6948,7 +7077,6 @@ $('#statReset').onclick = () => {
 };
 // the setup screen offers the stats once there are some
 function paintStatsLink(){ $('#statsSetup').style.display = loadHist().length ? '' : 'none'; }
-$('#statsBtn').onclick = openStats;
 $('#statsSetup').onclick = openStats;
 $('#closeStats').onclick = closeStats;
 $('#stRec').onclick   = () => { S.tap(); statTab = 'rec';   paintStats(); };
@@ -6999,7 +7127,7 @@ const THEMEK = 'farkler.theme', MODEK = 'farkler.mode';
 const THEME_FONTS = {ledger:'https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@600;700;800;900&display=swap', velvet:'https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@9,400..800&family=Josefin+Sans:wght@300..700&family=Poiret+One&display=swap'};
 const THEME_META = {felt:['#e8efea','#0a1210'], ledger:['#eef2e6','#121915'], velvet:['#f8eef1','#1c1118']};
 const THEME_STRIP = 'button.act, .btn, .vread, .vone, #toast, .opt label, #setup h3, .card h2, .sheet h2, ' +
-                    '.rules h3, #charttitle, #rcharttitle, .sthead h1, .logo p, .who .wsub, .ridebtn .rlab, .lvl .li, .stand > span:last-child, .rchip small';
+                    '.rules h3, #charttitle, #rcharttitle, .sthead h1, .stl h2, .logo p, .who .wsub, .ridebtn .rlab, .lvl .li, .stand > span:last-child, .rchip small';
 const THEME_EMO = /[ \u00A0]*(?:\p{Extended_Pictographic}|[\uFE0F\u200D\u20E3])+[ \u00A0]*/gu;
 const themeKept = new Map();
 let theme = 'felt', lookMode = 'auto';
@@ -7032,6 +7160,7 @@ function applyLook(quiet){
     l.id = 'font-' + theme; l.rel = 'stylesheet'; l.href = THEME_FONTS[theme];
     document.head.append(l);
   }
+  paintVoice();
   if(plainOn()) themeStrip(); else themeUnstrip();
   [['#themeFelt','felt'], ['#themeLedger','ledger'], ['#themeVelvet','velvet']].forEach(([id, t]) => {
     $(id).classList.toggle('sel', theme === t); $(id).setAttribute('aria-checked', theme === t ? 'true' : 'false');

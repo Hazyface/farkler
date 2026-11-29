@@ -27,7 +27,7 @@ plays, it just can't save an offline copy.
 The page itself asks the network first and only falls back to the cached copy, so a change shows
 up on the launch you're looking at rather than the one after it. The network gets 3.5 seconds to
 answer before the saved copy takes over, which is what stops a bad connection hanging the launch
-on a blank screen. The ☰ menu shows the version and the time it was built, the address you're on,
+on a blank screen. The foot of the ☰ settings shows the version and the time it was built, the address you're on,
 whether you came in from the Home Screen and whether the offline copy took — and **Get the latest
 version** scrubs every worker and cache for that address and reloads clean, for when the answer
 to "did the update land?" is no.
@@ -246,11 +246,12 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   farkled, and a count of how many times the lead actually changed hands.
   The line standing at the right is the end of the timeline, and it never moves: drag it left (from
   anywhere on the graph) and the game rewinds. Go back to turn 10 and the graph is the one you'd have
-  seen after the 10th, filling the same room, the scores at the top of the
-  columns the ones they had then, and that turn's row lit up on the sheet; drag right and the turns come back. It jumps a whole turn at a time. Tap a row
-  to go straight there, or ← and → on a keyboard; two taps, or the lit row again, bring back the whole
+  seen after the 10th, filling the same room, the scores at the top of the columns the ones they had
+  then, and that turn's row lit up on the sheet; drag right and the turns come back. It jumps a whole
+  turn at a time. Tap a row to go straight there, or ← and → on a keyboard; two taps, or the lit row again, bring back the whole
   game. The graph gets most of the screen and the sheet scrolls in a strip above it — side by side
-  when the screen is on its side. Everyone's name and score ride the end of their line in a pill:
+  when the screen is on its side. Everyone's name and score ride the end of their line in a
+  pill, the name over the score unless the graph's very wide:
   where lines come close the pills stack in the order of the scores rather than overlap, and change
   places when somebody passes somebody. On a finished game the winner's crown is by their score at the end
   of their line and again at the top of their column, and a pinch of confetti goes up from each every
@@ -262,9 +263,10 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   under it. Everyone's own farkle rate is along the foot of the sheet. People's highs only, unless
   it's all Rollerbots at the table.
 - **Stats & high scores** — every finished game is kept on the device (about a kilobyte each,
-  the last 500), from the ☰ menu, the end-of-game banner, or under the big button on setup.
-  **Records**: high score, high bank, quickest win, high farkle, longest game.
-  **Players**: wins, best game, high bank, points per turn and how often they farkle, by name.
+  the last 500), from the ☰ settings or the end-of-game banner.
+  **Records**: a list each, first place down, of the high scores, high banks, quickest wins, high
+  farkles and longest games, five deep or twenty-five; tap a line for its game. A tie goes to whoever
+  got there first. **Players**: wins, best game, high bank, points per turn and how often they farkle, by name.
   **Games**: newest first; tap one and it opens full screen in the view a finished game gets, the
   winner, the sheet and the graph with its line, and a 🗑️ to take it out of the history. The stats
   are a screen of their own rather than a box over the game, and whatever's being played stays
@@ -300,13 +302,23 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   somebody fixed. Tap it to see what it first was. Enter the same score again and there's no
   mark; put the original back and the mark goes. The Games list counts them.
 
-The top bar is seven line icons and no boxes — sound, the scoring reference, undo, redo, a gear
-for settings and players, the menu, and full screen where the browser has it. They're drawn at one
-stroke weight rather than typed as emoji, which come out in whatever colour and heft each font
-feels like, and they tint gold on press. The gear is one tap from the felt and nobody presses it
-meaning "bin this", so a game in progress is *parked* — any Rollerbot stops mid-think and a **Back
-to the game** button appears under the logo. The only door that throws a game away is NEW PLAYERS
-on the finished-game bar, where there's nothing to come back to.
+The top bar is a few line icons and no boxes — help, sound, the chart, undo and redo, and one ☰.
+They're drawn at one stroke weight rather than typed as emoji, which come out in whatever colour and
+heft each font feels like, and they tint gold on press. The ☰ is the menu and the settings in one:
+**Back to the game**, **New game** and **Stats** across the top, the dice, the players, the theme, the
+volumes and full screen under them. It's one tap from the felt and nobody presses it meaning "bin
+this", so a game is *parked* while you're in there — any Rollerbot stops mid-think, and a finished
+game keeps its results to go back to. The only doors that throw a game away are NEW GAME, and NEW
+PLAYERS on the finished-game bar.
+
+Each theme talks like itself. Felt is the kitchen table: rude, not filthy, and it keeps the fart
+noises. Ledger is the office, and safe for work ("let's circle back"). Velvet is a speakeasy in 1926
+with a casino in the back ("the cat's pajamas"). It's all in `VOICE`: the shouts, the buttons on the
+pop-ups, the Rollerbots' moods, what the confetti's made of. The last two have no emoji in them.
+
+With your own dice on an iPad, the keypad's dice and figures fill their buttons: upright the sheet
+gets a few extra turns, and on its side every three of a kind is in one row, with the 1 and the 5 in
+a strip down the left. A table with a lot of house rules gets smaller print rather than a scroll.
 
 Undo and redo step through every single press. Players, icons, and house rules are remembered
 between games; benched players are one tap from rejoining. The scoresheet header stays put while
