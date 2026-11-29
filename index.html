@@ -577,11 +577,11 @@
   /* an iPad upright: the buttons are big, so what's on them is too, and the sheet gets a few more turns */
   @media (min-width:740px) and (min-height:900px) and (orientation:portrait){
     .gridwrap{max-height:min(27vh, 320px)}
-    .pad{grid-template-columns:minmax(140px,20%) 1fr;gap:10px;padding:8px 10px}
+    .pad{grid-template-columns:minmax(160px,25%) 1fr;gap:10px;padding:8px 10px}
     .padleft{gap:8px}
-    .padleft .sbtn.huge{padding:4px;gap:8px}
-    .sbtn.huge .face{font-size:min(15vw,130px)}
-    .sbtn.huge .pts{font-size:min(5.4vw,46px)}
+    .padleft .sbtn.huge{padding:12px;gap:10px}
+    .sbtn.huge .face{font-size:min(13vw,10vh,116px)}
+    .sbtn.huge .pts{font-size:min(4.7vw,3.6vh,42px)}
     .padright .sbtn{padding:1px 4px;gap:calc(var(--k) * min(5px, .4vh))}
     .padright .gtri .sbtn .face{font-size:calc(var(--k) * min(5.9vw, 3.9vh, 54px))}
     .padright .gkind .sbtn .face{font-size:calc(var(--k) * min(6.4vw, 4.2vh, 58px))}
@@ -3542,7 +3542,7 @@ const bpause = ms => curBot() ? bwait(ms) : ms;
 // Back under 1 on purpose: 1.0 is the App Store release. The update check goes by BUILT, not
 // this, so dropping the number doesn't stop anyone being offered the next copy.
 const VERSION = '0.9.43 beta';
-const BUILT   = '26:11:28-20:15:49';
+const BUILT   = '26:11:28-20:26:35';
 
 let G = null;          // live game
 let lineup = [];       // players in the next game: {name, emoji, color}
