@@ -248,11 +248,11 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   player climbing turn by turn, the target as a dashed finish line, hollow dots where somebody
   farkled, and a count of how many times the lead actually changed hands. The highlights — the three
   biggest rolls on show, 1,000 or more — are ringed on their turns (dashed if the turn then
-  farkled), each with a callout close by, the name over the points and a short line between, put
-  wherever it covers the least of anyone's line. A turn with more than one big roll, hot dice and
-  another big six off the fresh dice, is one highlight for the lot, a line for each ("Straight 1-6",
-  "Three pairs", or the same one twice as "Three pairs ×2") over their points added up, and a
-  second ring. Rewound, the highlights are the
+  farkled), each with a callout close by, the name over what that turn banked all told (or, on a
+  farkle, a 💀 and what it threw away) and a short line between, put wherever it covers the least
+  of anyone's line. A turn with more than one big roll, hot dice and another big six off the fresh
+  dice, is one highlight for the lot, a line for each ("Straight 1-6", "Three pairs", or the same
+  one twice as "Three pairs ×2") over the turn's bank, and a second ring. Rewound, the highlights are the
   ones up to that turn.
   The line standing at the right is the end of the timeline, and it never moves: drag it left (from
   anywhere on the graph) and the game rewinds. Go back to turn 10 and the graph is the one you'd have

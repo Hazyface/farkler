@@ -4483,7 +4483,8 @@ function paintChart(box, g, upTo){
   });
 
   // The highlights: the three biggest rolls on show, each ringed on its turn with a callout close
-  // by, the name over the points — a name a line for a turn of several — and a short line between. A ring on a farkled turn is dashed
+  // by, the name over what the turn banked — a name a line for a turn of several — and a short
+  // line between. A ring on a farkled turn is dashed
   // (that one was rolled and then thrown away), and a turn with more than one big roll in it gets a
   // second ring around the first. The rest of the big rolls go unmarked, but the count under the
   // graph still has them all.
@@ -4493,6 +4494,7 @@ function paintChart(box, g, upTo){
     (p.big || []).forEach((b, k) => {
       const t = k + 1;
       if(b && t < r.length) bigList.push({b, t, x: X(t), y: Y(r[t]), c: inkFor(p.color), gone: p.turns[k] === 0,
+                                          bank: p.turns[k], lost: (p.lost && p.lost[k]) || 0,
                                           rad: (b.n || 1) > 1 ? 12 : 8});
     });
   });
@@ -4526,7 +4528,8 @@ function paintChart(box, g, upTo){
     // that covers the fewest stretches of line wins.
     const ways = [[-1, -1], [1, 1], [-1, 0], [0, -1], [1, 0], [0, 1], [1, -1], [-1, 1]];
     hl.forEach(o => {
-      o.pts = fmt(o.b.pts);
+      // under the name, what the turn banked all told; on a farkle, what it threw away
+      o.pts = o.gone ? (o.lost ? `💀 ${fmt(o.lost)}` : '💀') : fmt(o.bank);
       o.names = (o.b.rolls || [o.b.lab]).map(t => fit(t, most - 14));
       const bw = Math.ceil(Math.max(...o.names.map(t => tw(t, 10)), tw(o.pts, 12)) + 14), bh = 19 + 12 * o.names.length;
       let best = null;
