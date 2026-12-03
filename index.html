@@ -4455,51 +4455,82 @@ function paintChart(box, g, upTo){
     });
   });
 
-  // The highlights: the game's biggest rolls, five at most, listed down the left of the graph
-  // under the target and joined by a line to the turn each happened on, where it's ringed. A ring
-  // on a farkled turn is dashed (that one was rolled and then thrown away), and a turn with more
-  // than one big roll in it gets a second ring around the first. They're listed in the order of
-  // the way their lines leave the list, the one heading highest at the top, so the lines don't
-  // cross on their way over. The rest of the big rolls go unmarked, but the count under the graph
-  // still has them all.
+  // The highlights: the three biggest rolls on show, each ringed on its turn with a callout close
+  // by, the name over the points, and a short line between them. A ring on a farkled turn is dashed
+  // (that one was rolled and then thrown away), and a turn with more than one big roll in it gets a
+  // second ring around the first. The rest of the big rolls go unmarked, but the count under the
+  // graph still has them all.
   const bigList = [];
   g.players.forEach((p, i) => {
     const r = runs[i];
     (p.big || []).forEach((b, k) => {
       const t = k + 1;
-      if(b && t < r.length) bigList.push({b, t, x: X(t), y: Y(r[t]), c: inkFor(p.color), gone: p.turns[k] === 0});
+      if(b && t < r.length) bigList.push({b, t, x: X(t), y: Y(r[t]), c: inkFor(p.color), gone: p.turns[k] === 0,
+                                          rad: (b.n || 1) > 1 ? 12 : 8});
     });
   });
   const bigs = bigList.reduce((a, o) => a + (o.b.n || 1), 0);
-  const th = 17, gap = 4, hl = bigList.sort((a, z) => z.b.pts - a.b.pts || a.t - z.t)
-    .slice(0, Math.max(1, Math.min(5, Math.floor(h * .5 / (th + gap)))));
+  const hl = bigList.sort((a, z) => z.b.pts - a.b.pts || a.t - z.t).slice(0, 3);
   if(hl.length){
-    // one width for the lot, as wide as the widest needs up to about half the graph, with a name
-    // that still won't fit cut short
-    const fit = (t, room) => { if(tw(t, 10.5) <= room) return t; while(t && tw(t + '…', 10.5) > room) t = t.slice(0, -1); return t.trimEnd() + '…'; };
-    hl.forEach(o => { o.pts = fmt(o.b.pts); o.need = tw(o.b.lab, 10.5) + tw(o.pts, 10.5) + 24; });
-    const tx = padL + 6, cw = Math.ceil(Math.min(Math.max(...hl.map(o => o.need)), Math.max(120, w * .55), w - 12));
-    // the first under the target's label when that's up at the top, and none of them on it
-    const gy = g.target <= top ? Math.max(padT + 9, Y(g.target) - 4) : -99;
-    let ty = padT + 4;
-    const mid = ty + hl.length * (th + gap) / 2;
-    hl.sort((a, z) => Math.atan2(a.y - mid, a.x - tx - cw) - Math.atan2(z.y - mid, z.x - tx - cw)).forEach(o => {
-      if(ty < gy + 5 && ty + th > gy - 12) ty = gy + 5;
-      o.ty = ty; ty += th + gap;
+    const meet = (a, q) => a.x < q.x + q.w && q.x < a.x + a.w && a.y < q.y + q.h && q.y < a.y + a.h;
+    // does a stretch of someone's line pass through this box (Liang–Barsky)
+    const cuts = (o, x1, y1, x2, y2) => {
+      let t0 = 0, t1 = 1;
+      const dx = x2 - x1, dy = y2 - y1;
+      for(const [p, q] of [[-dx, x1 - o.x], [dx, o.x + o.w - x1], [-dy, y1 - o.y], [dy, o.y + o.h - y1]]){
+        if(p === 0){ if(q < 0) return false; continue; }
+        const r = q / p;
+        if(p < 0){ if(r > t1) return false; t0 = Math.max(t0, r); }
+        else { if(r < t0) return false; t1 = Math.min(t1, r); }
+      }
+      return true;
+    };
+    const segs = runs.flatMap(r => r.slice(1).map((v, t) => [X(t), Y(r[t]), X(t + 1), Y(v)]));
+    // what a callout mustn't sit on: the rings, the target's label, and the callouts placed before it
+    const taken = hl.map(o => ({x: o.x - o.rad - 2, y: o.y - o.rad - 2, w: o.rad * 2 + 4, h: o.rad * 2 + 4}));
+    if(g.target <= top){
+      const gy = Math.max(padT + 9, Y(g.target) - 4);
+      taken.push({x: padL + 2, y: gy - 12, w: tw(`🎯 ${fmt(g.target)}`, 10) + 6, h: 16});
+    }
+    const fit = (t, room) => { if(tw(t, 10) <= room) return t; while(t && tw(t + '…', 10) > room) t = t.slice(0, -1); return t.trimEnd() + '…'; };
+    const bh = 31, most = Math.max(100, Math.min(170, w * .45));
+    // up and to the left first, where a line that's climbing leaves room, then below and to the
+    // right, then the other ways round; near before far. Of the places that are free, the one
+    // that covers the fewest stretches of line wins.
+    const ways = [[-1, -1], [1, 1], [-1, 0], [0, -1], [1, 0], [0, 1], [1, -1], [-1, 1]];
+    hl.forEach(o => {
+      o.pts = fmt(o.b.pts);
+      o.name = fit(o.b.lab, most - 14);
+      const bw = Math.ceil(Math.max(tw(o.name, 10), tw(o.pts, 12)) + 14);
+      let best = null;
+      [1, 2.2].forEach((far, f) => ways.forEach(([dx, dy], k) => {
+        const gap = (o.rad + 7) * far * (dx && dy ? .7 : 1);
+        const bx = dx < 0 ? o.x - gap - bw : dx > 0 ? o.x + gap : o.x - bw / 2;
+        const by = dy < 0 ? o.y - gap - bh : dy > 0 ? o.y + gap : o.y - bh / 2;
+        const box = {x: Math.max(padL + 2, Math.min(padL + w - bw - 4, bx)), y: Math.max(padT + 2, Math.min(padT + h - bh - 2, by)), w: bw, h: bh};
+        if(taken.some(q => meet(box, q))) return;
+        const pad = {x: box.x - 2, y: box.y - 2, w: bw + 4, h: bh + 4};
+        const cost = segs.filter(sg => cuts(pad, ...sg)).length * 10 + f * 8 + k;
+        if(!best || cost < best.cost) best = {...box, cost};
+      }));
+      if(best){ o.box = best; taken.push(best); }
     });
-    hl.forEach(({x, y, c, gone, b, ty}) => {
-      const rad = (b.n || 1) > 1 ? 13 : 9, ax = tx + cw, ay = ty + th / 2, d = Math.hypot(x - ax, y - ay) || 1;
-      s += `<line class="bigline" x1="${ax}" y1="${ay.toFixed(1)}" x2="${(x - (x - ax) / d * rad).toFixed(1)}" y2="${(y - (y - ay) / d * rad).toFixed(1)}" stroke="${c}" stroke-width="1.5" opacity=".7"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
+    hl.forEach(({x, y, c, gone, rad, box}) => {
+      if(!box) return;
+      const ax = Math.max(box.x, Math.min(box.x + box.w, x)), ay = Math.max(box.y, Math.min(box.y + box.h, y));
+      const d = Math.hypot(x - ax, y - ay);
+      if(d > rad + 2) s += `<line class="bigline" x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${(x - (x - ax) / d * (rad + 1)).toFixed(1)}" y2="${(y - (y - ay) / d * (rad + 1)).toFixed(1)}" stroke="${c}" stroke-width="1.5" opacity=".8"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
     });
-    hl.forEach(({x, y, c, gone, b}) => {
-      const ring = (rad, sw) => `<circle class="bigring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad}" fill="none" stroke="${c}" stroke-width="${sw}"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
-      s += ring(8, 2) + ((b.n || 1) > 1 ? ring(12, 1.5) : '');
+    hl.forEach(({x, y, c, gone, rad, b}) => {
+      const ring = (r, sw) => `<circle class="bigring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="none" stroke="${c}" stroke-width="${sw}"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
+      s += ring(8, 2) + (rad > 8 ? ring(12, 1.5) : '');
     });
-    hl.forEach(({c, gone, b, pts, ty}) => {
-      const mid = (ty + th / 2 + .5).toFixed(1), dim = gone ? ' opacity=".7"' : '';
-      s += `<rect class="bigtag" x="${tx}" y="${ty.toFixed(1)}" width="${cw}" height="${th}" rx="5" fill="rgba(6,14,11,.85)" stroke="${c}" stroke-width="1"/>`
-         + `<text class="bigtxt" x="${tx + 7}" y="${mid}" fill="${c}" font-size="10.5" font-weight="700" dominant-baseline="middle"${dim}>${esc(fit(b.lab, cw - tw(pts, 10.5) - 24))}</text>`
-         + `<text class="bigtxt" x="${tx + cw - 7}" y="${mid}" fill="${c}" font-size="10.5" font-weight="600" fill-opacity=".75" text-anchor="end" dominant-baseline="middle"${dim}>${pts}</text>`;
+    hl.forEach(({c, gone, name, pts, box}) => {
+      if(!box) return;
+      const cx = (box.x + box.w / 2).toFixed(1), dim = gone ? ' opacity=".7"' : '';
+      s += `<rect class="bigtag" x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${box.w}" height="${bh}" rx="6" fill="rgba(6,14,11,.85)" stroke="${c}" stroke-width="1"/>`
+         + `<text class="bigtxt" x="${cx}" y="${(box.y + 10.5).toFixed(1)}" fill="${c}" font-size="10" font-weight="700" fill-opacity=".85" text-anchor="middle" dominant-baseline="middle"${dim}>${esc(name)}</text>`
+         + `<text class="bigtxt" x="${cx}" y="${(box.y + 22).toFixed(1)}" fill="${c}" font-size="12" font-weight="800" text-anchor="middle" dominant-baseline="middle"${dim}>${pts}</text>`;
     });
   }
 
