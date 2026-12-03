@@ -4456,7 +4456,7 @@ function paintChart(box, g, upTo){
   });
 
   // The highlights: the three biggest rolls on show, each ringed on its turn with a callout close
-  // by, the name over the points, and a short line between them. A ring on a farkled turn is dashed
+  // by, the name over the points — a name a line for a turn of several — and a short line between. A ring on a farkled turn is dashed
   // (that one was rolled and then thrown away), and a turn with more than one big roll in it gets a
   // second ring around the first. The rest of the big rolls go unmarked, but the count under the
   // graph still has them all.
@@ -4493,15 +4493,15 @@ function paintChart(box, g, upTo){
       taken.push({x: padL + 2, y: gy - 12, w: tw(`🎯 ${fmt(g.target)}`, 10) + 6, h: 16});
     }
     const fit = (t, room) => { if(tw(t, 10) <= room) return t; while(t && tw(t + '…', 10) > room) t = t.slice(0, -1); return t.trimEnd() + '…'; };
-    const bh = 31, most = Math.max(100, Math.min(170, w * .45));
+    const most = Math.max(100, Math.min(170, w * .45));
     // up and to the left first, where a line that's climbing leaves room, then below and to the
     // right, then the other ways round; near before far. Of the places that are free, the one
     // that covers the fewest stretches of line wins.
     const ways = [[-1, -1], [1, 1], [-1, 0], [0, -1], [1, 0], [0, 1], [1, -1], [-1, 1]];
     hl.forEach(o => {
       o.pts = fmt(o.b.pts);
-      o.name = fit(o.b.lab, most - 14);
-      const bw = Math.ceil(Math.max(tw(o.name, 10), tw(o.pts, 12)) + 14);
+      o.names = (o.b.rolls || [o.b.lab]).map(t => fit(t, most - 14));
+      const bw = Math.ceil(Math.max(...o.names.map(t => tw(t, 10)), tw(o.pts, 12)) + 14), bh = 19 + 12 * o.names.length;
       let best = null;
       [1, 2.2].forEach((far, f) => ways.forEach(([dx, dy], k) => {
         const gap = (o.rad + 7) * far * (dx && dy ? .7 : 1);
@@ -4525,12 +4525,12 @@ function paintChart(box, g, upTo){
       const ring = (r, sw) => `<circle class="bigring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="none" stroke="${c}" stroke-width="${sw}"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
       s += ring(8, 2) + (rad > 8 ? ring(12, 1.5) : '');
     });
-    hl.forEach(({c, gone, name, pts, box}) => {
+    hl.forEach(({c, gone, names, pts, box}) => {
       if(!box) return;
       const cx = (box.x + box.w / 2).toFixed(1), dim = gone ? ' opacity=".7"' : '';
-      s += `<rect class="bigtag" x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${box.w}" height="${bh}" rx="6" fill="rgba(6,14,11,.85)" stroke="${c}" stroke-width="1"/>`
-         + `<text class="bigtxt" x="${cx}" y="${(box.y + 10.5).toFixed(1)}" fill="${c}" font-size="10" font-weight="700" fill-opacity=".85" text-anchor="middle" dominant-baseline="middle"${dim}>${esc(name)}</text>`
-         + `<text class="bigtxt" x="${cx}" y="${(box.y + 22).toFixed(1)}" fill="${c}" font-size="12" font-weight="800" text-anchor="middle" dominant-baseline="middle"${dim}>${pts}</text>`;
+      s += `<rect class="bigtag" x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${box.w}" height="${box.h}" rx="6" fill="rgba(6,14,11,.85)" stroke="${c}" stroke-width="1"/>`
+         + names.map((t, k) => `<text class="bigtxt" x="${cx}" y="${(box.y + 10.5 + 12 * k).toFixed(1)}" fill="${c}" font-size="10" font-weight="700" fill-opacity=".85" text-anchor="middle" dominant-baseline="middle"${dim}>${esc(t)}</text>`).join('')
+         + `<text class="bigtxt" x="${cx}" y="${(box.y + box.h - 9).toFixed(1)}" fill="${c}" font-size="12" font-weight="800" text-anchor="middle" dominant-baseline="middle"${dim}>${pts}</text>`;
     });
   }
 
@@ -4737,17 +4737,19 @@ const popping = p => {
 // Alongside each turn's score the sheet keeps what a farkle threw away and the turn's big rolls,
 // if it had any (the graph rings those). More than one — hot dice, and another straight off the
 // fresh six — and they're named together in the order they came, "Straight 1-6 + Three pairs",
-// with the same one twice as "Three pairs ×2", their points added up and `n` saying how many.
-// Games saved before this have no such record, or one roll's worth, so the list is padded to
-// line up with the turns before it's added to.
+// with the same one twice as "Three pairs ×2", their points added up, `n` saying how many and
+// `rolls` keeping the names apart (one of them is "4 of a kind + pair", so the joined name can't
+// be split back up). Games saved before this have no such record, or one roll's worth, so the
+// list is padded to line up with the turns before it's added to.
 const BIG_ROLL = 1000;
 function bigOf(tape){
   const bigs = tape.filter(x => !x.ride && x.pts >= BIG_ROLL);
   if(!bigs.length) return null;
   const seen = [];
   bigs.forEach(x => { const s = seen.find(q => q.lab === x.lab); if(s) s.k++; else seen.push({lab: x.lab, k: 1}); });
-  return {lab: seen.map(q => q.k > 1 ? `${q.lab} ×${q.k}` : q.lab).join(' + '),
-          pts: bigs.reduce((a, x) => a + x.pts, 0), n: bigs.length};
+  const rolls = seen.map(q => q.k > 1 ? `${q.lab} ×${q.k}` : q.lab);
+  return {lab: rolls.join(' + '), pts: bigs.reduce((a, x) => a + x.pts, 0), n: bigs.length,
+          ...(rolls.length > 1 ? {rolls} : {})};
 }
 function noteTurn(p, lost){
   const rec = (k, v) => {
