@@ -4900,13 +4900,18 @@ function doBank(){
 }
 
 /* ---------- the ride offer, asked outright at the top of the turn ---------- */
+// Only at the top of a turn: nothing scored yet, and on the app's dice nothing thrown yet either.
+// A fresh six already on the felt is a turn that didn't take the ride, and taking it then would
+// hand over the pot on top of the six.
 function rideAvailable(){
   if(!G) return false;              // the game was let go while this was still queued
   const tbl = G.table;
-  return !!tbl && !G.over && !G.riding && !G.tape.length && tbl.from !== G.cur && everyoneOnBoard();
+  return !!tbl && !G.over && !G.riding && !G.tape.length && tbl.from !== G.cur && everyoneOnBoard()
+    && !(vOn() && (V.dice.length || V.lock || V.raf));
 }
 function maybeOfferRide(){
   if(!rideAvailable() || statsOpen()) return;     // it's offered when you get back to the table
+  if($('#rideOvl').classList.contains('on')) return;   // already up: asked early by a throw (see vRoll)
   if(curBot()) return;                 // a Rollerbot answers this itself, at the top of its turn
   const tbl = G.table;
   $('#ridePot').textContent = fmt(tbl.pts);
@@ -5574,6 +5579,10 @@ $('#oneBtn').onclick = vTakeOne;
 function vRoll(){
   fxStop();
   if(!vOn() || V.raf || V.lock || G.over) return;
+  // The ride is asked a moment into the turn, once the last player's banking has sounded. A throw
+  // before then asks it now instead: ride or fresh comes first, and nothing's thrown till it's
+  // answered. (A Rollerbot answers it itself before it ever reaches for the cup.)
+  if(!curBot() && rideAvailable()){ maybeOfferRide(); return; }
   const n = 6 - (diceUsed() % 6);
   if(n <= 0) return;
   step();                                   // undo comes back to the moment before the throw
