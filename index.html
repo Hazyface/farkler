@@ -4455,51 +4455,53 @@ function paintChart(box, g, upTo){
     });
   });
 
-  // the big rolls, ringed where they happened and named where there's room. A ring on a
-  // farkled turn is dashed: that one was rolled and then thrown away. A turn with more than
-  // one big roll in it gets a second ring around the first.
+  // The highlights: the game's biggest rolls, five at most, listed down the left of the graph
+  // under the target and joined by a line to the turn each happened on, where it's ringed. A ring
+  // on a farkled turn is dashed (that one was rolled and then thrown away), and a turn with more
+  // than one big roll in it gets a second ring around the first. They're listed in the order of
+  // the way their lines leave the list, the one heading highest at the top, so the lines don't
+  // cross on their way over. The rest of the big rolls go unmarked, but the count under the graph
+  // still has them all.
   const bigList = [];
   g.players.forEach((p, i) => {
-    const r = runs[i], c = inkFor(p.color);
+    const r = runs[i];
     (p.big || []).forEach((b, k) => {
       const t = k + 1;
-      if(!b || t >= r.length) return;
-      const x = X(t), y = Y(r[t]), gone = p.turns[k] === 0, more = (b.n || 1) > 1;
-      const ring = (rad, sw) => `<circle class="bigring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad}" fill="none" stroke="${c}" stroke-width="${sw}"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
-      s += ring(8, 2) + (more ? ring(12, 1.5) : '');
-      bigList.push({b, x, y, c, gone, off: more ? 16 : 12});
+      if(b && t < r.length) bigList.push({b, t, x: X(t), y: Y(r[t]), c: inkFor(p.color), gone: p.turns[k] === 0});
     });
   });
   const bigs = bigList.reduce((a, o) => a + (o.b.n || 1), 0);
-  // each gets a tag with what it was worth, the biggest first, and then the name in front of
-  // that, "6 of a kind · 3,000", wherever there's room for it. A tag tries above, below, then off
-  // to either side, and goes without rather than sit on top of another tag or hide a ring.
-  const tags = [], th = 17;
-  const rings = bigList.map(o => { const rad = o.off - 3; return {x: o.x - rad, y: o.y - rad, w: rad * 2, h: rad * 2}; });
-  const clash = (o, me) => tags.concat(rings).some(q => q !== me && o.x < q.x + q.w && q.x < o.x + o.w && o.y < q.y + q.h && q.y < o.y + o.h);
-  const spot = ({x, y, off}, wd, me) => {
-    const at = (dx, ly) => ({x: Math.max(padL, Math.min(padL + w - wd, x - wd / 2 + dx)), y: ly, w: wd, h: th});
-    return [at(0, y - off - th), at(0, y + off), at(wd / 2 + 6, y - off - th), at(-wd / 2 - 6, y - off - th),
-            at(wd / 2 + 6, y + off), at(-wd / 2 - 6, y + off)]
-      .find(o => o.y >= padT && o.y + th <= padT + h && !clash(o, me));
-  };
-  bigList.sort((a, z) => z.b.pts - a.b.pts);
-  bigList.forEach(o => {
-    o.pts = fmt(o.b.pts);
-    o.tag = spot(o, Math.ceil(tw(o.pts, 10.5)) + 12);
-    if(o.tag) tags.push(o.tag);
-  });
-  bigList.forEach(o => {
-    if(!o.tag) return;
-    const named = spot(o, Math.ceil(tw(`${o.b.lab} · ${o.pts}`, 10.5)) + 12, o.tag);
-    if(named){ tags[tags.indexOf(o.tag)] = o.tag = named; o.named = true; }
-  });
-  bigList.forEach(({b, c, gone, pts, tag, named}) => {
-    if(!tag) return;
-    s += `<rect class="bigtag" x="${tag.x.toFixed(1)}" y="${tag.y.toFixed(1)}" width="${tag.w}" height="${th}" rx="5" fill="rgba(6,14,11,.85)" stroke="${c}" stroke-width="1"/>`
-       + `<text class="bigtxt" x="${(tag.x + tag.w / 2).toFixed(1)}" y="${(tag.y + th / 2 + .5).toFixed(1)}" fill="${c}" font-size="10.5" font-weight="700" text-anchor="middle" dominant-baseline="middle"${gone ? ' opacity=".7"' : ''}>`
-       + (named ? `${esc(b.lab)}<tspan fill-opacity=".75" font-weight="600"> · ${pts}</tspan>` : pts) + `</text>`;
-  });
+  const th = 17, gap = 4, hl = bigList.sort((a, z) => z.b.pts - a.b.pts || a.t - z.t)
+    .slice(0, Math.max(1, Math.min(5, Math.floor(h * .5 / (th + gap)))));
+  if(hl.length){
+    // one width for the lot, as wide as the widest needs up to about half the graph, with a name
+    // that still won't fit cut short
+    const fit = (t, room) => { if(tw(t, 10.5) <= room) return t; while(t && tw(t + '…', 10.5) > room) t = t.slice(0, -1); return t.trimEnd() + '…'; };
+    hl.forEach(o => { o.pts = fmt(o.b.pts); o.need = tw(o.b.lab, 10.5) + tw(o.pts, 10.5) + 24; });
+    const tx = padL + 6, cw = Math.ceil(Math.min(Math.max(...hl.map(o => o.need)), Math.max(120, w * .55), w - 12));
+    // the first under the target's label when that's up at the top, and none of them on it
+    const gy = g.target <= top ? Math.max(padT + 9, Y(g.target) - 4) : -99;
+    let ty = padT + 4;
+    const mid = ty + hl.length * (th + gap) / 2;
+    hl.sort((a, z) => Math.atan2(a.y - mid, a.x - tx - cw) - Math.atan2(z.y - mid, z.x - tx - cw)).forEach(o => {
+      if(ty < gy + 5 && ty + th > gy - 12) ty = gy + 5;
+      o.ty = ty; ty += th + gap;
+    });
+    hl.forEach(({x, y, c, gone, b, ty}) => {
+      const rad = (b.n || 1) > 1 ? 13 : 9, ax = tx + cw, ay = ty + th / 2, d = Math.hypot(x - ax, y - ay) || 1;
+      s += `<line class="bigline" x1="${ax}" y1="${ay.toFixed(1)}" x2="${(x - (x - ax) / d * rad).toFixed(1)}" y2="${(y - (y - ay) / d * rad).toFixed(1)}" stroke="${c}" stroke-width="1.5" opacity=".7"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
+    });
+    hl.forEach(({x, y, c, gone, b}) => {
+      const ring = (rad, sw) => `<circle class="bigring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad}" fill="none" stroke="${c}" stroke-width="${sw}"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
+      s += ring(8, 2) + ((b.n || 1) > 1 ? ring(12, 1.5) : '');
+    });
+    hl.forEach(({c, gone, b, pts, ty}) => {
+      const mid = (ty + th / 2 + .5).toFixed(1), dim = gone ? ' opacity=".7"' : '';
+      s += `<rect class="bigtag" x="${tx}" y="${ty.toFixed(1)}" width="${cw}" height="${th}" rx="5" fill="rgba(6,14,11,.85)" stroke="${c}" stroke-width="1"/>`
+         + `<text class="bigtxt" x="${tx + 7}" y="${mid}" fill="${c}" font-size="10.5" font-weight="700" dominant-baseline="middle"${dim}>${esc(fit(b.lab, cw - tw(pts, 10.5) - 24))}</text>`
+         + `<text class="bigtxt" x="${tx + cw - 7}" y="${mid}" fill="${c}" font-size="10.5" font-weight="600" fill-opacity=".75" text-anchor="end" dominant-baseline="middle"${dim}>${pts}</text>`;
+    });
+  }
 
   // Everyone's pill rides the end of their line. When two come close they stack, in the order of
   // their scores and no further from their lines than they have to be, and when one player passes
