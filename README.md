@@ -243,7 +243,12 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   the record that was there to beat. A **📊 Stats** button beside them opens the stats.
 - **How it played out** — under the final scoresheet, the whole game as one graph: a line per
   player climbing turn by turn, the target as a dashed finish line, hollow dots where somebody
-  farkled, and a count of how many times the lead actually changed hands.
+  farkled, and a count of how many times the lead actually changed hands. Every roll worth 1,000 or
+  more is ringed on its turn (dashed if the turn then farkled) and tagged with its name and points,
+  "6 of a kind · 3,000". A turn with more than one — hot dice and another big six off the fresh
+  dice — gets a second ring and one tag for the lot, "Straight 1-6 + Three pairs · 3,000", or
+  "Three pairs ×2". Tags keep off each other and off the rings, and where there's no room for the
+  name they show just the points.
   The line standing at the right is the end of the timeline, and it never moves: drag it left (from
   anywhere on the graph) and the game rewinds. Go back to turn 10 and the graph is the one you'd have
   seen after the 10th, filling the same room, the scores at the top of the columns the ones they had

@@ -4456,33 +4456,49 @@ function paintChart(box, g, upTo){
   });
 
   // the big rolls, ringed where they happened and named where there's room. A ring on a
-  // farkled turn is dashed: that one was rolled and then thrown away.
+  // farkled turn is dashed: that one was rolled and then thrown away. A turn with more than
+  // one big roll in it gets a second ring around the first.
   const bigList = [];
   g.players.forEach((p, i) => {
     const r = runs[i], c = inkFor(p.color);
     (p.big || []).forEach((b, k) => {
       const t = k + 1;
       if(!b || t >= r.length) return;
-      const x = X(t), y = Y(r[t]), gone = p.turns[k] === 0;
-      s += `<circle class="bigring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="none" stroke="${c}" stroke-width="2"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
-      bigList.push({b, x, y, c, gone});
+      const x = X(t), y = Y(r[t]), gone = p.turns[k] === 0, more = (b.n || 1) > 1;
+      const ring = (rad, sw) => `<circle class="bigring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad}" fill="none" stroke="${c}" stroke-width="${sw}"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
+      s += ring(8, 2) + (more ? ring(12, 1.5) : '');
+      bigList.push({b, x, y, c, gone, off: more ? 16 : 12});
     });
   });
-  const bigs = bigList.length;
-  // the biggest get their names first; each tries above, below, then off to either side,
-  // and goes without a name rather than sit on top of another one
-  const tags = [];
-  const clash = o => tags.some(q => o.x < q.x + q.w && q.x < o.x + o.w && o.y < q.y + q.h && q.y < o.y + o.h);
-  bigList.sort((a, z) => z.b.pts - a.b.pts).forEach(({b, x, y, c, gone}) => {
-    const tw = b.lab.length * 6 + 12, th = 17;
-    const at = (dx, ly) => ({x: Math.max(padL, Math.min(padL + w - tw, x - tw / 2 + dx)), y: ly, w: tw, h: th});
-    const box = [at(0, y - 12 - th), at(0, y + 12), at(tw / 2 + 6, y - 12 - th), at(-tw / 2 - 6, y - 12 - th),
-                 at(tw / 2 + 6, y + 12), at(-tw / 2 - 6, y + 12)]
-      .find(o => o.y >= padT && o.y + th <= padT + h && !clash(o));
-    if(!box) return;
-    tags.push(box);
-    s += `<rect class="bigtag" x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${tw}" height="${th}" rx="5" fill="rgba(6,14,11,.85)" stroke="${c}" stroke-width="1"/>`
-       + `<text class="bigtxt" x="${(box.x + tw / 2).toFixed(1)}" y="${(box.y + th / 2 + .5).toFixed(1)}" fill="${c}" font-size="10.5" font-weight="700" text-anchor="middle" dominant-baseline="middle"${gone ? ' opacity=".7"' : ''}>${esc(b.lab)}</text>`;
+  const bigs = bigList.reduce((a, o) => a + (o.b.n || 1), 0);
+  // each gets a tag with what it was worth, the biggest first, and then the name in front of
+  // that, "6 of a kind · 3,000", wherever there's room for it. A tag tries above, below, then off
+  // to either side, and goes without rather than sit on top of another tag or hide a ring.
+  const tags = [], th = 17;
+  const rings = bigList.map(o => { const rad = o.off - 3; return {x: o.x - rad, y: o.y - rad, w: rad * 2, h: rad * 2}; });
+  const clash = (o, me) => tags.concat(rings).some(q => q !== me && o.x < q.x + q.w && q.x < o.x + o.w && o.y < q.y + q.h && q.y < o.y + o.h);
+  const spot = ({x, y, off}, wd, me) => {
+    const at = (dx, ly) => ({x: Math.max(padL, Math.min(padL + w - wd, x - wd / 2 + dx)), y: ly, w: wd, h: th});
+    return [at(0, y - off - th), at(0, y + off), at(wd / 2 + 6, y - off - th), at(-wd / 2 - 6, y - off - th),
+            at(wd / 2 + 6, y + off), at(-wd / 2 - 6, y + off)]
+      .find(o => o.y >= padT && o.y + th <= padT + h && !clash(o, me));
+  };
+  bigList.sort((a, z) => z.b.pts - a.b.pts);
+  bigList.forEach(o => {
+    o.pts = fmt(o.b.pts);
+    o.tag = spot(o, Math.ceil(tw(o.pts, 10.5)) + 12);
+    if(o.tag) tags.push(o.tag);
+  });
+  bigList.forEach(o => {
+    if(!o.tag) return;
+    const named = spot(o, Math.ceil(tw(`${o.b.lab} · ${o.pts}`, 10.5)) + 12, o.tag);
+    if(named){ tags[tags.indexOf(o.tag)] = o.tag = named; o.named = true; }
+  });
+  bigList.forEach(({b, c, gone, pts, tag, named}) => {
+    if(!tag) return;
+    s += `<rect class="bigtag" x="${tag.x.toFixed(1)}" y="${tag.y.toFixed(1)}" width="${tag.w}" height="${th}" rx="5" fill="rgba(6,14,11,.85)" stroke="${c}" stroke-width="1"/>`
+       + `<text class="bigtxt" x="${(tag.x + tag.w / 2).toFixed(1)}" y="${(tag.y + th / 2 + .5).toFixed(1)}" fill="${c}" font-size="10.5" font-weight="700" text-anchor="middle" dominant-baseline="middle"${gone ? ' opacity=".7"' : ''}>`
+       + (named ? `${esc(b.lab)}<tspan fill-opacity=".75" font-weight="600"> · ${pts}</tspan>` : pts) + `</text>`;
   });
 
   // Everyone's pill rides the end of their line. When two come close they stack, in the order of
@@ -4685,20 +4701,29 @@ const popping = p => {
 })());
 
 /* ---------- turn actions ---------- */
-// Alongside each turn's score the sheet keeps what a farkle threw away and the turn's biggest
-// single roll, if it was a big one (the graph rings those). Games saved before this have no
-// such record, so the list is padded to line up with the turns before it's added to.
+// Alongside each turn's score the sheet keeps what a farkle threw away and the turn's big rolls,
+// if it had any (the graph rings those). More than one — hot dice, and another straight off the
+// fresh six — and they're named together in the order they came, "Straight 1-6 + Three pairs",
+// with the same one twice as "Three pairs ×2", their points added up and `n` saying how many.
+// Games saved before this have no such record, or one roll's worth, so the list is padded to
+// line up with the turns before it's added to.
 const BIG_ROLL = 1000;
+function bigOf(tape){
+  const bigs = tape.filter(x => !x.ride && x.pts >= BIG_ROLL);
+  if(!bigs.length) return null;
+  const seen = [];
+  bigs.forEach(x => { const s = seen.find(q => q.lab === x.lab); if(s) s.k++; else seen.push({lab: x.lab, k: 1}); });
+  return {lab: seen.map(q => q.k > 1 ? `${q.lab} ×${q.k}` : q.lab).join(' + '),
+          pts: bigs.reduce((a, x) => a + x.pts, 0), n: bigs.length};
+}
 function noteTurn(p, lost){
-  const own = G.tape.filter(x => !x.ride && x.pts > 0);
-  const top = own.reduce((a, x) => (!a || x.pts > a.pts) ? x : a, null);
   const rec = (k, v) => {
     const a = p[k] || (p[k] = []);
     while(a.length < p.turns.length - 1) a.push(null);
     a.push(v);
   };
   rec('lost', lost);
-  rec('big', top && top.pts >= BIG_ROLL ? {lab: top.lab, pts: top.pts} : null);
+  rec('big', bigOf(G.tape));
   // re-entered after an undo as something other than it first was: a corrected frame
   const i = G.players.indexOf(p), k = p.turns.length - 1;
   const first = G.was && G.was[i] ? G.was[i][k] : null;
