@@ -233,9 +233,9 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
 
 - **Let it ride** — when someone banks, the next player can pick up their total and keep rolling
   with the dice left on the table. Score and it's theirs; farkle and it's gone. A ridden turn has a
-  🎠 by it on the sheet, and three or more in a row, the dice going back and forth, leave a gold
-  trail: the bank it started from, then each ride numbered 🎠1, 🎠2, 🎠3… with the last one framed
-  brighter, whether it banked or farkled. It shows as it happens, the turn being ridden included.
+  🎠 by it on the sheet, and three or more in a row, the dice going back and forth, are numbered
+  🎠1, 🎠2, 🎠3… in the order they came, whether they banked or farkled. The count goes up as it
+  happens, the turn being ridden included.
 - **Finishing** — first past the target starts the last lap. Everyone else gets one turn to take
   the lead, and each column shows exactly what they need. Take the lead and the lap resets around
   you. A full lap with nobody passing the leader ends it.
