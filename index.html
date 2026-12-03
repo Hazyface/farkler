@@ -303,6 +303,16 @@
   #grid.tight .lostrow td small, #rgrid.tight .lostrow td small{font-size:9px}
   #grid tr > :first-child, #rgrid tr > :first-child{width:34px}
   td.live{background:rgba(255,203,71,.14);font-weight:700;color:var(--gold)}
+  /* a run of rides, the dice handed back and forth: traced in the theme's gold from the bank it
+     started with, each ride numbered and the last one framed brighter (see rideTrail). The wash
+     is a background colour, so a rewound row's and a corrected turn's still show over it */
+  td.rtrail{--rt:var(--gold);--rtwash:rgba(255,203,71,.16);--rtend:rgba(255,203,71,.3);
+    background-color:var(--rtwash);box-shadow:inset 0 0 0 1.5px var(--rt)}
+  td.rtrail.rend{background-color:var(--rtend);box-shadow:inset 0 0 0 2.5px var(--rt)}
+  @supports (color:color-mix(in srgb,red,blue)){
+    td.rtrail{--rtwash:color-mix(in srgb,var(--rt) 16%,transparent);--rtend:color-mix(in srgb,var(--rt) 30%,transparent)}
+  }
+  td .rn{font-size:.72em;font-weight:800;color:var(--rt,var(--gold))}
   /* a turn re-entered after an undo as something different: tinted, with a corner turned
      down, the way a bowling alley marks a frame somebody corrected */
   #grid td.fixed, #rgrid td.fixed{--fix:var(--blue);--fixwash:rgba(79,179,232,.22);cursor:help;color:var(--fix);font-weight:700;
@@ -1500,6 +1510,7 @@
   html.ledger td.turnno{background:var(--sheet);color:var(--pencil)}
   html.ledger #grid tr > :first-child, html.ledger #rgrid tr > :first-child{border-right:3px double var(--redink)}
   html.ledger td.live{background:var(--hi);color:var(--ink)}
+  html.ledger td.rtrail{--rtwash:var(--hi-soft);--rtend:var(--hi)}     /* highlighter, ruled round in ballpoint */
   html.ledger td.farkle{color:var(--redink)}
   /* a farkle is written in, in red, not drawn as a skull */
   html.ledger td.farkle{font-size:0}
@@ -1960,6 +1971,7 @@
     font-family:var(--figures);color:var(--plum);font-variant-numeric:lining-nums tabular-nums}
   html.velvet td.turnno{background:var(--pearl);color:var(--mauve);font-family:var(--font)}
   html.velvet td.live{background:var(--hi);color:var(--rose)}
+  html.velvet td.rtrail{--rt:var(--gilt)}
   html.velvet tr.thisrow td.turnno{background:var(--btn);color:var(--btn-ink)}
   /* a farkle is written in: what it cost if anything, else the word */
   html.velvet td.farkle{font-size:0;color:var(--crimson)}
@@ -4087,6 +4099,29 @@ const PANES = {
   review: {root:'#review', grid:'#rgrid', box:'#rchartbox', title:'#rcharttitle', note:'#rchartnote', recap:'#rrecap', upTo:0, g:() => OLD}
 };
 const wrapOf = p => document.querySelector(p.root + ' .gridwrap');
+// Three or more rides in a row — the dice handed back and forth, each player picking up the last
+// one's bank — make a trail on the sheet: the bank it started from, then every ride numbered in
+// the order it came, 1, 2, 3…, the last one framed brighter. A ride can only ever pick up the turn
+// just before it (a farkle leaves nothing on the table), so a run of ridden turns in playing order
+// is one unbroken chain. The turn being played counts once it's picked something up, so the trail
+// grows as it happens. Keyed by "row,player": {k: 0 for the start, then the ride's number; end}.
+const RIDE_RUN = 3;
+function rideTrail(g){
+  const seq = [], out = {}, rows = Math.max(0, ...g.players.map(p => p.turns.length));
+  for(let r = 0; r <= rows; r++) g.players.forEach((p, i) => {
+    if(r < p.turns.length) seq.push({at: `${r},${i}`, rode: !!(p.rode && p.rode[r])});
+    else if(!g.over && i === g.cur && r === p.turns.length) seq.push({at: `${r},${i}`, rode: !!g.riding});
+  });
+  for(let s = 0; s < seq.length; s++){
+    if(!seq[s].rode) continue;
+    let e = s;
+    while(e + 1 < seq.length && seq[e + 1].rode) e++;
+    if(e - s + 1 >= RIDE_RUN)
+      for(let k = Math.max(0, s - 1); k <= e; k++) out[seq[k].at] = {k: k - s + 1, end: k === e};
+    s = e;
+  }
+  return out;
+}
 // `full`: the whole sheet's on show, as it is at the end of a game and over the graph mid-game
 function sheetHTML(g, full){
   const curRow = g.players[g.cur].turns.length;
@@ -4118,19 +4153,22 @@ function sheetHTML(g, full){
             <span class="ptrack"><span class="pbar" style="width:${pct.toFixed(1)}%"></span></span></th>`;
   });
   h += '</tr></thead><tbody>';
+  const trail = rideTrail(g);
   for(let r=0; r<rows; r++){
     h += `<tr class="${r===curRow && !g.over ? 'thisrow':''}"><td class="turnno">${r+1}</td>`;
     g.players.forEach((p,i)=>{
       if(r < p.turns.length){
-        const v = p.turns[r], rode = p.rode && p.rode[r] ? ' 🎠' : '';
+        const v = p.turns[r], run = trail[`${r},${i}`];
+        const rode = run ? (run.k ? `<small class="rn"> 🎠${run.k}</small>` : '') : p.rode && p.rode[r] ? '<small> 🎠</small>' : '';
         const lost = (p.lost && p.lost[r]) || 0;
         const cell = v === 0 ? '<span class="sk">💀</span>' + (lost ? `<span class="lost">${fmt(lost)}</span>` : '') : fmt(v);
         const first = p.fixed ? p.fixed[r] : null, fixed = first != null;
-        h += `<td class="${v===0 ? 'farkle':''}${fixed ? ' fixed' : ''}"` +
+        h += `<td class="${v===0 ? 'farkle':''}${fixed ? ' fixed' : ''}${run ? ' rtrail' + (run.end ? ' rend' : '') : ''}"` +
              (fixed ? ` data-was="${first}" title="Changed after an undo — first entered as ${first ? fmt(first) : 'a farkle'}"` : '') +
-             `>${cell}<small>${rode}</small></td>`;
+             `>${cell}${rode}</td>`;
       } else if(i===g.cur && r===curRow && !g.over){
-        h += `<td class="live${g.riding ? ' riding':''}">${g.pot ? fmt(g.pot) : '—'}</td>`;
+        const run = trail[`${r},${i}`];
+        h += `<td class="live${g.riding ? ' riding':''}">${g.pot ? fmt(g.pot) : '—'}${run ? `<small class="rn"> 🎠${run.k}</small>` : ''}</td>`;
       } else h += '<td></td>';
     });
     h += '</tr>';
