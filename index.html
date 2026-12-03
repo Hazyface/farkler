@@ -303,6 +303,8 @@
   #grid.tight .lostrow td small, #rgrid.tight .lostrow td small{font-size:9px}
   #grid tr > :first-child, #rgrid tr > :first-child{width:34px}
   td.live{background:rgba(255,203,71,.14);font-weight:700;color:var(--gold)}
+  /* a run of rides, the dice handed back and forth: each ride numbered by its 🎠 (see rideTrail) */
+  td .rn{font-size:.72em;font-weight:800;color:var(--gold)}
   /* a turn re-entered after an undo as something different: tinted, with a corner turned
      down, the way a bowling alley marks a frame somebody corrected */
   #grid td.fixed, #rgrid td.fixed{--fix:var(--blue);--fixwash:rgba(79,179,232,.22);cursor:help;color:var(--fix);font-weight:700;
@@ -1960,6 +1962,7 @@
     font-family:var(--figures);color:var(--plum);font-variant-numeric:lining-nums tabular-nums}
   html.velvet td.turnno{background:var(--pearl);color:var(--mauve);font-family:var(--font)}
   html.velvet td.live{background:var(--hi);color:var(--rose)}
+  html.velvet td .rn{color:var(--gilt)}
   html.velvet tr.thisrow td.turnno{background:var(--btn);color:var(--btn-ink)}
   /* a farkle is written in: what it cost if anything, else the word */
   html.velvet td.farkle{font-size:0;color:var(--crimson)}
@@ -4087,6 +4090,27 @@ const PANES = {
   review: {root:'#review', grid:'#rgrid', box:'#rchartbox', title:'#rcharttitle', note:'#rchartnote', recap:'#rrecap', upTo:0, g:() => OLD}
 };
 const wrapOf = p => document.querySelector(p.root + ' .gridwrap');
+// Three or more rides in a row — the dice handed back and forth, each player picking up the last
+// one's bank — and each ride's 🎠 on the sheet gets its number in the run, 1, 2, 3… A ride can only
+// ever pick up the turn just before it (a farkle leaves nothing on the table), so a run of ridden
+// turns in playing order is one unbroken chain. The turn being played counts once it's picked
+// something up, so the count goes up as it happens. Keyed by "row,player", the ride's number.
+const RIDE_RUN = 3;
+function rideTrail(g){
+  const seq = [], out = {}, rows = Math.max(0, ...g.players.map(p => p.turns.length));
+  for(let r = 0; r <= rows; r++) g.players.forEach((p, i) => {
+    if(r < p.turns.length) seq.push({at: `${r},${i}`, rode: !!(p.rode && p.rode[r])});
+    else if(!g.over && i === g.cur && r === p.turns.length) seq.push({at: `${r},${i}`, rode: !!g.riding});
+  });
+  for(let s = 0; s < seq.length; s++){
+    if(!seq[s].rode) continue;
+    let e = s;
+    while(e + 1 < seq.length && seq[e + 1].rode) e++;
+    if(e - s + 1 >= RIDE_RUN) for(let k = s; k <= e; k++) out[seq[k].at] = k - s + 1;
+    s = e;
+  }
+  return out;
+}
 // `full`: the whole sheet's on show, as it is at the end of a game and over the graph mid-game
 function sheetHTML(g, full){
   const curRow = g.players[g.cur].turns.length;
@@ -4118,19 +4142,22 @@ function sheetHTML(g, full){
             <span class="ptrack"><span class="pbar" style="width:${pct.toFixed(1)}%"></span></span></th>`;
   });
   h += '</tr></thead><tbody>';
+  const trail = rideTrail(g);
   for(let r=0; r<rows; r++){
     h += `<tr class="${r===curRow && !g.over ? 'thisrow':''}"><td class="turnno">${r+1}</td>`;
     g.players.forEach((p,i)=>{
       if(r < p.turns.length){
-        const v = p.turns[r], rode = p.rode && p.rode[r] ? ' 🎠' : '';
+        const v = p.turns[r], run = trail[`${r},${i}`];
+        const rode = run ? `<small class="rn"> 🎠${run}</small>` : p.rode && p.rode[r] ? '<small> 🎠</small>' : '';
         const lost = (p.lost && p.lost[r]) || 0;
         const cell = v === 0 ? '<span class="sk">💀</span>' + (lost ? `<span class="lost">${fmt(lost)}</span>` : '') : fmt(v);
         const first = p.fixed ? p.fixed[r] : null, fixed = first != null;
         h += `<td class="${v===0 ? 'farkle':''}${fixed ? ' fixed' : ''}"` +
              (fixed ? ` data-was="${first}" title="Changed after an undo — first entered as ${first ? fmt(first) : 'a farkle'}"` : '') +
-             `>${cell}<small>${rode}</small></td>`;
+             `>${cell}${rode}</td>`;
       } else if(i===g.cur && r===curRow && !g.over){
-        h += `<td class="live${g.riding ? ' riding':''}">${g.pot ? fmt(g.pot) : '—'}</td>`;
+        const run = trail[`${r},${i}`];
+        h += `<td class="live${g.riding ? ' riding':''}">${g.pot ? fmt(g.pot) : '—'}${run ? `<small class="rn"> 🎠${run}</small>` : ''}</td>`;
       } else h += '<td></td>';
     });
     h += '</tr>';
@@ -4455,35 +4482,84 @@ function paintChart(box, g, upTo){
     });
   });
 
-  // the big rolls, ringed where they happened and named where there's room. A ring on a
-  // farkled turn is dashed: that one was rolled and then thrown away.
+  // The highlights: the three biggest rolls on show, each ringed on its turn with a callout close
+  // by, the name over the points — a name a line for a turn of several — and a short line between. A ring on a farkled turn is dashed
+  // (that one was rolled and then thrown away), and a turn with more than one big roll in it gets a
+  // second ring around the first. The rest of the big rolls go unmarked, but the count under the
+  // graph still has them all.
   const bigList = [];
   g.players.forEach((p, i) => {
-    const r = runs[i], c = inkFor(p.color);
+    const r = runs[i];
     (p.big || []).forEach((b, k) => {
       const t = k + 1;
-      if(!b || t >= r.length) return;
-      const x = X(t), y = Y(r[t]), gone = p.turns[k] === 0;
-      s += `<circle class="bigring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="none" stroke="${c}" stroke-width="2"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
-      bigList.push({b, x, y, c, gone});
+      if(b && t < r.length) bigList.push({b, t, x: X(t), y: Y(r[t]), c: inkFor(p.color), gone: p.turns[k] === 0,
+                                          rad: (b.n || 1) > 1 ? 12 : 8});
     });
   });
-  const bigs = bigList.length;
-  // the biggest get their names first; each tries above, below, then off to either side,
-  // and goes without a name rather than sit on top of another one
-  const tags = [];
-  const clash = o => tags.some(q => o.x < q.x + q.w && q.x < o.x + o.w && o.y < q.y + q.h && q.y < o.y + o.h);
-  bigList.sort((a, z) => z.b.pts - a.b.pts).forEach(({b, x, y, c, gone}) => {
-    const tw = b.lab.length * 6 + 12, th = 17;
-    const at = (dx, ly) => ({x: Math.max(padL, Math.min(padL + w - tw, x - tw / 2 + dx)), y: ly, w: tw, h: th});
-    const box = [at(0, y - 12 - th), at(0, y + 12), at(tw / 2 + 6, y - 12 - th), at(-tw / 2 - 6, y - 12 - th),
-                 at(tw / 2 + 6, y + 12), at(-tw / 2 - 6, y + 12)]
-      .find(o => o.y >= padT && o.y + th <= padT + h && !clash(o));
-    if(!box) return;
-    tags.push(box);
-    s += `<rect class="bigtag" x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${tw}" height="${th}" rx="5" fill="rgba(6,14,11,.85)" stroke="${c}" stroke-width="1"/>`
-       + `<text class="bigtxt" x="${(box.x + tw / 2).toFixed(1)}" y="${(box.y + th / 2 + .5).toFixed(1)}" fill="${c}" font-size="10.5" font-weight="700" text-anchor="middle" dominant-baseline="middle"${gone ? ' opacity=".7"' : ''}>${esc(b.lab)}</text>`;
-  });
+  const bigs = bigList.reduce((a, o) => a + (o.b.n || 1), 0);
+  const hl = bigList.sort((a, z) => z.b.pts - a.b.pts || a.t - z.t).slice(0, 3);
+  if(hl.length){
+    const meet = (a, q) => a.x < q.x + q.w && q.x < a.x + a.w && a.y < q.y + q.h && q.y < a.y + a.h;
+    // does a stretch of someone's line pass through this box (Liang–Barsky)
+    const cuts = (o, x1, y1, x2, y2) => {
+      let t0 = 0, t1 = 1;
+      const dx = x2 - x1, dy = y2 - y1;
+      for(const [p, q] of [[-dx, x1 - o.x], [dx, o.x + o.w - x1], [-dy, y1 - o.y], [dy, o.y + o.h - y1]]){
+        if(p === 0){ if(q < 0) return false; continue; }
+        const r = q / p;
+        if(p < 0){ if(r > t1) return false; t0 = Math.max(t0, r); }
+        else { if(r < t0) return false; t1 = Math.min(t1, r); }
+      }
+      return true;
+    };
+    const segs = runs.flatMap(r => r.slice(1).map((v, t) => [X(t), Y(r[t]), X(t + 1), Y(v)]));
+    // what a callout mustn't sit on: the rings, the target's label, and the callouts placed before it
+    const taken = hl.map(o => ({x: o.x - o.rad - 2, y: o.y - o.rad - 2, w: o.rad * 2 + 4, h: o.rad * 2 + 4}));
+    if(g.target <= top){
+      const gy = Math.max(padT + 9, Y(g.target) - 4);
+      taken.push({x: padL + 2, y: gy - 12, w: tw(`🎯 ${fmt(g.target)}`, 10) + 6, h: 16});
+    }
+    const fit = (t, room) => { if(tw(t, 10) <= room) return t; while(t && tw(t + '…', 10) > room) t = t.slice(0, -1); return t.trimEnd() + '…'; };
+    const most = Math.max(100, Math.min(170, w * .45));
+    // up and to the left first, where a line that's climbing leaves room, then below and to the
+    // right, then the other ways round; near before far. Of the places that are free, the one
+    // that covers the fewest stretches of line wins.
+    const ways = [[-1, -1], [1, 1], [-1, 0], [0, -1], [1, 0], [0, 1], [1, -1], [-1, 1]];
+    hl.forEach(o => {
+      o.pts = fmt(o.b.pts);
+      o.names = (o.b.rolls || [o.b.lab]).map(t => fit(t, most - 14));
+      const bw = Math.ceil(Math.max(...o.names.map(t => tw(t, 10)), tw(o.pts, 12)) + 14), bh = 19 + 12 * o.names.length;
+      let best = null;
+      [1, 2.2].forEach((far, f) => ways.forEach(([dx, dy], k) => {
+        const gap = (o.rad + 7) * far * (dx && dy ? .7 : 1);
+        const bx = dx < 0 ? o.x - gap - bw : dx > 0 ? o.x + gap : o.x - bw / 2;
+        const by = dy < 0 ? o.y - gap - bh : dy > 0 ? o.y + gap : o.y - bh / 2;
+        const box = {x: Math.max(padL + 2, Math.min(padL + w - bw - 4, bx)), y: Math.max(padT + 2, Math.min(padT + h - bh - 2, by)), w: bw, h: bh};
+        if(taken.some(q => meet(box, q))) return;
+        const pad = {x: box.x - 2, y: box.y - 2, w: bw + 4, h: bh + 4};
+        const cost = segs.filter(sg => cuts(pad, ...sg)).length * 10 + f * 8 + k;
+        if(!best || cost < best.cost) best = {...box, cost};
+      }));
+      if(best){ o.box = best; taken.push(best); }
+    });
+    hl.forEach(({x, y, c, gone, rad, box}) => {
+      if(!box) return;
+      const ax = Math.max(box.x, Math.min(box.x + box.w, x)), ay = Math.max(box.y, Math.min(box.y + box.h, y));
+      const d = Math.hypot(x - ax, y - ay);
+      if(d > rad + 2) s += `<line class="bigline" x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${(x - (x - ax) / d * (rad + 1)).toFixed(1)}" y2="${(y - (y - ay) / d * (rad + 1)).toFixed(1)}" stroke="${c}" stroke-width="1.5" opacity=".8"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
+    });
+    hl.forEach(({x, y, c, gone, rad, b}) => {
+      const ring = (r, sw) => `<circle class="bigring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="none" stroke="${c}" stroke-width="${sw}"${gone ? ' stroke-dasharray="3 2.5"' : ''}/>`;
+      s += ring(8, 2) + (rad > 8 ? ring(12, 1.5) : '');
+    });
+    hl.forEach(({c, gone, names, pts, box}) => {
+      if(!box) return;
+      const cx = (box.x + box.w / 2).toFixed(1), dim = gone ? ' opacity=".7"' : '';
+      s += `<rect class="bigtag" x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${box.w}" height="${box.h}" rx="6" fill="rgba(6,14,11,.85)" stroke="${c}" stroke-width="1"/>`
+         + names.map((t, k) => `<text class="bigtxt" x="${cx}" y="${(box.y + 10.5 + 12 * k).toFixed(1)}" fill="${c}" font-size="10" font-weight="700" fill-opacity=".85" text-anchor="middle" dominant-baseline="middle"${dim}>${esc(t)}</text>`).join('')
+         + `<text class="bigtxt" x="${cx}" y="${(box.y + box.h - 9).toFixed(1)}" fill="${c}" font-size="12" font-weight="800" text-anchor="middle" dominant-baseline="middle"${dim}>${pts}</text>`;
+    });
+  }
 
   // Everyone's pill rides the end of their line. When two come close they stack, in the order of
   // their scores and no further from their lines than they have to be, and when one player passes
@@ -4685,20 +4761,31 @@ const popping = p => {
 })());
 
 /* ---------- turn actions ---------- */
-// Alongside each turn's score the sheet keeps what a farkle threw away and the turn's biggest
-// single roll, if it was a big one (the graph rings those). Games saved before this have no
-// such record, so the list is padded to line up with the turns before it's added to.
+// Alongside each turn's score the sheet keeps what a farkle threw away and the turn's big rolls,
+// if it had any (the graph rings those). More than one — hot dice, and another straight off the
+// fresh six — and they're named together in the order they came, "Straight 1-6 + Three pairs",
+// with the same one twice as "Three pairs ×2", their points added up, `n` saying how many and
+// `rolls` keeping the names apart (one of them is "4 of a kind + pair", so the joined name can't
+// be split back up). Games saved before this have no such record, or one roll's worth, so the
+// list is padded to line up with the turns before it's added to.
 const BIG_ROLL = 1000;
+function bigOf(tape){
+  const bigs = tape.filter(x => !x.ride && x.pts >= BIG_ROLL);
+  if(!bigs.length) return null;
+  const seen = [];
+  bigs.forEach(x => { const s = seen.find(q => q.lab === x.lab); if(s) s.k++; else seen.push({lab: x.lab, k: 1}); });
+  const rolls = seen.map(q => q.k > 1 ? `${q.lab} ×${q.k}` : q.lab);
+  return {lab: rolls.join(' + '), pts: bigs.reduce((a, x) => a + x.pts, 0), n: bigs.length,
+          ...(rolls.length > 1 ? {rolls} : {})};
+}
 function noteTurn(p, lost){
-  const own = G.tape.filter(x => !x.ride && x.pts > 0);
-  const top = own.reduce((a, x) => (!a || x.pts > a.pts) ? x : a, null);
   const rec = (k, v) => {
     const a = p[k] || (p[k] = []);
     while(a.length < p.turns.length - 1) a.push(null);
     a.push(v);
   };
   rec('lost', lost);
-  rec('big', top && top.pts >= BIG_ROLL ? {lab: top.lab, pts: top.pts} : null);
+  rec('big', bigOf(G.tape));
   // re-entered after an undo as something other than it first was: a corrected frame
   const i = G.players.indexOf(p), k = p.turns.length - 1;
   const first = G.was && G.was[i] ? G.was[i][k] : null;

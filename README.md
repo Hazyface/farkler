@@ -232,7 +232,10 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
 ### The rest of the game
 
 - **Let it ride** — when someone banks, the next player can pick up their total and keep rolling
-  with the dice left on the table. Score and it's theirs; farkle and it's gone.
+  with the dice left on the table. Score and it's theirs; farkle and it's gone. A ridden turn has a
+  🎠 by it on the sheet, and three or more in a row, the dice going back and forth, are numbered
+  🎠1, 🎠2, 🎠3… in the order they came, whether they banked or farkled. The count goes up as it
+  happens, the turn being ridden included.
 - **Finishing** — first past the target starts the last lap. Everyone else gets one turn to take
   the lead, and each column shows exactly what they need. Take the lead and the lap resets around
   you. A full lap with nobody passing the leader ends it.
@@ -243,7 +246,14 @@ Nothing shows until a key is actually pressed, so a tablet is never told about a
   the record that was there to beat. A **📊 Stats** button beside them opens the stats.
 - **How it played out** — under the final scoresheet, the whole game as one graph: a line per
   player climbing turn by turn, the target as a dashed finish line, hollow dots where somebody
-  farkled, and a count of how many times the lead actually changed hands.
+  farkled, and a count of how many times the lead actually changed hands. The highlights — the three
+  biggest rolls on show, 1,000 or more — are ringed on their turns (dashed if the turn then
+  farkled), each with a callout close by, the name over the points and a short line between, put
+  wherever it covers the least of anyone's line. A turn with more than one big roll, hot dice and
+  another big six off the fresh dice, is one highlight for the lot, a line for each ("Straight 1-6",
+  "Three pairs", or the same one twice as "Three pairs ×2") over their points added up, and a
+  second ring. Rewound, the highlights are the
+  ones up to that turn.
   The line standing at the right is the end of the timeline, and it never moves: drag it left (from
   anywhere on the graph) and the game rewinds. Go back to turn 10 and the graph is the one you'd have
   seen after the 10th, filling the same room, the scores at the top of the columns the ones they had
