@@ -471,6 +471,46 @@
   .sbtn.plus{font-family:var(--display);font-size:34px;font-weight:700;color:var(--blue);
              padding:0;min-height:52px;line-height:1}
   .seclab{color:var(--muted);font-size:11px;margin:2px 4px 6px;letter-spacing:.14em;text-transform:uppercase}
+  /* ---- bonuses: asleep, greyed out, until their switch is held ---- */
+  .gbonus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:0}
+  .bonus{position:relative;display:flex;min-width:0;min-height:0;container-type:inline-size}
+  .bonus > .sbtn{flex:1 1 auto;width:100%;min-width:0}
+  .sbtn.bon{background:#332d1c;border-color:rgba(255,203,71,.3)}
+  .sbtn.bon .pts{color:var(--gold)}
+  .sbtn.bon .lab .sub{display:block;font-size:.78em;font-weight:500;color:var(--muted);white-space:nowrap}
+  .bonus:not(.on) > .sbtn.bon{opacity:.5;filter:grayscale(1)}
+  /* a narrow tile (a phone held upright) has no corner to spare beside its points, so the switch
+     gets a band of its own underneath them */
+  @container (max-width:169.98px){
+    .bonus > .sbtn.bon{padding-bottom:29px}
+    .bsw{left:50%;right:auto;margin-left:-16px}
+  }
+  /* a tile with room to spare lies down on one line — the dice, the name, the points, the switch
+     at the end — so the row stays thin and the rest of the pad keeps its size */
+  @container (min-width:250px){
+    .bonus > .sbtn.bon{flex-direction:row;justify-content:center;gap:.6em;padding:3px 48px 3px 8px;min-height:0}
+    .padright .gbonus .sbtn.bon .face{font-size:min(4.8cqi, 24px)}
+    .padright .gbonus .sbtn.bon .pts{font-size:min(6cqi, 24px)}
+    .sbtn.bon .lab{text-align:left;line-height:1.1}
+    .bsw{top:50%;bottom:auto;margin-top:-9px;right:11px}
+  }
+  .bonus:not(.on) > .sbtn.bon:active{transform:none;box-shadow:0 4px 0 var(--drop)}
+  /* awake: lit up in gold, so it's plain which one is live */
+  .bonus.on > .sbtn.bon{border-color:var(--gold);
+    box-shadow:0 4px 0 var(--drop), 0 0 0 2px var(--gold), 0 0 22px rgba(255,203,71,.32)}
+  /* the switch: small to look at, a thumb's width to press. It sits in the corner beside the
+     points, and stays in full colour while its button is greyed */
+  .bsw{position:absolute;right:8px;bottom:7px;z-index:1;width:32px;height:18px;padding:0;border-radius:10px;
+       background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 2px rgba(0,0,0,.35);
+       touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
+  .bsw::before{content:"";position:absolute;inset:-6px -10px}
+  .bsw .knob{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;
+             background:#dfe5e1;box-shadow:0 1px 2px rgba(0,0,0,.5);transition:left .15s ease, background .15s}
+  /* held: the knob creeps across for as long as the hold takes, and snaps back if you let go */
+  .bonus.holding .bsw{border-color:var(--gold)}
+  .bonus.holding .bsw .knob{left:16px;transition:left .6s linear}
+  .bonus.on .bsw{background:var(--gold);border-color:var(--gold)}
+  .bonus.on .bsw .knob{left:16px;background:#fff}
   /* the same buttons on the setup screen, as a chart rather than a keypad: nothing to press,
      nothing to tab through, and the singles come down to the size of everything else */
   .scoreref{margin-top:14px;pointer-events:none}
@@ -506,7 +546,8 @@
     .gtri .sbtn,.gkind .sbtn{padding:6px 3px 4px;min-height:0;gap:3px}
     .gtri .sbtn .face{font-size:21px}
     .gkind .sbtn .face{font-size:24px}
-    .gspec .sbtn .face{font-size:19px}
+    .gspec .sbtn .face, .gbonus .sbtn .face{font-size:19px}
+    .gbonus{gap:6px}
   }
 
   /* dice art */
@@ -521,10 +562,11 @@
   /* the straight: all six dice, a size down so the row fits a button */
   .face.run{gap:.05em}
   .face.run .die{width:.8em;height:.8em}
+  /* two triplets, four and a pair: each group's dice together, a gap between the groups */
+  .face.sets{gap:.24em}
+  .face.sets .set{display:flex;gap:.05em}
   /* emoji spelled out (👯 👯 👯): kept tight so it fits beside its label */
   .face.wide .emo{font-size:.82em;word-spacing:.12em;white-space:nowrap}
-  /* four of a kind: two pairs drawn shoulder to shoulder, so they read as one group of four */
-  .face.wide .pack{letter-spacing:-.28em;padding-right:.28em}
 
   @media (min-width:740px){
     /* wide window: singles stand tall on the left, everything else packs beside them — no scrolling */
@@ -589,6 +631,9 @@
     .padright .gtri .sbtn .face{font-size:calc(var(--k) * min(4.4vw, 2.95vh, 42px))}
     .padright .gkind .sbtn .face{font-size:calc(var(--k) * min(4.8vw, 3.2vh, 46px))}
     .padright .gspec .sbtn .face{font-size:calc(var(--k) * min(3.25vw, 2.15vh, 31px))}
+    /* the bonus row stands on its content, so it's kept a touch tighter than the rest */
+    .padright .gbonus .sbtn{gap:calc(var(--k) * min(3px, .3vh))}
+    .padright .gbonus .sbtn .face{font-size:calc(var(--k) * min(2.9vw, 1.9vh, 27px))}
     .padright .sbtn .lab{font-size:calc(var(--k) * min(1.95vw, 1.3vh, 18px))}
     .padright .sbtn .pts{font-size:calc(var(--k) * min(2.5vw, 1.65vh, 24px));line-height:1.05}
     .padright .sbtn.plus{font-size:calc(var(--k) * 48px);min-height:0}
@@ -605,12 +650,16 @@
     .padleft .sbtn.huge{padding:4px;gap:4px}
     .sbtn.huge .face{font-size:min(8.6vw,13vh,130px)}
     .sbtn.huge .pts{font-size:min(3vw,5vh,40px)}
-    .padright .sbtn{padding:1px 4px;gap:calc(var(--k-wide) * min(5px, .6vh))}
-    .padright .gtri .sbtn .face{font-size:calc(var(--k-wide) * min(3.35vw, 6vh, 52px))}
-    .padright .gkind .sbtn .face{font-size:calc(var(--k-wide) * min(4.6vw, 6.2vh, 62px))}
-    .padright .gspec .sbtn .face{font-size:calc(var(--k-wide) * min(2.5vw, 4vh, 36px))}
-    .padright .sbtn .lab{font-size:calc(var(--k-wide) * min(1.4vw, 2.2vh, 20px))}
-    .padright .sbtn .pts{font-size:calc(var(--k-wide) * min(2vw, 3.1vh, 28px));line-height:1.05}
+    /* what the sizes below go by instead of a plain vh: the same from 850px tall up, easing down
+       to three quarters of it by 700px and staying there, so a short laptop window has room for
+       the bonus row without the pad growing a scrollbar */
+    .padright{--h:clamp(.75vh, 2.1667vh - 9.92px, 1vh)}
+    .padright .sbtn{padding:1px 4px;gap:calc(var(--k-wide) * min(5px, .6 * var(--h)))}
+    .padright .gtri .sbtn .face{font-size:calc(var(--k-wide) * min(3.35vw, 6 * var(--h), 52px))}
+    .padright .gkind .sbtn .face{font-size:calc(var(--k-wide) * min(4.6vw, 6.2 * var(--h), 62px))}
+    .padright .gspec .sbtn .face, .padright .gbonus .sbtn .face{font-size:calc(var(--k-wide) * min(2.5vw, 4 * var(--h), 36px))}
+    .padright .sbtn .lab{font-size:calc(var(--k-wide) * min(1.4vw, 2.2 * var(--h), 20px))}
+    .padright .sbtn .pts{font-size:calc(var(--k-wide) * min(2vw, 3.1 * var(--h), 28px));line-height:1.05}
     .padright .sbtn.plus{font-size:calc(var(--k-wide) * 44px);min-height:0}
   }
 
@@ -1330,12 +1379,18 @@
     #game .sbtn.huge .pts{font-size:17px}
     #game .padright{display:grid;overflow:hidden;min-height:0;grid-template-rows:var(--rows)}
     #game .padright .seclab{margin:0 3px 2px;font-size:10px;line-height:1.1}
-    #game .gtri, #game .gkind, #game .gspec{gap:4px;margin:0 0 3px;grid-auto-rows:minmax(0,1fr);min-height:0}
+    #game .gtri, #game .gkind, #game .gspec, #game .gbonus{gap:4px;margin:0 0 3px;grid-auto-rows:minmax(0,1fr);min-height:0}
     #game .padright .sbtn{padding:2px 3px;gap:1px;overflow:hidden;min-height:0;border-radius:10px}
     #game .padright .gtri .sbtn .face, #game .padright .gkind .sbtn .face{font-size:17px}
     #game .padright .sbtn .face{font-size:15px}
     #game .padright .sbtn .lab{font-size:10px;line-height:1.05}
     #game .padright .sbtn .pts{font-size:12px;line-height:1.05}
+    /* the bonuses go by their dice — six 1s, six 5s, a run of five say it — and the points,
+       with the switch alongside rather than underneath */
+    #game .padright .gbonus .sbtn .face{font-size:13px}
+    #game .padright .gbonus .sbtn .lab{display:none}
+    #game .bonus > .sbtn.bon{flex-direction:column;padding:2px 42px 2px 4px}
+    #game .bsw{top:50%;bottom:auto;margin-top:-9px;left:auto;margin-left:0;right:6px}
   }
   /* the shortest of them: the special rolls go by their names alone */
   @media (orientation:landscape) and (max-height:360px){
@@ -1758,6 +1813,10 @@
   html.feltlook.light .gtri .sbtn{background:#e4f5f3;border-color:rgba(19,143,136,.3)}
   html.feltlook.light .gtri .sbtn .pts{color:#0f8079}
   html.feltlook.light .gkind .sbtn{background:#fbf0e1;border-color:rgba(196,106,0,.3)}
+  html.feltlook.light .sbtn.bon{background:#fbf3da;border-color:rgba(180,123,0,.3)}
+  html.feltlook.light .bsw{background:rgba(20,45,33,.16);border-color:rgba(20,45,33,.3)}
+  html.feltlook.light .bsw .knob{background:#fff}
+  html.feltlook.light .bonus.on .bsw{background:var(--gold);border-color:var(--gold)}
   html.feltlook.light .gkind .sbtn .pts{color:#b35f00}
   html.feltlook.light .sbtn.spec{background:#f0ebfc;border-color:rgba(106,79,208,.25)}
   html.feltlook.light .sbtn.cust{background:#e6f1fa;border-color:rgba(29,118,184,.25)}
@@ -2414,8 +2473,16 @@
       <ul>
         <li>Straight 1-2-3-4-5-6 = 1500</li>
         <li>Three pairs = 1500</li>
-        <li>Two triplets = 2500</li>
         <li>Four of a kind + a pair = 1500</li>
+        <li>Two triplets = 2500</li>
+      </ul>
+      <h3>Bonuses</h3>
+      <ul>
+        <li>Small straight, five in a row = 250 (it takes the place of its 1 and 5)</li>
+        <li>All 6 Same, rolled the hard way: all six dice end up 1s, or all 5s, set aside a few at a
+            time = 500 for the 1s · 250 for the 5s, on top of what they already scored</li>
+        <li>On the keypad these stay greyed out so a stray tap can't score one. Hold the little
+            switch on a bonus to wake it, then tap it — it nods off again after a few seconds.</li>
       </ul>
       <h3>The turn</h3>
       <ul>
@@ -3457,13 +3524,16 @@ function diceSprite(){
 function faceCls(ic){
   if(!ic) return '';
   if(ic.run) return ' spread run';
+  if(ic.sets) return ' spread run sets';
   if(ic.wide) return ' wide';
   return ic.mult && ic.mult <= 3 ? ' spread' : '';
 }
 function iconHTML(ic, spread){
   if(!ic) return '<span class="emo">🎲</span>';
   if(typeof ic === 'string') return `<span class="emo">${ic}</span>`;   // games saved before the dice art
-  if(spread && ic.run) return ic.run.map(n => `<svg class="die"><use href="#die-${n}"/></svg>`).join('');
+  const dice = list => list.map(n => `<svg class="die"><use href="#die-${n}"/></svg>`).join('');
+  if(spread && ic.run) return dice(ic.run);
+  if(spread && ic.sets) return ic.sets.map(set => `<span class="set">${dice(set)}</span>`).join('');
   if(ic.emoji) return `<span class="emo">${spread && ic.wide ? ic.wide : ic.emoji}</span>`;
   const die = `<svg class="die"><use href="#die-${ic.die}"/></svg>`;
   if(spread && ic.mult && ic.mult <= 3) return die.repeat(ic.mult);
@@ -3487,12 +3557,26 @@ const KINDS = [
   {id:'k6', lab:'6 of a kind', pts:3000, dice:6, icon:{die:'x', mult:6}}
 ];
 const SPECIALS = [
-  // on the keypad each draws what it is (run: the six dice; wide: the parts, joined by +); the
-  // tally keeps the single emoji, where a tag has to stay small
+  // on the keypad each draws what it is (run: the six dice; sets: the dice in their groups, a
+  // gap between; wide: the parts, joined by +); the tally keeps the single emoji, where a tag
+  // has to stay small. The faces in a set are only an example — any four and any two will do.
   {id:'straight', lab:'Straight 1-6',      pts:1500, dice:6, icon:{emoji:'➡️', run:[1,2,3,4,5,6]}},
   {id:'pairs',    lab:'Three pairs',       pts:1500, dice:6, icon:{emoji:'👯', wide:'👯+👯+👯'}},
-  {id:'triplets', lab:'Two triplets',      pts:2500, dice:6, icon:{emoji:'🎰', wide:'🎰+🎰'}},
-  {id:'fourpair', lab:'4 of a kind + pair',pts:1500, dice:6, icon:{emoji:'🃏', wide:'<span class="pack">👯👯</span>+👯'}}
+  {id:'fourpair', lab:'4 of a kind + pair',pts:1500, dice:6, icon:{emoji:'🃏', sets:[[4,4,4,4],[2,2]]}},
+  {id:'triplets', lab:'Two triplets',      pts:2500, dice:6, icon:{emoji:'🎰', sets:[[3,3,3],[6,6,6]]}}
+];
+/* Bonuses: what some tables pay out beyond the usual chart. They're rare enough, and a stray
+   tap on one costs enough, that each sits greyed out behind its own little switch: hold the
+   switch and the button wakes up for a few seconds, long enough to tap it and no longer.
+   The small straight is the roll itself (five dice, in place of its 1 and 5). All 6 Same is on
+   top of what the dice already scored: six 1s, or six 5s, set aside a few at a time over one
+   roll of the six — so it uses no dice of its own. */
+const BONUSES = [
+  {id:'small', lab:'Small straight', full:'Small straight', pts:250, dice:5, icon:{emoji:'🪜', run:[1,2,3,4,5]}},
+  {id:'hard1', lab:'All 6 Same', sub:'(rolled the hard way)', full:'All 6 Same 1s (rolled the hard way)', pts:500, dice:0,
+   icon:{die:1, mult:6, run:[1,1,1,1,1,1]}},
+  {id:'hard5', lab:'All 6 Same', sub:'(rolled the hard way)', full:'All 6 Same 5s (rolled the hard way)', pts:250, dice:0,
+   icon:{die:5, mult:6, run:[5,5,5,5,5,5]}}
 ];
 
 /* =======================================================================
@@ -3919,8 +4003,9 @@ function paintDiceLeft(){
   const left = diceLeft();
   document.querySelectorAll('#pad .sbtn[data-dice]').forEach(b => {
     const no = +b.dataset.dice > left;
+    const asleep = b.classList.contains('bon') && !b.parentNode.classList.contains('on');
     b.classList.toggle('nodice', no);
-    b.setAttribute('aria-disabled', no ? 'true' : 'false');
+    b.setAttribute('aria-disabled', no || asleep ? 'true' : 'false');
   });
 }
 function buildPad(){
@@ -3957,18 +4042,26 @@ function buildPad(){
   gs.append(custom);
   right.append(gs);
 
+  // the bonuses, in a short row of their own at the foot of the pad, each behind its switch
+  right.append(el('div','seclab','BONUSES · hold the switch'));
+  const gb = el('div','gbonus');
+  BONUSES.forEach(s => gb.append(mkBonus(s)));
+  right.append(gb);
+
   // weight each section by how many rows of buttons it holds, so every button ends up the same
   // height rather than a one-row section stretching to match a two-row one (wide layout only)
-  // three across, or with an iPad on its side six, three, and as many specials as there are up to six
-  const rowsOf = (n, across = 3) => Math.ceil(n / across), specs = gs.children.length;
+  // three across, or with an iPad on its side six, three, and as many specials as there are up to six.
+  // The bonus row gets used once in a blue moon, so it takes only the height its tiles need and
+  // the rest share what's left; for shrinking what's on the buttons it counts as most of a row.
+  const rowsOf = (n, across = 3) => Math.ceil(n / across), specs = gs.children.length, BON = .6;
   const across = specs <= 6 ? specs : Math.ceil(specs / Math.ceil(specs / 6));
-  const rows = (...n) => n.map(r => `auto minmax(min-content,${r}fr)`).join(' ');
+  const rows = (...n) => n.map(r => `auto minmax(min-content,${r}fr)`).join(' ') + ' auto auto';
   right.style.setProperty('--rows', rows(rowsOf(TRIPLES.length), rowsOf(KINDS.length), rowsOf(specs)));
   right.style.setProperty('--rows-wide', rows(1, 1, rowsOf(specs, across)));
   right.style.setProperty('--spec-cols', across);
   // a table with a lot of house rules needs more rows, so what's on the buttons comes down to make room
-  right.style.setProperty('--k', Math.min(1, Math.pow(5 / (rowsOf(TRIPLES.length) + rowsOf(KINDS.length) + rowsOf(specs)), 1.5)).toFixed(3));
-  right.style.setProperty('--k-wide', Math.min(1, Math.pow(3 / (2 + rowsOf(specs, across)), 1.5)).toFixed(3));
+  right.style.setProperty('--k', Math.min(1, Math.pow((5 + BON) / (rowsOf(TRIPLES.length) + rowsOf(KINDS.length) + rowsOf(specs) + BON), 1.5)).toFixed(3));
+  right.style.setProperty('--k-wide', Math.min(1, Math.pow((3 + BON) / (2 + rowsOf(specs, across) + BON), 1.5)).toFixed(3));
 
   pad.append(right);
 }
@@ -3999,6 +4092,15 @@ function buildScoreRef(){
   houseRules.forEach(r => gs.append(
     tile({icon:{emoji:'🏠'}, lab:r.name, pts:r.pts}, 'house')));
   box.append(gs);
+  // and the bonuses as the keypad has them: greyed, each with its switch
+  box.append(el('div','seclab','BONUSES · hold the switch'));
+  const gb = el('div','gbonus');
+  BONUSES.forEach(s => {
+    const w = el('div','bonus');
+    w.append(el('div','sbtn bon', bonusFace(s)), el('div','bsw','<span class="knob"></span>'));
+    gb.append(w);
+  });
+  box.append(gb);
 }
 function mkBtn(s, cls, hideLab){
   const b = el('button', 'sbtn' + (cls ? ' '+cls : ''),
@@ -4009,6 +4111,86 @@ function mkBtn(s, cls, hideLab){
   b.dataset.dice = s.dice || 0;
   b.onclick = () => keypadScore(b, s);
   return b;
+}
+/* ---------- bonuses: a button you have to switch on first ---------- */
+/* Greyed out and deaf until its switch is held down for a moment. Let go early and nothing
+   happens; hold it through and the button lights for a few seconds, then goes back to sleep
+   on its own. Tap it while it's lit and it scores, and goes straight back to sleep. A tap on
+   the sleeping button scores nothing — it points you at the switch. The switch and the button
+   are siblings, not one inside the other: a button can't hold a button. */
+const BONUS_HOLD = 600, BONUS_AWAKE = 6000;
+function bonusFace(s){
+  return `<div class="face${faceCls(s.icon)}">${iconHTML(s.icon, true)}</div>` +
+    `<div class="lab">${esc(s.lab)}${s.sub ? `<span class="sub">${esc(s.sub)}</span>` : ''}</div>` +
+    `<div class="pts">+${fmt(s.pts)}</div>`;
+}
+function mkBonus(s){
+  const box = el('div', 'bonus');
+  const b = el('button', 'sbtn bon', bonusFace(s));
+  const sw = el('button', 'bsw', '<span class="knob"></span>');
+  b.title = s.full;
+  b.dataset.dice = s.dice || 0;
+  b.setAttribute('aria-disabled', 'true');
+  sw.setAttribute('role', 'switch');
+  sw.setAttribute('aria-checked', 'false');
+  sw.setAttribute('aria-label', `Hold to turn on ${s.full}`);
+  sw.title = 'Hold to turn on';
+  box.append(b, sw);
+
+  let holding = 0, sleeping = 0;
+  const awake = () => box.classList.contains('on');
+  const sleep = () => {
+    clearTimeout(sleeping);
+    box.classList.remove('on');
+    b.setAttribute('aria-disabled', 'true');
+    sw.setAttribute('aria-checked', 'false');
+  };
+  const wake = () => {
+    box.classList.remove('holding');
+    box.classList.add('on');
+    b.setAttribute('aria-disabled', b.classList.contains('nodice') ? 'true' : 'false');
+    sw.setAttribute('aria-checked', 'true');
+    S.tap();
+    if(navigator.vibrate) navigator.vibrate(15);
+    clearTimeout(sleeping);
+    sleeping = setTimeout(sleep, BONUS_AWAKE);
+  };
+  const press = e => {
+    if(e) e.preventDefault();
+    if(awake()){ sleep(); return; }          // switching it off needs no holding
+    if(holding) return;
+    box.classList.add('holding');
+    holding = setTimeout(() => { holding = 0; wake(); }, BONUS_HOLD);
+  };
+  const release = () => {
+    if(!holding) return;
+    clearTimeout(holding); holding = 0;
+    box.classList.remove('holding');
+  };
+  sw.addEventListener('pointerdown', e => { if(e.button === 0) { sw.setPointerCapture?.(e.pointerId); press(e); } });
+  sw.addEventListener('pointerup', release);
+  sw.addEventListener('pointercancel', release);
+  sw.addEventListener('lostpointercapture', release);
+  sw.addEventListener('contextmenu', e => e.preventDefault());   // a long press is the point, not a menu
+  // the keyboard holds it the same way: down starts it, up lets go
+  sw.addEventListener('keydown', e => {
+    if(e.key !== ' ' && e.key !== 'Enter') return;
+    e.preventDefault();
+    if(!e.repeat) press();
+  });
+  sw.addEventListener('keyup', e => { if(e.key === ' ' || e.key === 'Enter') release(); });
+  sw.onclick = e => e.preventDefault();      // the press and the hold have done all there is to do
+
+  b.onclick = () => {
+    if(!awake()){
+      S.nope(); bump(sw);
+      toast('Hold the switch to turn that one on');
+      return;
+    }
+    sleep();
+    keypadScore(b, {...s, lab: s.full});
+  };
+  return box;
 }
 /* ---------- house rules: name them once, keep them forever ---------- */
 function loadRules(){
