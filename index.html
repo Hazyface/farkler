@@ -561,6 +561,10 @@
     .gspec .sbtn .face, .gbonus .sbtn .face{font-size:19px}
     .gbonus{gap:6px}
   }
+  /* the narrowest phones: six dice to a button only fit a size down */
+  @media (max-width:359px){
+    .gspec .sbtn .face, .gbonus .sbtn .face{font-size:16px}
+  }
 
   /* dice art */
   .die{width:1.15em;height:1.15em;display:block;flex:0 0 auto;
@@ -574,11 +578,9 @@
   /* the straight: all six dice, a size down so the row fits a button */
   .face.run{gap:.05em}
   .face.run .die{width:.8em;height:.8em}
-  /* two triplets, four and a pair: each group's dice together, a gap between the groups */
+  /* three pairs, two triplets, four and a pair: each group's dice together, a gap between the groups */
   .face.sets{gap:.24em}
   .face.sets .set{display:flex;gap:.05em}
-  /* emoji spelled out (👯 👯 👯): kept tight so it fits beside its label */
-  .face.wide .emo{font-size:.82em;word-spacing:.12em;white-space:nowrap}
 
   @media (min-width:740px){
     /* wide window: singles stand tall on the left, everything else packs beside them — no scrolling */
@@ -3549,7 +3551,6 @@ function faceCls(ic){
   if(!ic) return '';
   if(ic.run) return ' spread run';
   if(ic.sets) return ' spread run sets';
-  if(ic.wide) return ' wide';
   return ic.mult && ic.mult <= 3 ? ' spread' : '';
 }
 function iconHTML(ic, spread){
@@ -3558,7 +3559,7 @@ function iconHTML(ic, spread){
   const dice = list => list.map(n => `<svg class="die"><use href="#die-${n}"/></svg>`).join('');
   if(spread && ic.run) return dice(ic.run);
   if(spread && ic.sets) return ic.sets.map(set => `<span class="set">${dice(set)}</span>`).join('');
-  if(ic.emoji) return `<span class="emo">${spread && ic.wide ? ic.wide : ic.emoji}</span>`;
+  if(ic.emoji) return `<span class="emo">${ic.emoji}</span>`;
   const die = `<svg class="die"><use href="#die-${ic.die}"/></svg>`;
   if(spread && ic.mult && ic.mult <= 3) return die.repeat(ic.mult);
   const m = ic.mult ? `<span class="mult">${ic.mult}×</span>` : '';
@@ -3582,10 +3583,10 @@ const KINDS = [
 ];
 const SPECIALS = [
   // on the keypad each draws what it is (run: the six dice; sets: the dice in their groups, a
-  // gap between; wide: the parts, joined by +); the tally keeps the single emoji, where a tag
-  // has to stay small. The faces in a set are only an example — any four and any two will do.
+  // gap between); the tally keeps the single emoji, where a tag has to stay small. The faces in
+  // a set are only an example — any four and any two will do.
   {id:'straight', lab:'Straight 1-6',      pts:1500, dice:6, icon:{emoji:'➡️', run:[1,2,3,4,5,6]}},
-  {id:'pairs',    lab:'Three pairs',       pts:1500, dice:6, icon:{emoji:'👯', wide:'👯+👯+👯'}},
+  {id:'pairs',    lab:'Three pairs',       pts:1500, dice:6, icon:{emoji:'👯', sets:[[2,2],[4,4],[6,6]]}},
   {id:'fourpair', lab:'4 of a kind + pair',pts:1500, dice:6, icon:{emoji:'🃏', sets:[[4,4,4,4],[2,2]]}},
   {id:'triplets', lab:'Two triplets',      pts:2500, dice:6, icon:{emoji:'🎰', sets:[[3,3,3],[6,6,6]]}}
 ];
