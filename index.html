@@ -426,6 +426,8 @@
   .tag .tp{font-size:10px;font-weight:700;color:var(--green);margin-top:1px}
   .tag .tp.neg{color:var(--red)}
   .tag.rode{border-color:rgba(255,203,71,.55);background:#33301f}
+  .tag.bonus{border-color:var(--gold);box-shadow:0 2px 0 var(--drop), 0 0 10px rgba(255,203,71,.35)}
+  .tag.bonus .tp{color:var(--gold)}
   .tdiv{flex:0 0 auto;width:3px;align-self:stretch;margin:1px 4px;border-radius:3px;
         background:linear-gradient(transparent,var(--gold) 25%,var(--gold) 75%,transparent)}
   /* all six came back — the roll starts over here */
@@ -471,30 +473,34 @@
   .sbtn.plus{font-family:var(--display);font-size:34px;font-weight:700;color:var(--blue);
              padding:0;min-height:52px;line-height:1}
   .seclab{color:var(--muted);font-size:11px;margin:2px 4px 6px;letter-spacing:.14em;text-transform:uppercase}
-  /* ---- bonuses: on or off for the table, chosen in an edit mode behind a held button ---- */
-  .gbonus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:0}
+  /* ---- bonuses: rules that score themselves, switched on or off in an edit mode behind a held button ---- */
+  .gbonus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:0}
   .bonus{position:relative;display:flex;min-width:0;min-height:0;container-type:inline-size}
   .bonus > .sbtn{flex:1 1 auto;width:100%;min-width:0}
-  .sbtn.bon{background:#332d1c;border-color:rgba(255,203,71,.3)}
+  /* a card, not a key: nothing to press outside editing, so it lies flat on the table */
+  .sbtn.bon{background:#332d1c;border-color:rgba(255,203,71,.3);box-shadow:none;cursor:default}
+  .sbtn.bon:active{transform:none;box-shadow:none}
   .sbtn.bon .pts{color:var(--gold)}
   .sbtn.bon .lab .sub{display:block;font-size:.78em;font-weight:500;color:var(--muted);white-space:nowrap}
-  /* off: greyed out, and pressing it doesn't look like it does anything */
+  /* off: greyed out */
   .bonus:not(.on) > .sbtn.bon{opacity:.45;filter:grayscale(1)}
-  .bonus:not(.on) > .sbtn.bon:active{transform:none;box-shadow:0 4px 0 var(--drop)}
-  /* a tile with room to spare lies down on one line — the dice, the name, the points (and in
-     editing the switch at the end) — so the row stays thin and the rest of the pad keeps its size */
+  /* a tile with room to spare lies down on one line — the dice, the name, the points, the switch
+     at the end — so the row stays thin and the rest of the pad keeps its size */
   @container (min-width:250px){
-    .bonus > .sbtn.bon{flex-direction:row;justify-content:center;gap:.6em;padding:3px 8px;min-height:0}
+    .bonus > .sbtn.bon{flex-direction:row;justify-content:center;gap:.6em;padding:3px 48px 3px 8px;min-height:0}
     .padright .gbonus .sbtn.bon .face{font-size:min(4.8cqi, 24px)}
     .padright .gbonus .sbtn.bon .pts{font-size:min(6cqi, 24px)}
     .sbtn.bon .lab{text-align:left;line-height:1.1}
-    #pad.editing .bonus > .sbtn.bon{padding-right:48px}
     .bsw{top:50%;bottom:auto;margin-top:-9px;right:11px}
   }
-  /* a narrow tile (a phone held upright) has no corner to spare beside its points, so in editing
-     the switch gets a band of its own underneath them */
+  /* only just room for that (an iPad mini upright): the name comes down a little to clear the switch */
+  @container (min-width:250px) and (max-width:299.98px){
+    .padright .gbonus .sbtn.bon .lab{font-size:5cqi}
+  }
+  /* a narrow tile (a phone held upright) has no corner to spare beside its points, so the
+     switch gets a band of its own underneath them */
   @container (max-width:169.98px){
-    #pad.editing .bonus > .sbtn.bon{padding-bottom:29px}
+    .bonus > .sbtn.bon{padding-bottom:29px}
     .bsw{left:50%;right:auto;margin-left:-16px}
   }
   /* the heading carries the button that edits them */
@@ -507,18 +513,18 @@
   /* held: a gold bar fills it for as long as the hold takes, and empties if you let go */
   .bonedit::after{content:"";position:absolute;inset:0 100% 0 0;background:var(--gold);opacity:.35;transition:right .12s}
   .bonedit.holding::after{right:0;transition:right .6s linear}
-  /* editing: the heading says what to do, Done stands out, the rest of the pad steps back */
+  /* editing: the heading says what to do, Done stands out, the rest of the pad steps back and
+     the bonuses stand up to be tapped */
   #pad.editing .bonhead{color:var(--gold)}
   #pad.editing .bonedit{color:var(--card);background:var(--gold);border-color:var(--gold)}
   #pad.editing .sbtn:not(.bon){opacity:.25;filter:grayscale(.6);pointer-events:none}
-  #pad.editing .bonus > .sbtn.bon{outline:2px dashed var(--gold);outline-offset:-5px}
-  #pad.editing .bonus > .sbtn.bon.nodice{opacity:1;filter:none}
+  #pad.editing .bonus > .sbtn.bon{outline:2px dashed var(--gold);outline-offset:-5px;box-shadow:0 4px 0 var(--drop);cursor:pointer}
+  #pad.editing .bonus > .sbtn.bon:active{transform:translateY(4px);box-shadow:0 0 0 var(--drop)}
   #pad.editing .bonus:not(.on) > .sbtn.bon{opacity:.55}
-  /* the switch: only there while editing, showing which way each one is set */
-  .bsw{display:none;position:absolute;right:8px;bottom:7px;z-index:1;width:32px;height:18px;border-radius:10px;
+  /* the switch: which way each one is set. Only a tap while editing moves it */
+  .bsw{position:absolute;right:8px;bottom:7px;z-index:1;width:32px;height:18px;border-radius:10px;
        background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 2px rgba(0,0,0,.35);
        pointer-events:none}
-  #pad.editing .bsw{display:block}
   .bsw .knob{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;
              background:#dfe5e1;box-shadow:0 1px 2px rgba(0,0,0,.5);transition:left .15s ease, background .15s}
   .bonus.on .bsw{background:var(--gold);border-color:var(--gold)}
@@ -579,8 +585,9 @@
   .face.run{gap:.05em}
   .face.run .die{width:.8em;height:.8em}
   /* three pairs, two triplets, four and a pair: each group's dice together, a gap between the groups */
-  .face.sets{gap:.24em}
-  .face.sets .set{display:flex;gap:.05em}
+  .face.sets{gap:.55em}
+  .face.sets .set{display:flex;gap:.02em}
+  .face.sets .die{width:.74em;height:.74em}
 
   @media (min-width:740px){
     /* wide window: singles stand tall on the left, everything else packs beside them — no scrolling */
@@ -675,6 +682,7 @@
     .padright .gtri .sbtn .face{font-size:calc(var(--k-wide) * min(3.35vw, 6 * var(--h), 52px))}
     .padright .gkind .sbtn .face{font-size:calc(var(--k-wide) * min(4.6vw, 6.2 * var(--h), 62px))}
     .padright .gspec .sbtn .face, .padright .gbonus .sbtn .face{font-size:calc(var(--k-wide) * min(2.5vw, 4 * var(--h), 36px))}
+    .padright .gspec .sbtn .face.sets{gap:.32em}     /* six specials to a row: the groups sit a little closer */
     .padright .sbtn .lab{font-size:calc(var(--k-wide) * min(1.4vw, 2.2 * var(--h), 20px))}
     .padright .sbtn .pts{font-size:calc(var(--k-wide) * min(2vw, 3.1 * var(--h), 28px));line-height:1.05}
     .padright .sbtn.plus{font-size:calc(var(--k-wide) * 44px);min-height:0}
@@ -1410,9 +1418,7 @@
        with the switch alongside rather than underneath */
     #game .padright .gbonus .sbtn .face{font-size:13px}
     #game .padright .gbonus .sbtn .lab{display:none}
-    #game .bonus > .sbtn.bon{flex-direction:column;padding:2px 4px}
-    #game #pad.editing .bonus > .sbtn.bon{padding:2px 42px 2px 4px}     /* the switch is beside, not under */
-    #game #pad.editing .padright .gbonus .sbtn .face{font-size:10px}
+    #game .bonus > .sbtn.bon{flex-direction:column;padding:2px 42px 2px 4px}     /* the switch is beside, not under */
     #game .bsw{top:50%;bottom:auto;margin-top:-9px;left:auto;margin-left:0;right:6px}
     #game .bonedit{padding:1px 9px;font-size:10px}
   }
@@ -2496,19 +2502,19 @@
       <h3>Special rolls</h3>
       <ul>
         <li>Straight 1-2-3-4-5-6 = 1500</li>
+        <li>Small straight, five in a row (1-5 or 2-6) = 250 (it takes the place of its 1 and 5)</li>
         <li>Three pairs = 1500</li>
         <li>Four of a kind + a pair = 1500</li>
         <li>Two triplets = 2500</li>
       </ul>
       <h3>Bonuses</h3>
       <ul>
-        <li>Small straight, five in a row = 250 (it takes the place of its 1 and 5)</li>
-        <li>All 6 Same, rolled the hard way: all six dice end up 1s, or all 5s, set aside a few at a
-            time = 500 for the 1s · 250 for the 5s, on top of what they already scored</li>
-        <li>They start off, greyed out on the keypad, so a stray tap can't score one. To choose the
-            ones your table plays, hold <b>✎ Edit</b> beside the Bonuses heading, tap each bonus to
-            switch it on or off, then tap <b>✓ Done</b>. The ones you switch on score like any other
-            button, and stay on until you switch them off.</li>
+        <li>All 6 Same, rolled the hard way: all six dice of one roll end up 1s, or all 5s, set aside
+            a few at a time = 500 for the 1s · 250 for the 5s, on top of what they already scored.
+            All six in one throw is six of a kind, and pays as that.</li>
+        <li>You don't tap these in: when the sixth 1 or 5 goes in, the bonus goes in with it.</li>
+        <li>Both start on. To switch one off (or back on), hold <b>✎ Edit</b> beside the Bonuses
+            heading, tap the bonus, then tap <b>✓ Done</b>.</li>
       </ul>
       <h3>The turn</h3>
       <ul>
@@ -3586,20 +3592,20 @@ const SPECIALS = [
   // gap between); the tally keeps the single emoji, where a tag has to stay small. The faces in
   // a set are only an example — any four and any two will do.
   {id:'straight', lab:'Straight 1-6',      pts:1500, dice:6, icon:{emoji:'➡️', run:[1,2,3,4,5,6]}},
-  {id:'pairs',    lab:'Three pairs',       pts:1500, dice:6, icon:{emoji:'👯', sets:[[2,2],[4,4],[6,6]]}},
+  {id:'small',    lab:'Small straight',    pts:250,  dice:5, icon:{emoji:'🪜', run:[1,2,3,4,5]}},
+  {id:'pairs',    lab:'Three pairs',       pts:1500, dice:6, icon:{emoji:'👯', sets:[[1,1],[3,3],[5,5]]}},
   {id:'fourpair', lab:'4 of a kind + pair',pts:1500, dice:6, icon:{emoji:'🃏', sets:[[4,4,4,4],[2,2]]}},
   {id:'triplets', lab:'Two triplets',      pts:2500, dice:6, icon:{emoji:'🎰', sets:[[3,3,3],[6,6,6]]}}
 ];
-/* Bonuses: what some tables pay out beyond the usual chart, so each is off (greyed out) until
-   the table switches it on from the keypad's edit mode — see mkBonusHead.
-   The small straight is the roll itself (five dice, in place of its 1 and 5). All 6 Same is on
-   top of what the dice already scored: six 1s, or six 5s, set aside a few at a time over one
-   roll of the six — so it uses no dice of its own. */
+/* Bonuses: not rolls you tap in but things that happen. All 6 Same is six 1s, or six 5s, set
+   aside a few at a time over one roll of the six — the hard way, rather than six of a kind in
+   one throw. The moment the sixth one goes in, the bonus goes in after it, on top of what the
+   dice scored and using none of their own. Each is on unless the table switches it off, from
+   the keypad's edit mode — see mkBonusHead. */
 const BONUSES = [
-  {id:'small', lab:'Small straight', full:'Small straight', pts:250, dice:5, icon:{emoji:'🪜', run:[1,2,3,4,5]}},
-  {id:'hard1', lab:'All 6 Same', sub:'(rolled the hard way)', full:'All 6 Same 1s (rolled the hard way)', pts:500, dice:0,
+  {id:'hard1', face:1, lab:'All 6 Same', sub:'(rolled the hard way)', full:'All 6 Same 1s (rolled the hard way)', pts:500,
    icon:{die:1, mult:6, run:[1,1,1,1,1,1]}},
-  {id:'hard5', lab:'All 6 Same', sub:'(rolled the hard way)', full:'All 6 Same 5s (rolled the hard way)', pts:250, dice:0,
+  {id:'hard5', face:5, lab:'All 6 Same', sub:'(rolled the hard way)', full:'All 6 Same 5s (rolled the hard way)', pts:250,
    icon:{die:5, mult:6, run:[5,5,5,5,5,5]}}
 ];
 
@@ -4027,10 +4033,8 @@ function paintDiceLeft(){
   const left = diceLeft();
   document.querySelectorAll('#pad .sbtn[data-dice]').forEach(b => {
     const no = +b.dataset.dice > left;
-    const off = b.classList.contains('bon') && !b.parentNode.classList.contains('on');
     b.classList.toggle('nodice', no);
-    if(b.classList.contains('bon') && bonusEditing) return;    // editing: every bonus takes a tap
-    b.setAttribute('aria-disabled', no || off ? 'true' : 'false');
+    b.setAttribute('aria-disabled', no ? 'true' : 'false');
   });
 }
 function buildPad(){
@@ -4076,8 +4080,8 @@ function buildPad(){
   // weight each section by how many rows of buttons it holds, so every button ends up the same
   // height rather than a one-row section stretching to match a two-row one (wide layout only)
   // three across, or with an iPad on its side six, three, and as many specials as there are up to six.
-  // The bonus row gets used once in a blue moon, so it takes only the height its tiles need and
-  // the rest share what's left; for shrinking what's on the buttons it counts as most of a row.
+  // The bonus row is never pressed in play, so it takes only the height its tiles need and the
+  // rest share what's left; for shrinking what's on the buttons it counts as most of a row.
   const rowsOf = (n, across = 3) => Math.ceil(n / across), specs = gs.children.length, BON = .6;
   const across = specs <= 6 ? specs : Math.ceil(specs / Math.ceil(specs / 6));
   const rows = (...n) => n.map(r => `auto minmax(min-content,${r}fr)`).join(' ') + ' auto auto';
@@ -4120,12 +4124,12 @@ function buildScoreRef(){
     tile({icon:{emoji:'🏠'}, lab:r.name, pts:r.pts}, 'house')));
   box.append(gs);
   // and the bonuses as the keypad has them: lit if this table plays them, greyed out if not
-  box.append(el('div','seclab','BONUSES · on or off from ✎ Edit on the keypad'));
+  box.append(el('div','seclab','BONUSES · added by themselves · ✎ Edit on the keypad'));
   const gb = el('div','gbonus');
   BONUSES.forEach(s => {
     const w = el('div', 'bonus' + (bonusOn.has(s.id) ? ' on' : ''));
     w.dataset.id = s.id;
-    w.append(el('div','sbtn bon', bonusFace(s)));
+    w.append(el('div','sbtn bon', bonusFace(s)), el('span','bsw','<span class="knob"></span>'));
     gb.append(w);
   });
   box.append(gb);
@@ -4142,16 +4146,19 @@ function mkBtn(s, cls, hideLab){
 }
 /* ---------- bonuses: on or off for this table, changed behind a held button ---------- */
 /* Which bonuses a table plays is a setting, not a roll, so it lives behind its own button:
-   hold ✎ Edit beside the heading and the pad goes into editing — everything else greys out,
-   each bonus shows a switch, and a tap flips it. Done puts the pad back to scoring. A bonus
-   that's on is an ordinary button from then on; one that's off stays greyed out, and a tap on
-   it scores nothing. The choice is kept on the device, like the house rules. */
-const BONUS_KEY = 'farkler.bonuses', BONUS_HOLD = 600;
+   hold ✎ Edit beside the heading and the pad goes into editing — everything else greys out
+   and a tap on a bonus flips its switch. Done puts the pad back to scoring. Outside editing a
+   bonus can't be pressed at all: it goes in by itself when it happens (see hardWay). They
+   start on; the device remembers which the table has switched off, like the house rules. */
+const BONUS_OFF = 'farkler.bonusOff', BONUS_HOLD = 600;
 let bonusOn = new Set(), bonusEditing = false;
 function loadBonuses(){
-  try{ bonusOn = new Set(JSON.parse(LS.get(BONUS_KEY)) || []); }catch(e){ bonusOn = new Set(); }
+  let off = [];
+  try{ off = JSON.parse(LS.get(BONUS_OFF)) || []; }catch(e){}
+  bonusOn = new Set(BONUSES.map(s => s.id).filter(id => !off.includes(id)));
+  LS.del('farkler.bonuses');      // the old tap-to-score bonuses' list, gone with them
 }
-function saveBonuses(){ LS.set(BONUS_KEY, JSON.stringify([...bonusOn])); }
+function saveBonuses(){ LS.set(BONUS_OFF, JSON.stringify(BONUSES.map(s => s.id).filter(id => !bonusOn.has(id)))); }
 function bonusFace(s){
   return `<div class="face${faceCls(s.icon)}">${iconHTML(s.icon, true)}</div>` +
     `<div class="lab">${esc(s.lab)}${s.sub ? `<span class="sub">${esc(s.sub)}</span>` : ''}</div>` +
@@ -4164,20 +4171,15 @@ function paintBonuses(){
     const on = bonusOn.has(box.dataset.id), b = box.querySelector('.sbtn');
     box.classList.toggle('on', on);
     if(b.tagName !== 'BUTTON') return;          // the setup chart's copies: looks only
-    if(bonusEditing){
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.setAttribute('aria-disabled', 'false');
-    } else {
-      b.removeAttribute('aria-pressed');
-      b.setAttribute('aria-disabled', !on || b.classList.contains('nodice') ? 'true' : 'false');
-    }
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-disabled', bonusEditing ? 'false' : 'true');
   });
   const head = $('#pad .bonhead');
   if(head){
     head.querySelector('.bontitle').textContent = bonusEditing ? 'Tap a bonus to turn it on or off' : 'Bonuses';
     const btn = head.querySelector('.bonedit');
     btn.textContent = bonusEditing ? '✓ Done' : '✎ Edit';
-    btn.title = bonusEditing ? 'Back to scoring' : 'Hold to choose which bonuses you play';
+    btn.title = bonusEditing ? 'Back to scoring' : 'Hold to switch bonuses on or off';
     btn.setAttribute('aria-label', btn.title);
   }
 }
@@ -4209,7 +4211,7 @@ function mkBonusHead(){
     if(!holding) return;
     clearTimeout(holding); holding = 0;
     btn.classList.remove('holding');
-    if(hint){ S.nope(); toast('Hold ✎ Edit down to choose your bonuses'); }
+    if(hint){ S.nope(); toast('Hold ✎ Edit down to switch bonuses on or off'); }
   };
   btn.addEventListener('pointerdown', e => {
     if(e.button !== 0) return;
@@ -4240,7 +4242,6 @@ function mkBonus(s){
   const sw = el('span', 'bsw', '<span class="knob"></span>');
   box.dataset.id = s.id;
   b.title = s.full;
-  b.dataset.dice = s.dice || 0;
   sw.setAttribute('aria-hidden', 'true');
   box.append(b, sw);
   b.onclick = () => {
@@ -4249,14 +4250,62 @@ function mkBonus(s){
       S.tap(); paintBonuses();
       return;
     }
-    if(!bonusOn.has(s.id)){
-      S.nope(); bump($('#pad .bonedit'));
-      toast('That bonus is off — hold ✎ Edit to turn it on');
-      return;
-    }
-    keypadScore(b, {...s, lab: s.full});
+    // not a button to score with: it scores itself
+    bump($('#pad .bonedit'));
+    toast(bonusOn.has(s.id) ? 'This one goes in by itself when it happens'
+                            : 'Switched off — hold ✎ Edit to turn it on');
   };
   return box;
+}
+/* ---------- All 6 Same, the hard way ---------- */
+/* What a tally entry's dice all show, if it's all 1s or all 5s — a single, three of them, or
+   on the felt four or five of them (the keypad's four and five of a kind don't say which). A
+   borrowed pot, a combination or a house rule shows nothing anyone can count on. */
+function entryFace(x){
+  const ic = x.icon;
+  if(x.ride || x.bonus || !ic || typeof ic !== 'object' || ic.run || ic.sets || ic.emoji) return 0;
+  return ic.die === 1 || ic.die === 5 ? ic.die : 0;
+}
+/* The bonus a run of tally entries (one roll of the six) has earned, if any: the six dice all
+   the same face, all 1s or all 5s, and set aside in more than one go — all six in one throw is
+   six of a kind, and pays as that. */
+function hardWay(set){
+  const face = set.length > 1 ? entryFace(set[0]) : 0;
+  if(!face || set.some(x => entryFace(x) !== face)) return null;
+  if(set.reduce((a, x) => a + (x.dice || 0), 0) !== 6) return null;
+  const s = BONUSES.find(b => b.face === face);
+  return s && bonusOn.has(s.id) ? s : null;
+}
+// the entries since the last fresh six, if the one just added has used up the six exactly
+function setJustDone(){
+  if(diceUsed() % 6) return null;
+  const set = []; let n = 0;
+  for(let i = G.tape.length - 1; i >= 0 && n < 6; i--){
+    const x = G.tape[i];
+    if(!x.dice) continue;
+    set.unshift(x); n += x.dice;
+  }
+  return n === 6 ? set : null;
+}
+function bonusEntry(s){ return {lab: s.full, pts: s.pts, dice: 0, icon: {emoji:'🌟'}, bonus: s.face}; }
+/* After an entry comes off the tally the bonuses are worked out again from what's left: one
+   whose six dice aren't all still there goes, and one a correction has just made comes in */
+function recheckBonuses(){
+  const tape = [];
+  let used = 0, set = [];
+  G.tape.forEach(x => {
+    if(x.bonus){ G.pot -= x.pts; return; }
+    tape.push(x);
+    if(!x.dice) return;
+    const before = Math.floor(used / 6);
+    used += x.dice; set.push(x);
+    if(Math.floor(used / 6) > before){
+      const s = used % 6 === 0 && hardWay(set);   // landed on the sixth die: a whole roll of six
+      if(s){ const e = bonusEntry(s); tape.push(e); G.pot += e.pts; }
+      set = [];
+    }
+  });
+  G.tape = tape;
 }
 /* ---------- house rules: name them once, keep them forever ---------- */
 function loadRules(){
@@ -4321,8 +4370,15 @@ function addScore(lab, pts, icon, id, dice, quiet){
   G.pot += pts;
   S.score(id, pts);
   if(Math.floor(diceUsed() / 6) > setsBefore){          // all six set aside — roll them all again
+    // six 1s or six 5s, the hard way: the bonus goes in right behind the sixth, as part of the
+    // same step, so an undo takes the two back together
+    const set = setJustDone(), bonus = set && hardWay(set);
     S.hot();
-    setTimeout(()=> toast(say('hot')), 260);
+    if(bonus){
+      G.tape.push(bonusEntry(bonus));
+      G.pot += bonus.pts;
+      setTimeout(()=> { S.score('bonus', bonus.pts); toast(`🌟 All six ${bonus.face}s the hard way! +${fmt(bonus.pts)}`); }, 260);
+    } else setTimeout(()=> toast(say('hot')), 260);
   }
   const pot = $('#pot');
   pot.classList.remove('pop'); void pot.offsetWidth; pot.classList.add('pop');
@@ -4482,7 +4538,7 @@ function render(){
   const tape = $('#tape'); tape.innerHTML = '';
   let rolled = 0, sets = 0;                      // to mark where the dice came back fresh
   G.tape.forEach((x,i)=>{
-    const tag = el('button','tag' + (x.ride ? ' rode' : ''),
+    const tag = el('button','tag' + (x.ride ? ' rode' : '') + (x.bonus ? ' bonus' : ''),
       `<span class="tf">${iconHTML(x.icon || x.face)}</span>` +
       `<span class="tp${x.pts<0?' neg':''}">${x.pts>0?'+':''}${fmt(x.pts)}</span>`);
     // on the felt board the tally is a record, not an input — pulling a combo back out would
@@ -4491,7 +4547,7 @@ function render(){
     if(vOn()) tag.title = x.lab;
     else {
       tag.title = x.lab + ' — tap to remove';
-      tag.onclick = () => { step(); S.undo(); G.pot -= x.pts; G.tape.splice(i,1); render(); save(); };
+      tag.onclick = () => { step(); S.undo(); G.pot -= x.pts; G.tape.splice(i,1); recheckBonuses(); render(); save(); };
     }
     tape.append(tag);
     // everything after the inherited pot is what this player rolled themselves
@@ -5411,6 +5467,10 @@ function decompose(c){
     if(quads.length === 1 && pairs.length === 1)
       take([quads[0],quads[0],quads[0],quads[0],pairs[0],pairs[0]], 1500, 'fourpair', '4 of a kind + pair', ICO.fourpair);
   }
+  if(n >= 5){                                    // five in a row: 1 to 5, or 2 to 6
+    if([1,2,3,4,5].every(v => c[v])) take([1,2,3,4,5], 250, 'small', 'Small straight', ICO.small);
+    if([2,3,4,5,6].every(v => c[v])) take([2,3,4,5,6], 250, 'small', 'Small straight', ICO.small);
+  }
   for(let v=1; v<=6; v++){
     if(c[v]>=6) take([v,v,v,v,v,v], 3000, 'k6', 'Six '+v+"'s", {die:v, mult:6});
     if(c[v]>=5) take([v,v,v,v,v],   2000, 'k5', 'Five '+v+"'s", {die:v, mult:5});
@@ -5952,9 +6012,9 @@ function fxPlay(){
   let t = 60;
   parts.forEach(p => {
     const by = v => p.dice.filter(i => V.dice[i].v === v);
-    if(p.id === 'straight'){
+    if(p.id === 'straight' || p.id === 'small'){
       p.faces.forEach((v, k) => fxRing(by(v), t + k * 125, 300));
-      t += 125 * 6 + 160; fxRing(p.dice, t, 560); t += 560;
+      t += 125 * p.faces.length + 160; fxRing(p.dice, t, 560); t += 560;
     } else if(p.id === 'pairs' || p.id === 'triplets' || p.id === 'fourpair'){
       const sets = p.faces.map(by).sort((a, b) => b.length - a.length), gap = p.id === 'pairs' ? 290 : 340;
       sets.forEach((set, k) => fxRing(set, t + k * gap, gap + 60));
