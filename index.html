@@ -426,8 +426,8 @@
   .tag .tp{font-size:10px;font-weight:700;color:var(--green);margin-top:1px}
   .tag .tp.neg{color:var(--red)}
   .tag.rode{border-color:rgba(255,203,71,.55);background:#33301f}
-  .tag.bonus{border-color:var(--gold);box-shadow:0 2px 0 var(--drop), 0 0 10px rgba(255,203,71,.35)}
-  .tag.bonus .tp{color:var(--gold)}
+  .tag.hardway{border-color:var(--gold);box-shadow:0 2px 0 var(--drop), 0 0 10px rgba(255,203,71,.35)}
+  .tag.hardway .tp{color:var(--gold)}
   .tdiv{flex:0 0 auto;width:3px;align-self:stretch;margin:1px 4px;border-radius:3px;
         background:linear-gradient(transparent,var(--gold) 25%,var(--gold) 75%,transparent)}
   /* all six came back — the roll starts over here */
@@ -4536,9 +4536,11 @@ function render(){
   $('#bankSub').textContent = bankNote(G.pot);
 
   const tape = $('#tape'); tape.innerHTML = '';
-  let rolled = 0, sets = 0;                      // to mark where the dice came back fresh
+  let rolled = 0, sets = 0, hot = false;         // to mark where the dice came back fresh
   G.tape.forEach((x,i)=>{
-    const tag = el('button','tag' + (x.ride ? ' rode' : '') + (x.bonus ? ' bonus' : ''),
+    // the flame divider goes after the roll of six — and after any bonus that roll earned
+    if(hot && !x.bonus){ tape.append(el('span','tdiv hot')); hot = false; }
+    const tag = el('button','tag' + (x.ride ? ' rode' : '') + (x.bonus ? ' hardway' : ''),
       `<span class="tf">${iconHTML(x.icon || x.face)}</span>` +
       `<span class="tp${x.pts<0?' neg':''}">${x.pts>0?'+':''}${fmt(x.pts)}</span>`);
     // on the felt board the tally is a record, not an input — pulling a combo back out would
@@ -4555,9 +4557,10 @@ function render(){
     // and a flame divider wherever all six came back
     rolled += x.dice || 0;
     const s = Math.floor(rolled / 6);
-    if(s > sets) tape.append(el('span','tdiv hot'));      // the moment the sixth die is scored
+    if(s > sets) hot = true;                     // the moment the sixth die is scored
     sets = s;
   });
+  if(hot) tape.append(el('span','tdiv hot'));
 
   tape.scrollLeft = tape.scrollWidth;        // the newest at the right, in view
 
