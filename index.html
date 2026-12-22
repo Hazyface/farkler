@@ -474,7 +474,7 @@
              padding:0;min-height:52px;line-height:1}
   .seclab{color:var(--muted);font-size:11px;margin:2px 4px 6px;letter-spacing:.14em;text-transform:uppercase}
   /* ---- bonuses: rules that score themselves, switched on or off in an edit mode behind a held button ---- */
-  .gbonus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:0}
+  .gbonus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:0}
   .bonus{position:relative;display:flex;min-width:0;min-height:0;container-type:inline-size}
   .bonus > .sbtn{flex:1 1 auto;width:100%;min-width:0}
   /* a card, not a key: nothing to press outside editing, so it lies flat on the table */
@@ -502,6 +502,9 @@
   @container (max-width:169.98px){
     .bonus > .sbtn.bon{padding-bottom:29px}
     .bsw{left:50%;right:auto;margin-left:-16px}
+  }
+  @container (max-width:109.98px){
+    .sbtn.bon .lab .sub{white-space:normal}      /* the smallest phones: the small print takes two lines */
   }
   /* the heading carries the button that edits them */
   .bonhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -531,11 +534,15 @@
   .bonus.on .bsw .knob{left:16px;background:#fff}
   /* the same buttons on the setup screen, as a chart rather than a keypad: nothing to press,
      nothing to tab through, and the singles come down to the size of everything else */
-  .scoreref{margin-top:14px;pointer-events:none}
+  .scoreref{margin-top:14px;pointer-events:none;container-type:inline-size}
   .scoreref .seclab{margin-top:10px}
   /* the card is a good bit narrower than the pad, so the dice come down to suit it */
   .scoreref .sbtn{box-shadow:0 3px 0 var(--drop);padding:8px 4px;gap:3px}
   .scoreref .sbtn .face{font-size:23px}
+  /* the rolls of five and six dice go by the width there is, so a phone's card still holds them */
+  .scoreref .gspec{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .scoreref .gspec .sbtn .face{font-size:min(5cqi, 23px)}
+  .scoreref .gbonus .sbtn .face{font-size:min(17cqi, 23px)}
   .scoreref .sbtn .lab{font-size:12px;line-height:1.1}
   .scoreref .sbtn .pts{font-size:15px}
   .scoreref .gsing{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
@@ -2502,18 +2509,19 @@
       <h3>Special rolls</h3>
       <ul>
         <li>Straight 1-2-3-4-5-6 = 1500</li>
-        <li>Small straight, five in a row (1-5 or 2-6) = 250 (it takes the place of its 1 and 5)</li>
         <li>Three pairs = 1500</li>
         <li>Four of a kind + a pair = 1500</li>
         <li>Two triplets = 2500</li>
       </ul>
       <h3>Bonuses</h3>
       <ul>
+        <li>Small straight, five in a row (1-5 or 2-6) = 250, in place of its 1 and 5. While it's on,
+            its button sits next to the Straight.</li>
         <li>All 6 Same, rolled the hard way: all six dice of one roll end up 1s, or all 5s, set aside
             a few at a time = 500 for the 1s · 250 for the 5s, on top of what they already scored.
-            All six in one throw is six of a kind, and pays as that.</li>
-        <li>You don't tap these in: when the sixth 1 or 5 goes in, the bonus goes in with it.</li>
-        <li>Both start on. To switch one off (or back on), hold <b>✎ Edit</b> beside the Bonuses
+            All six in one throw is six of a kind, and pays as that. You don't tap this in: when the
+            sixth 1 or 5 goes in, the bonus goes in with it.</li>
+        <li>All three start on. To switch one off (or back on), hold <b>✎ Edit</b> beside the Bonuses
             heading, tap the bonus, then tap <b>✓ Done</b>.</li>
       </ul>
       <h3>The turn</h3>
@@ -3597,17 +3605,24 @@ const SPECIALS = [
   {id:'fourpair', lab:'4 of a kind + pair',pts:1500, dice:6, icon:{emoji:'🃏', sets:[[4,4,4,4],[2,2]]}},
   {id:'triplets', lab:'Two triplets',      pts:2500, dice:6, icon:{emoji:'🎰', sets:[[3,3,3],[6,6,6]]}}
 ];
-/* Bonuses: not rolls you tap in but things that happen. All 6 Same is six 1s, or six 5s, set
-   aside a few at a time over one roll of the six — the hard way, rather than six of a kind in
-   one throw. The moment the sixth one goes in, the bonus goes in after it, on top of what the
-   dice scored and using none of their own. Each is on unless the table switches it off, from
-   the keypad's edit mode — see mkBonusHead. */
+/* Bonuses: the extras a table can play or not. Each is on unless the table switches it off,
+   from the keypad's edit mode — see mkBonusHead. They come in two kinds:
+   - the small straight is a roll you tap in, so while it's on it has a button among the
+     special rolls (tapIn), and while it's off it scores nowhere: see specials()
+   - All 6 Same isn't tapped in, it happens. It's six 1s, or six 5s, set aside a few at a time
+     over one roll of the six — the hard way, rather than six of a kind in one throw. The moment
+     the sixth one goes in, the bonus goes in after it, on top of what the dice scored and using
+     none of their own. */
 const BONUSES = [
+  {id:'small', tapIn:true, lab:'Small straight', sub:'(five in a row)', full:'Small straight, five in a row', pts:250,
+   icon:{run:[1,2,3,4,5]}},
   {id:'hard1', face:1, lab:'All 6 Same', sub:'(rolled the hard way)', full:'All 6 Same 1s (rolled the hard way)', pts:500,
    icon:{die:1, mult:6, run:[1,1,1,1,1,1]}},
   {id:'hard5', face:5, lab:'All 6 Same', sub:'(rolled the hard way)', full:'All 6 Same 5s (rolled the hard way)', pts:250,
    icon:{die:5, mult:6, run:[5,5,5,5,5,5]}}
 ];
+// the special rolls this table plays: all of them, less any that are bonuses it has switched off
+const specials = () => SPECIALS.filter(s => bonusOn.has(s.id) || !BONUSES.some(b => b.id === s.id));
 
 /* =======================================================================
    STATE
@@ -4063,7 +4078,7 @@ function buildPad(){
 
   right.append(el('div','seclab','SPECIAL ROLLS'));
   const gs = el('div','gspec');
-  SPECIALS.forEach(s => gs.append(mkBtn(s,'spec')));
+  specials().forEach(s => gs.append(mkBtn(s,'spec')));
   houseRules.forEach(r => gs.append(mkBtn({id:'house', icon:{emoji:'🏠'}, lab:r.name, pts:r.pts, dice:r.dice||0}, 'house')));
   const custom = el('button','sbtn cust plus','+');
   custom.title = 'Add a house rule';
@@ -4095,6 +4110,7 @@ function buildPad(){
   pad.append(right);
   bonusEditing = false;            // a fresh pad is a scoring pad
   paintBonuses();
+  paintDiceLeft();
 }
 /* The same combinations on the setup screen, so you can see what scores before you start.
    Divs, not buttons: there's nothing to press here, and a chart of thirteen buttons would
@@ -4119,12 +4135,12 @@ function buildScoreRef(){
   // the specials, then whatever this table has invented for itself, in its own colour
   box.append(el('div','seclab','SPECIAL ROLLS'));
   const gs = el('div','gspec');
-  SPECIALS.forEach(s => gs.append(tile(s, 'spec')));
+  specials().forEach(s => gs.append(tile(s, 'spec')));
   houseRules.forEach(r => gs.append(
     tile({icon:{emoji:'🏠'}, lab:r.name, pts:r.pts}, 'house')));
   box.append(gs);
   // and the bonuses as the keypad has them: lit if this table plays them, greyed out if not
-  box.append(el('div','seclab','BONUSES · added by themselves · ✎ Edit on the keypad'));
+  box.append(el('div','seclab','BONUSES · on or off from ✎ Edit on the keypad'));
   const gb = el('div','gbonus');
   BONUSES.forEach(s => {
     const w = el('div', 'bonus' + (bonusOn.has(s.id) ? ' on' : ''));
@@ -4147,9 +4163,11 @@ function mkBtn(s, cls, hideLab){
 /* ---------- bonuses: on or off for this table, changed behind a held button ---------- */
 /* Which bonuses a table plays is a setting, not a roll, so it lives behind its own button:
    hold ✎ Edit beside the heading and the pad goes into editing — everything else greys out
-   and a tap on a bonus flips its switch. Done puts the pad back to scoring. Outside editing a
-   bonus can't be pressed at all: it goes in by itself when it happens (see hardWay). They
-   start on; the device remembers which the table has switched off, like the house rules. */
+   and a tap on a bonus flips its switch. Done puts the pad back to scoring, with the small
+   straight's button there or gone to suit. Outside editing these tiles can't be pressed at all:
+   All 6 Same goes in by itself when it happens (see hardWay), and the small straight is scored
+   from its button up with the special rolls. They start on; the device remembers which the
+   table has switched off, like the house rules. */
 const BONUS_OFF = 'farkler.bonusOff', BONUS_HOLD = 600;
 let bonusOn = new Set(), bonusEditing = false;
 function loadBonuses(){
@@ -4187,8 +4205,24 @@ function setBonusEditing(on){
   bonusEditing = on;
   S.tap();
   if(navigator.vibrate) navigator.vibrate(15);
-  if(!on){ saveBonuses(); buildScoreRef(); }
+  if(!on){
+    // the small straight's button comes and goes with its switch, so the pad is laid out again —
+    // without losing your place on it, or the keyboard's
+    const pad = $('#pad'), y = pad.scrollTop, focused = pad.contains(document.activeElement);
+    buildScoreRef(); buildPad();
+    pad.scrollTop = y;
+    if(focused) pad.querySelector('.bonedit').focus({preventScroll:true});
+    return;
+  }
   paintBonuses();
+}
+/* One switch flipped: remember it, and have the in-app dice and the Rollerbots work out afresh
+   what everything's worth — they keep their sums, and those were done under the old rules. */
+function flipBonus(id){
+  if(!bonusOn.delete(id)) bonusOn.add(id);
+  saveBonuses();
+  [decMemo, keepMemo, evMemo].forEach(m => m.clear());
+  Object.keys(rollTab).forEach(n => delete rollTab[n]);
 }
 function mkBonusHead(){
   const head = el('div', 'seclab bonhead');
@@ -4246,14 +4280,14 @@ function mkBonus(s){
   box.append(b, sw);
   b.onclick = () => {
     if(bonusEditing){
-      if(bonusOn.has(s.id)) bonusOn.delete(s.id); else bonusOn.add(s.id);
-      S.tap(); paintBonuses();
+      flipBonus(s.id); S.tap(); paintBonuses();
       return;
     }
-    // not a button to score with: it scores itself
+    // not a button to score with: it scores itself, or has a button of its own above
     bump($('#pad .bonedit'));
-    toast(bonusOn.has(s.id) ? 'This one goes in by itself when it happens'
-                            : 'Switched off — hold ✎ Edit to turn it on');
+    toast(!bonusOn.has(s.id) ? 'Switched off — hold ✎ Edit to turn it on'
+        : s.tapIn            ? 'Score this one from its button in Special rolls'
+                             : 'This one goes in by itself when it happens');
   };
   return box;
 }
@@ -5470,7 +5504,7 @@ function decompose(c){
     if(quads.length === 1 && pairs.length === 1)
       take([quads[0],quads[0],quads[0],quads[0],pairs[0],pairs[0]], 1500, 'fourpair', '4 of a kind + pair', ICO.fourpair);
   }
-  if(n >= 5){                                    // five in a row: 1 to 5, or 2 to 6
+  if(n >= 5 && bonusOn.has('small')){            // five in a row: 1 to 5, or 2 to 6
     if([1,2,3,4,5].every(v => c[v])) take([1,2,3,4,5], 250, 'small', 'Small straight', ICO.small);
     if([2,3,4,5,6].every(v => c[v])) take([2,3,4,5,6], 250, 'small', 'Small straight', ICO.small);
   }
