@@ -473,68 +473,10 @@
   .sbtn.plus{font-family:var(--display);font-size:34px;font-weight:700;color:var(--blue);
              padding:0;min-height:52px;line-height:1}
   .seclab{color:var(--muted);font-size:11px;margin:2px 4px 6px;letter-spacing:.14em;text-transform:uppercase}
-  /* ---- bonuses: rules that score themselves, switched on or off in an edit mode behind a held button ---- */
-  .gbonus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:0}
-  .bonus{position:relative;display:flex;min-width:0;min-height:0;container-type:inline-size}
-  .bonus > .sbtn{flex:1 1 auto;width:100%;min-width:0}
-  /* a card, not a key: nothing to press outside editing, so it lies flat on the table */
-  .sbtn.bon{background:#332d1c;border-color:rgba(255,203,71,.3);box-shadow:none;cursor:default}
-  .sbtn.bon:active{transform:none;box-shadow:none}
-  .sbtn.bon .pts{color:var(--gold)}
-  .sbtn.bon .lab .sub{display:block;font-size:.78em;font-weight:500;color:var(--muted);white-space:nowrap}
-  /* off: greyed out */
-  .bonus:not(.on) > .sbtn.bon{opacity:.45;filter:grayscale(1)}
-  /* a tile with room to spare lies down on one line — the dice, the name, the points, the switch
-     at the end — so the row stays thin and the rest of the pad keeps its size */
-  @container (min-width:250px){
-    .bonus > .sbtn.bon{flex-direction:row;justify-content:center;gap:.6em;padding:3px 48px 3px 8px;min-height:0}
-    .padright .gbonus .sbtn.bon .face{font-size:min(4.8cqi, 24px)}
-    .padright .gbonus .sbtn.bon .pts{font-size:min(6cqi, 24px)}
-    .sbtn.bon .lab{text-align:left;line-height:1.1}
-    .bsw{top:50%;bottom:auto;margin-top:-9px;right:11px}
-  }
-  /* only just room for that (an iPad mini upright): the name comes down a little to clear the switch */
-  @container (min-width:250px) and (max-width:299.98px){
-    .padright .gbonus .sbtn.bon .lab{font-size:5cqi}
-  }
-  /* a narrow tile (a phone held upright) has no corner to spare beside its points, so the
-     switch gets a band of its own underneath them */
-  @container (max-width:169.98px){
-    .bonus > .sbtn.bon{padding-bottom:29px}
-    .bsw{left:50%;right:auto;margin-left:-16px}
-  }
-  @container (max-width:109.98px){
-    .sbtn.bon .lab .sub{white-space:normal}      /* the smallest phones: the small print takes two lines */
-  }
-  /* the heading carries the button that edits them */
-  .bonhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .bontitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .bonedit{position:relative;overflow:hidden;flex:0 0 auto;padding:5px 14px;border-radius:999px;
-           font:inherit;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:none;
-           color:var(--muted);background:var(--card-2);border:1px solid var(--line);
-           touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
-  /* held: a gold bar fills it for as long as the hold takes, and empties if you let go */
-  .bonedit::after{content:"";position:absolute;inset:0 100% 0 0;background:var(--gold);opacity:.35;transition:right .12s}
-  .bonedit.holding::after{right:0;transition:right .6s linear}
-  /* editing: the heading says what to do, Done stands out, the rest of the pad steps back and
-     the bonuses stand up to be tapped */
-  #pad.editing .bonhead{color:var(--gold)}
-  #pad.editing .bonedit{color:var(--card);background:var(--gold);border-color:var(--gold)}
-  #pad.editing .sbtn:not(.bon){opacity:.25;filter:grayscale(.6);pointer-events:none}
-  #pad.editing .bonus > .sbtn.bon{outline:2px dashed var(--gold);outline-offset:-5px;box-shadow:0 4px 0 var(--drop);cursor:pointer}
-  #pad.editing .bonus > .sbtn.bon:active{transform:translateY(4px);box-shadow:0 0 0 var(--drop)}
-  #pad.editing .bonus:not(.on) > .sbtn.bon{opacity:.55}
-  /* the switch: which way each one is set. Only a tap while editing moves it */
-  .bsw{position:absolute;right:8px;bottom:7px;z-index:1;width:32px;height:18px;border-radius:10px;
-       background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 2px rgba(0,0,0,.35);
-       pointer-events:none}
-  .bsw .knob{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;
-             background:#dfe5e1;box-shadow:0 1px 2px rgba(0,0,0,.5);transition:left .15s ease, background .15s}
-  .bonus.on .bsw{background:var(--gold);border-color:var(--gold)}
-  .bonus.on .bsw .knob{left:16px;background:#fff}
   /* the same buttons on the setup screen, as a chart rather than a keypad: nothing to press,
      nothing to tab through, and the singles come down to the size of everything else */
-  .scoreref{margin-top:14px;pointer-events:none;container-type:inline-size}
+  .scoreref{margin-top:14px;container-type:inline-size}
+  .scoreref .sbtn:not(.bon){pointer-events:none}
   .scoreref .seclab{margin-top:10px}
   /* the card is a good bit narrower than the pad, so the dice come down to suit it */
   .scoreref .sbtn{box-shadow:0 3px 0 var(--drop);padding:8px 4px;gap:3px}
@@ -542,13 +484,26 @@
   /* the rolls of five and six dice go by the width there is, so a phone's card still holds them */
   .scoreref .gspec{grid-template-columns:repeat(3,minmax(0,1fr))}
   .scoreref .gspec .sbtn .face{font-size:min(5cqi, 23px)}
-  .scoreref .gbonus .sbtn .face{font-size:min(17cqi, 23px)}
   .scoreref .sbtn .lab{font-size:12px;line-height:1.1}
   .scoreref .sbtn .pts{font-size:15px}
   .scoreref .gsing{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
   .scoreref .gsing .sbtn{background:linear-gradient(#33443c,#22302a);border-color:rgba(255,203,71,.5)}
   .scoreref .gsing .sbtn .pts{color:var(--gold)}
   /* the standing offer at the end of the specials: the + you'll find on the pad */
+  /* the bonuses close the chart, and these ones do press: each is a switch for that rule */
+  .gbonus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .sbtn.bon{background:#332d1c;border-color:rgba(255,203,71,.3)}      /* the felt's colours: the other looks have their own */
+  .scoreref .sbtn.bon{justify-content:flex-start;padding:9px 4px 10px}
+  .scoreref .sbtn.bon .face{font-size:min(5.2cqi, 23px)}
+  .scoreref .sbtn.bon .pts{color:var(--gold)}
+  .sbtn.bon .sub{display:block;font-size:.78em;font-weight:500;color:var(--muted);line-height:1.15;margin-top:1px}
+  .bsw{position:relative;flex:0 0 auto;width:40px;height:22px;margin-top:auto;border-radius:11px;
+       background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+  .bsw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+              background:#dfe5e1;box-shadow:0 1px 2px rgba(0,0,0,.5);transition:left .15s ease}
+  .sbtn.bon.on .bsw{background:var(--gold);border-color:var(--gold)}
+  .sbtn.bon.on .bsw::after{left:20px;background:#fff}
+  .sbtn.bon:not(.on) > :not(.bsw){opacity:.45;filter:grayscale(1)}      /* off: greyed out, bar the switch */
   .scoreref .ownrule .face{font-family:var(--display);font-weight:700;font-size:27px;
                            color:var(--blue);line-height:1}
   .scoreref .ownrule .lab{color:#a9c7d8}
@@ -571,12 +526,12 @@
     .gtri .sbtn,.gkind .sbtn{padding:6px 3px 4px;min-height:0;gap:3px}
     .gtri .sbtn .face{font-size:21px}
     .gkind .sbtn .face{font-size:24px}
-    .gspec .sbtn .face, .gbonus .sbtn .face{font-size:19px}
+    .gspec .sbtn .face{font-size:19px}
     .gbonus{gap:6px}
   }
   /* the narrowest phones: six dice to a button only fit a size down */
   @media (max-width:359px){
-    .gspec .sbtn .face, .gbonus .sbtn .face{font-size:16px}
+    .gspec .sbtn .face{font-size:16px}
   }
 
   /* dice art */
@@ -659,15 +614,9 @@
     .padright .gtri .sbtn .face{font-size:calc(var(--k) * min(4.4vw, 2.95vh, 42px))}
     .padright .gkind .sbtn .face{font-size:calc(var(--k) * min(4.8vw, 3.2vh, 46px))}
     .padright .gspec .sbtn .face{font-size:calc(var(--k) * min(3.25vw, 2.15vh, 31px))}
-    /* the bonus row stands on its content, so it's kept a touch tighter than the rest */
-    .padright .gbonus .sbtn{gap:calc(var(--k) * min(3px, .3vh))}
-    .padright .gbonus .sbtn .face{font-size:calc(var(--k) * min(2.9vw, 1.9vh, 27px))}
     .padright .sbtn .lab{font-size:calc(var(--k) * min(1.95vw, 1.3vh, 18px))}
     .padright .sbtn .pts{font-size:calc(var(--k) * min(2.5vw, 1.65vh, 24px));line-height:1.05}
     .padright .sbtn.plus{font-size:calc(var(--k) * 48px);min-height:0}
-    /* the one button here you hold rather than tap, so it gets a proper thumb's worth */
-    .bonedit{padding:8px 20px;font-size:15px}
-    .bonhead{margin-bottom:4px}
   }
   /* and on its side: every three of a kind in one row, the more-of-a-kinds in another and the specials
      in a third, with the 1 and the 5 down to a strip. Three rows tall instead of five short ones. */
@@ -681,22 +630,14 @@
     .padleft .sbtn.huge{padding:4px;gap:4px}
     .sbtn.huge .face{font-size:min(8.6vw,13vh,130px)}
     .sbtn.huge .pts{font-size:min(3vw,5vh,40px)}
-    /* what the sizes below go by instead of a plain vh: the same from 850px tall up, easing down
-       to three quarters of it by 700px and staying there, so a short laptop window has room for
-       the bonus row without the pad growing a scrollbar */
-    .padright{--h:clamp(.75vh, 2.1667vh - 9.92px, 1vh)}
-    .padright .sbtn{padding:1px 4px;gap:calc(var(--k-wide) * min(5px, .6 * var(--h)))}
-    .padright .gtri .sbtn .face{font-size:calc(var(--k-wide) * min(3.35vw, 6 * var(--h), 52px))}
-    .padright .gkind .sbtn .face{font-size:calc(var(--k-wide) * min(4.6vw, 6.2 * var(--h), 62px))}
-    .padright .gspec .sbtn .face, .padright .gbonus .sbtn .face{font-size:calc(var(--k-wide) * min(2.5vw, 4 * var(--h), 36px))}
+    .padright .sbtn{padding:1px 4px;gap:calc(var(--k-wide) * min(5px, .6vh))}
+    .padright .gtri .sbtn .face{font-size:calc(var(--k-wide) * min(3.35vw, 6vh, 52px))}
+    .padright .gkind .sbtn .face{font-size:calc(var(--k-wide) * min(4.6vw, 6.2vh, 62px))}
+    .padright .gspec .sbtn .face{font-size:calc(var(--k-wide) * min(2.5vw, 4vh, 36px))}
     .padright .gspec .sbtn .face.sets{gap:.32em}     /* six specials to a row: the groups sit a little closer */
-    .padright .sbtn .lab{font-size:calc(var(--k-wide) * min(1.4vw, 2.2 * var(--h), 20px))}
-    .padright .sbtn .pts{font-size:calc(var(--k-wide) * min(2vw, 3.1 * var(--h), 28px));line-height:1.05}
+    .padright .sbtn .lab{font-size:calc(var(--k-wide) * min(1.4vw, 2.2vh, 20px))}
+    .padright .sbtn .pts{font-size:calc(var(--k-wide) * min(2vw, 3.1vh, 28px));line-height:1.05}
     .padright .sbtn.plus{font-size:calc(var(--k-wide) * 44px);min-height:0}
-  }
-  /* a laptop-short window: the Edit button slims down to the height of the headings */
-  @media (min-width:900px) and (min-height:501px) and (max-height:720px) and (orientation:landscape){
-    .bonedit{padding:1px 10px;font-size:11px}
   }
 
   .actions{flex:0 0 auto;display:grid;grid-template-columns:1fr 1.15fr;gap:10px;padding:10px 12px;
@@ -1415,19 +1356,12 @@
     #game .sbtn.huge .pts{font-size:17px}
     #game .padright{display:grid;overflow:hidden;min-height:0;grid-template-rows:var(--rows)}
     #game .padright .seclab{margin:0 3px 2px;font-size:10px;line-height:1.1}
-    #game .gtri, #game .gkind, #game .gspec, #game .gbonus{gap:4px;margin:0 0 3px;grid-auto-rows:minmax(0,1fr);min-height:0}
+    #game .gtri, #game .gkind, #game .gspec{gap:4px;margin:0 0 3px;grid-auto-rows:minmax(0,1fr);min-height:0}
     #game .padright .sbtn{padding:2px 3px;gap:1px;overflow:hidden;min-height:0;border-radius:10px}
     #game .padright .gtri .sbtn .face, #game .padright .gkind .sbtn .face{font-size:17px}
     #game .padright .sbtn .face{font-size:15px}
     #game .padright .sbtn .lab{font-size:10px;line-height:1.05}
     #game .padright .sbtn .pts{font-size:12px;line-height:1.05}
-    /* the bonuses go by their dice — six 1s, six 5s, a run of five say it — and the points,
-       with the switch alongside rather than underneath */
-    #game .padright .gbonus .sbtn .face{font-size:13px}
-    #game .padright .gbonus .sbtn .lab{display:none}
-    #game .bonus > .sbtn.bon{flex-direction:column;padding:2px 42px 2px 4px}     /* the switch is beside, not under */
-    #game .bsw{top:50%;bottom:auto;margin-top:-9px;left:auto;margin-left:0;right:6px}
-    #game .bonedit{padding:1px 9px;font-size:10px}
   }
   /* the shortest of them: the special rolls go by their names alone */
   @media (orientation:landscape) and (max-height:360px){
@@ -1852,8 +1786,8 @@
   html.feltlook.light .gkind .sbtn{background:#fbf0e1;border-color:rgba(196,106,0,.3)}
   html.feltlook.light .sbtn.bon{background:#fbf3da;border-color:rgba(180,123,0,.3)}
   html.feltlook.light .bsw{background:rgba(20,45,33,.16);border-color:rgba(20,45,33,.3)}
-  html.feltlook.light .bsw .knob{background:#fff}
-  html.feltlook.light .bonus.on .bsw{background:var(--gold);border-color:var(--gold)}
+  html.feltlook.light .bsw::after{background:#fff}
+  html.feltlook.light .sbtn.bon.on .bsw{background:var(--gold);border-color:var(--gold)}
   html.feltlook.light .gkind .sbtn .pts{color:#b35f00}
   html.feltlook.light .sbtn.spec{background:#f0ebfc;border-color:rgba(106,79,208,.25)}
   html.feltlook.light .sbtn.cust{background:#e6f1fa;border-color:rgba(29,118,184,.25)}
@@ -2521,8 +2455,8 @@
             a few at a time = 500 for the 1s · 250 for the 5s, on top of what they already scored.
             All six in one throw is six of a kind, and pays as that. You don't tap this in: when the
             sixth 1 or 5 goes in, the bonus goes in with it.</li>
-        <li>All three start on. To switch one off (or back on), hold <b>✎ Edit</b> beside the Bonuses
-            heading, tap the bonus, then tap <b>✓ Done</b>.</li>
+        <li>All three start on. The switches are on the setup screen, at the bottom of
+            <b>How scoring works here</b>.</li>
       </ul>
       <h3>The turn</h3>
       <ul>
@@ -3605,8 +3539,8 @@ const SPECIALS = [
   {id:'fourpair', lab:'4 of a kind + pair',pts:1500, dice:6, icon:{emoji:'🃏', sets:[[4,4,4,4],[2,2]]}},
   {id:'triplets', lab:'Two triplets',      pts:2500, dice:6, icon:{emoji:'🎰', sets:[[3,3,3],[6,6,6]]}}
 ];
-/* Bonuses: the extras a table can play or not. Each is on unless the table switches it off,
-   from the keypad's edit mode — see mkBonusHead. They come in two kinds:
+/* Bonuses: the extras a table can play or not. Each is on unless the table switches it off, on
+   the setup screen — see buildScoreRef. They come in two kinds:
    - the small straight is a roll you tap in, so while it's on it has a button among the
      special rolls (tapIn), and while it's off it scores nowhere: see specials()
    - All 6 Same isn't tapped in, it happens. It's six 1s, or six 5s, set aside a few at a time
@@ -4086,35 +4020,26 @@ function buildPad(){
   gs.append(custom);
   right.append(gs);
 
-  // the bonuses, in a short row of their own at the foot of the pad, with the button that edits them
-  right.append(mkBonusHead());
-  const gb = el('div','gbonus');
-  BONUSES.forEach(s => gb.append(mkBonus(s)));
-  right.append(gb);
-
   // weight each section by how many rows of buttons it holds, so every button ends up the same
   // height rather than a one-row section stretching to match a two-row one (wide layout only)
-  // three across, or with an iPad on its side six, three, and as many specials as there are up to six.
-  // The bonus row is never pressed in play, so it takes only the height its tiles need and the
-  // rest share what's left; for shrinking what's on the buttons it counts as most of a row.
-  const rowsOf = (n, across = 3) => Math.ceil(n / across), specs = gs.children.length, BON = .6;
+  // three across, or with an iPad on its side six, three, and as many specials as there are up to six
+  const rowsOf = (n, across = 3) => Math.ceil(n / across), specs = gs.children.length;
   const across = specs <= 6 ? specs : Math.ceil(specs / Math.ceil(specs / 6));
-  const rows = (...n) => n.map(r => `auto minmax(min-content,${r}fr)`).join(' ') + ' auto auto';
+  const rows = (...n) => n.map(r => `auto minmax(min-content,${r}fr)`).join(' ');
   right.style.setProperty('--rows', rows(rowsOf(TRIPLES.length), rowsOf(KINDS.length), rowsOf(specs)));
   right.style.setProperty('--rows-wide', rows(1, 1, rowsOf(specs, across)));
   right.style.setProperty('--spec-cols', across);
   // a table with a lot of house rules needs more rows, so what's on the buttons comes down to make room
-  right.style.setProperty('--k', Math.min(1, Math.pow((5 + BON) / (rowsOf(TRIPLES.length) + rowsOf(KINDS.length) + rowsOf(specs) + BON), 1.5)).toFixed(3));
-  right.style.setProperty('--k-wide', Math.min(1, Math.pow((3 + BON) / (2 + rowsOf(specs, across) + BON), 1.5)).toFixed(3));
+  right.style.setProperty('--k', Math.min(1, Math.pow(5 / (rowsOf(TRIPLES.length) + rowsOf(KINDS.length) + rowsOf(specs)), 1.5)).toFixed(3));
+  right.style.setProperty('--k-wide', Math.min(1, Math.pow(3 / (2 + rowsOf(specs, across)), 1.5)).toFixed(3));
 
   pad.append(right);
-  bonusEditing = false;            // a fresh pad is a scoring pad
-  paintBonuses();
   paintDiceLeft();
 }
 /* The same combinations on the setup screen, so you can see what scores before you start.
    Divs, not buttons: there's nothing to press here, and a chart of thirteen buttons would
-   otherwise be thirteen more stops on the way round with Tab. */
+   otherwise be thirteen more stops on the way round with Tab. All but the bonuses at the foot
+   of it, which are where a table switches those rules on and off. */
 function buildScoreRef(){
   const box = $('#scoreRef');
   if(!box) return;
@@ -4135,18 +4060,36 @@ function buildScoreRef(){
   // the specials, then whatever this table has invented for itself, in its own colour
   box.append(el('div','seclab','SPECIAL ROLLS'));
   const gs = el('div','gspec');
-  specials().forEach(s => gs.append(tile(s, 'spec')));
-  houseRules.forEach(r => gs.append(
-    tile({icon:{emoji:'🏠'}, lab:r.name, pts:r.pts}, 'house')));
+  const paintSpecials = () => {
+    gs.innerHTML = '';
+    specials().forEach(s => gs.append(tile(s, 'spec')));
+    houseRules.forEach(r => gs.append(
+      tile({icon:{emoji:'🏠'}, lab:r.name, pts:r.pts}, 'house')));
+  };
+  paintSpecials();
   box.append(gs);
-  // and the bonuses as the keypad has them: lit if this table plays them, greyed out if not
-  box.append(el('div','seclab','BONUSES · on or off from ✎ Edit on the keypad'));
+  // and the bonuses, each its own switch. The small straight's button up there comes and goes
+  // with its one, which can take a row with it — so the page is scrolled to match, and the
+  // switch you just tapped stays under your finger.
+  box.append(el('div','seclab','BONUSES · tap to turn on or off'));
   const gb = el('div','gbonus');
   BONUSES.forEach(s => {
-    const w = el('div', 'bonus' + (bonusOn.has(s.id) ? ' on' : ''));
-    w.dataset.id = s.id;
-    w.append(el('div','sbtn bon', bonusFace(s)), el('span','bsw','<span class="knob"></span>'));
-    gb.append(w);
+    const b = el('button', 'sbtn bon', bonusFace(s));
+    const paint = () => {
+      b.classList.toggle('on', bonusOn.has(s.id));
+      b.setAttribute('aria-checked', bonusOn.has(s.id));
+    };
+    b.type = 'button';
+    b.dataset.id = s.id;
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-label', `${s.full}, ${fmt(s.pts)} points`);
+    b.onclick = () => {
+      const top = b.getBoundingClientRect().top;
+      flipBonus(s.id); S.tap(); paint(); paintSpecials();
+      $('#setup').scrollTop += b.getBoundingClientRect().top - top;
+    };
+    paint();
+    gb.append(b);
   });
   box.append(gb);
 }
@@ -4160,16 +4103,13 @@ function mkBtn(s, cls, hideLab){
   b.onclick = () => keypadScore(b, s);
   return b;
 }
-/* ---------- bonuses: on or off for this table, changed behind a held button ---------- */
-/* Which bonuses a table plays is a setting, not a roll, so it lives behind its own button:
-   hold ✎ Edit beside the heading and the pad goes into editing — everything else greys out
-   and a tap on a bonus flips its switch. Done puts the pad back to scoring, with the small
-   straight's button there or gone to suit. Outside editing these tiles can't be pressed at all:
-   All 6 Same goes in by itself when it happens (see hardWay), and the small straight is scored
-   from its button up with the special rolls. They start on; the device remembers which the
-   table has switched off, like the house rules. */
-const BONUS_OFF = 'farkler.bonusOff', BONUS_HOLD = 600;
-let bonusOn = new Set(), bonusEditing = false;
+/* ---------- bonuses: on or off for this table ---------- */
+/* Which bonuses a table plays is a setting, not a roll, so the switches are on the setup screen,
+   at the foot of the scoring chart (see buildScoreRef), and nowhere near the buttons you score
+   with. They start on; the device remembers which the table has switched off, like the house
+   rules. */
+const BONUS_OFF = 'farkler.bonusOff';
+let bonusOn = new Set();
 function loadBonuses(){
   let off = [];
   try{ off = JSON.parse(LS.get(BONUS_OFF)) || []; }catch(e){}
@@ -4180,116 +4120,25 @@ function saveBonuses(){ LS.set(BONUS_OFF, JSON.stringify(BONUSES.map(s => s.id).
 function bonusFace(s){
   return `<div class="face${faceCls(s.icon)}">${iconHTML(s.icon, true)}</div>` +
     `<div class="lab">${esc(s.lab)}${s.sub ? `<span class="sub">${esc(s.sub)}</span>` : ''}</div>` +
-    `<div class="pts">+${fmt(s.pts)}</div>`;
-}
-function paintBonuses(){
-  const pad = $('#pad');
-  if(pad) pad.classList.toggle('editing', bonusEditing);
-  document.querySelectorAll('.bonus[data-id]').forEach(box => {
-    const on = bonusOn.has(box.dataset.id), b = box.querySelector('.sbtn');
-    box.classList.toggle('on', on);
-    if(b.tagName !== 'BUTTON') return;          // the setup chart's copies: looks only
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.setAttribute('aria-disabled', bonusEditing ? 'false' : 'true');
-  });
-  const head = $('#pad .bonhead');
-  if(head){
-    head.querySelector('.bontitle').textContent = bonusEditing ? 'Tap a bonus to turn it on or off' : 'Bonuses';
-    const btn = head.querySelector('.bonedit');
-    btn.textContent = bonusEditing ? '✓ Done' : '✎ Edit';
-    btn.title = bonusEditing ? 'Back to scoring' : 'Hold to switch bonuses on or off';
-    btn.setAttribute('aria-label', btn.title);
-  }
-}
-function setBonusEditing(on){
-  bonusEditing = on;
-  S.tap();
-  if(navigator.vibrate) navigator.vibrate(15);
-  if(!on){
-    // the small straight's button comes and goes with its switch, so the pad is laid out again —
-    // without losing your place on it, or the keyboard's
-    const pad = $('#pad'), y = pad.scrollTop, focused = pad.contains(document.activeElement);
-    buildScoreRef(); buildPad();
-    pad.scrollTop = y;
-    if(focused) pad.querySelector('.bonedit').focus({preventScroll:true});
-    return;
-  }
-  paintBonuses();
+    `<div class="pts">+${fmt(s.pts)}</div><span class="bsw"></span>`;
 }
 /* One switch flipped: remember it, and have the in-app dice and the Rollerbots work out afresh
-   what everything's worth — they keep their sums, and those were done under the old rules. */
+   what everything's worth — they keep their sums, and those were done under the old rules. A
+   game may be waiting behind the setup screen, too: its keypad gets the small straight's button
+   put in or taken out, and a throw lying on its felt is read again. That one always still
+   scores: five in a row has a 5 in it either way. */
 function flipBonus(id){
   if(!bonusOn.delete(id)) bonusOn.add(id);
   saveBonuses();
   [decMemo, keepMemo, evMemo].forEach(m => m.clear());
   Object.keys(rollTab).forEach(n => delete rollTab[n]);
-}
-function mkBonusHead(){
-  const head = el('div', 'seclab bonhead');
-  const btn = el('button', 'bonedit');
-  head.append(el('span', 'bontitle'), btn);
-  // Holding is what gets you in: a tap just says so. Once in, Done is an ordinary tap. The
-  // click that ends the hold that got you in would otherwise count as that tap, so it's let go.
-  let holding = 0, swallow = false;
-  const start = () => {
-    if(bonusEditing){ swallow = false; return; }
-    if(holding) return;
-    btn.classList.add('holding');
-    holding = setTimeout(() => {
-      holding = 0; btn.classList.remove('holding');
-      swallow = true;
-      setBonusEditing(true);
-    }, BONUS_HOLD);
-  };
-  const stop = hint => {
-    if(!holding) return;
-    clearTimeout(holding); holding = 0;
-    btn.classList.remove('holding');
-    if(hint){ S.nope(); toast('Hold ✎ Edit down to switch bonuses on or off'); }
-  };
-  btn.addEventListener('pointerdown', e => {
-    if(e.button !== 0) return;
-    if(!bonusEditing){ e.preventDefault(); btn.setPointerCapture?.(e.pointerId); }
-    start();
-  });
-  btn.addEventListener('pointerup', () => stop(true));
-  btn.addEventListener('pointercancel', () => stop(false));
-  btn.addEventListener('lostpointercapture', () => stop(false));
-  btn.addEventListener('contextmenu', e => e.preventDefault());   // a long press is the point, not a menu
-  // the keyboard holds it the same way: down starts it, up lets go
-  btn.addEventListener('keydown', e => {
-    if(e.key !== ' ' && e.key !== 'Enter') return;
-    if(bonusEditing){ swallow = false; return; }  // Done: let the click through
-    e.preventDefault();
-    if(!e.repeat) start();
-  });
-  btn.addEventListener('keyup', e => { if(e.key === ' ' || e.key === 'Enter') stop(true); });
-  btn.onclick = () => {
-    if(swallow){ swallow = false; return; }
-    if(bonusEditing) setBonusEditing(false);
-  };
-  return head;
-}
-function mkBonus(s){
-  const box = el('div', 'bonus');
-  const b = el('button', 'sbtn bon', bonusFace(s));
-  const sw = el('span', 'bsw', '<span class="knob"></span>');
-  box.dataset.id = s.id;
-  b.title = s.full;
-  sw.setAttribute('aria-hidden', 'true');
-  box.append(b, sw);
-  b.onclick = () => {
-    if(bonusEditing){
-      flipBonus(s.id); S.tap(); paintBonuses();
-      return;
-    }
-    // not a button to score with: it scores itself, or has a button of its own above
-    bump($('#pad .bonedit'));
-    toast(!bonusOn.has(s.id) ? 'Switched off — hold ✎ Edit to turn it on'
-        : s.tapIn            ? 'Score this one from its button in Special rolls'
-                             : 'This one goes in by itself when it happens');
-  };
-  return box;
+  if(!G) return;
+  if(G.vr && G.vr.best.length){
+    const {best, live} = survey(G.vr.vals);
+    Object.assign(G.vr, {best: best.idx, bestPts: best.pts, live});
+    save();
+  }
+  buildPad();
 }
 /* ---------- All 6 Same, the hard way ---------- */
 /* What a tally entry's dice all show, if it's all 1s or all 5s — a single, three of them, or
